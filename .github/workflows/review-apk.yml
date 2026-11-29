@@ -61,6 +61,7 @@ jobs:
                   raise SystemExit("ARM64 Hermes runtime missing")
           PY
       - name: Verify the Android package and signing certificate, then record the build
+        id: verify-apk
         run: |
           set -E
           trap 'echo "::error::Review APK verification failed at line $LINENO"' ERR
@@ -102,6 +103,15 @@ jobs:
           cd "$RUNNER_TEMP/review"
           sha256sum Byoo-review.apk build-info.json > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
+      - name: Retain the candidate for failed verification diagnostics
+        if: failure() && steps.verify-apk.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostic-unpublished-apk-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review/Byoo-review.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
       - name: Upload the verified APK and build information
         id: archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
