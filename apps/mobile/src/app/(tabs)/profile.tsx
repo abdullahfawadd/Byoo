@@ -24,7 +24,7 @@ export default function Profile(){
     </Card>:<AuthGate title="Browsing as a guest" description="Sign in to join a pool, pay and collect at the hub."/>}
     {reviewBuild&&<Card>
       <T kind="subhead">Review server</T>
-      <T kind="small" color={colors.muted}>For a physical phone, enter your computer's local API address while both devices are on the same network.</T>
+      <T kind="small" color={colors.muted}>Connect your phone and computer to the same network, then enter the local Byoo API address.</T>
       <Field label="Byoo API address" value={server} autoCapitalize="none" keyboardType="url" onChangeText={value=>{setServer(value);setConnected('');}}/>
       <ErrorLine message={connection.error}/>
       {connected&&<T color={colors.success}>Connected to {connected}</T>}
