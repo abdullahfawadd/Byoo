@@ -43,6 +43,13 @@ function run(command, args) {
   return result.stdout;
 }
 
+export function signingCertificateSha256(signatureReport) {
+  const certificateLine = /^Signer (?:#\d+|\(minSdkVersion=\d+, maxSdkVersion=\d+\)) certificate SHA-256 digest:[ \t]*([\da-f]{64})\s*$/gim;
+  const certificates = new Set(Array.from(signatureReport.matchAll(certificateLine), match => match[1].toLowerCase()));
+  assert.equal(certificates.size, 1, 'Expected one distinct verified APK signing certificate');
+  return certificates.values().next().value;
+}
+
 export async function inspectApk(path) {
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
   assert.ok(sdk, 'Set ANDROID_HOME to an SDK with Android build tools');
@@ -65,9 +72,7 @@ export async function inspectApk(path) {
   const versionName = pkg.match(/\bversionName='([^']+)'/)?.[1];
   assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0 && versionName, 'Invalid APK version');
   const signature = run('java', ['-jar', join(directory, 'lib', 'apksigner.jar'), 'verify', '--print-certs', path]);
-  const signer = signature.match(/^Signer #1 certificate SHA-256 digest: ([\da-f]{64})\r?$/im);
-  assert.ok(signer, 'Android signer verification returned no certificate digest');
-  return { packageName: 'pk.byoo.mobile', versionName, versionCode, signingCertificateSha256: signer[1] };
+  return { packageName: 'pk.byoo.mobile', versionName, versionCode, signingCertificateSha256: signingCertificateSha256(signature) };
 }
 
 async function verify(source, destination, env) {

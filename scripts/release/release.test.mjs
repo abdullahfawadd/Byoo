@@ -4,7 +4,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { checkPreviewApi, completedBuild } from './apk.mjs';
+import { checkPreviewApi, completedBuild, signingCertificateSha256 } from './apk.mjs';
 import { promote, releaseFiles } from './publish.mjs';
 
 const commit = '2'.repeat(40);
@@ -16,6 +16,17 @@ const info = { commit, easBuildId: id, sha256: 'b'.repeat(64), runUrl: 'https://
 const files = ['Byoo-latest.apk', 'Byoo-latest.apk.sha256', 'build-info.json'].map((name, index) => ({
   name, size: 8 + index, digest: 'sha256:' + String(index).repeat(64)
 }));
+
+test('checks Android signer output across SDK formats and rejects ambiguous certificates', () => {
+  const digest = 'a'.repeat(64);
+  const first = `Signer #1 certificate SHA-256 digest: ${digest}`;
+  const versioned = `Signer (minSdkVersion=24, maxSdkVersion=2147483647) certificate SHA-256 digest: ${digest.toUpperCase()}`;
+  assert.equal(signingCertificateSha256(first), digest);
+  assert.equal(signingCertificateSha256(versioned), digest);
+  assert.equal(signingCertificateSha256(`${first}\r\n${versioned}\r\nSource Stamp Signer certificate SHA-256 digest: ${'b'.repeat(64)}`), digest);
+  assert.throws(() => signingCertificateSha256(`${first}\nSigner #2 certificate SHA-256 digest: ${'b'.repeat(64)}`), /one distinct/);
+  assert.throws(() => signingCertificateSha256('Verifies'), /one distinct/);
+});
 
 test('requires a configured HTTPS backend before starting a cloud preview', () => {
   checkPreviewApi('https://api.example.org/v1/');
