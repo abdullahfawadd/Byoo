@@ -17,11 +17,10 @@
 
 ## Get started
 
-Requirements are Node.js 24 LTS or supported 26 LTS, pnpm 11, Python 3.12, uv, and Docker with Compose. Android device QA also needs an SDK and emulator or USB-connected Android device.
+Requirements are Node.js 24 LTS or supported 26 LTS, pnpm 11, Python 3.12, uv, PostgreSQL with PostGIS, and Redis. Run the databases directly or use Docker Compose. Android device QA also needs an SDK and emulator or USB-connected Android device.
 
 ```sh
 pnpm install --frozen-lockfile
-docker compose up -d --wait
 ```
 
-Use the environment settings in [deployment setup](docs/deployment/guide.md). The [service contracts](docs/api/contract.md), [architecture](docs/architecture/overview.md) and [verification notes](docs/testing/status.md) describe the implemented interfaces and observed checks. The catalog and example participants are demonstrations. Money and fulfillment activities are simulated.
+See [local setup with or without Docker](docs/deployment/guide.md). The [service contracts](docs/api/contract.md), [architecture](docs/architecture/overview.md) and [verification notes](docs/testing/status.md) describe the implemented interfaces and observed checks. The catalog and example participants are demonstrations. Money and fulfillment activities are simulated.

@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import "@fontsource-variable/sora";
+import "@fontsource-variable/inter";
+import "@fontsource/dm-mono/400.css";
+import "leaflet/dist/leaflet.css";
+import "./globals.css";
+import { Providers } from "./providers";
+
+export const metadata: Metadata = {
+  title: "Byoo | Better buying, together.",
+  description: "Discover neighborhood buying pools across Islamabad.",
+};
+export default function Layout({children}: {children: React.ReactNode}) {
+  return <html lang="en" suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{__html: `try{var t=localStorage.getItem("byoo-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}`}}/></head>
+    <body><a className="skip-link" href="#content">Skip to content</a><Providers>{children}</Providers></body>
+  </html>;
+}

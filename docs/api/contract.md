@@ -46,7 +46,10 @@ Browser apps proxy the API at the same origin with Next.js rewrites. The API pro
 | POST /lbi/settle | poolId, idempotency header | reconciliation |
 | GET /admin/dashboard | platform admin | Dashboard |
 | GET /admin/analytics | platform admin | Analytics |
+| GET /admin/heatmap | platform admin | GeoJSON sector demand |
+| GET /admin/analytics/export | platform admin | CSV order export |
 | GET /admin/suppliers | platform admin | SupplierOffer[] |
+| POST /admin/catalog/products | name, sku, categoryId, unit, retailPrice, wholesalePrice, targetMoq, optional description and durationHours | Product |
 | GET /admin/ledger | platform admin | LedgerOverview |
 | GET /admin/disputes | platform admin | Dispute[] |
 | POST /admin/disputes/:id/review | notes | Dispute |

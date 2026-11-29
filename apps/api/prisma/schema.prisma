@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model Sector {
+  id String @id
+  lat Float
+  lng Float
+  hub String
+  density String
+  users User[]
+  pools Pool[]
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  phone String @unique
+  name String?
+  sector String?
+  home Sector? @relation(fields:[sector],references:[id])
+  role String @default("CONSUMER")
+  preferences String[] @default([])
+  createdAt DateTime @default(now()) @db.Timestamptz
+  sessions Session[]
+  orders Order[]
+  notifications Notification[]
+  pools Pool[]
+  devices Device[]
+}
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id])
+  refreshHash String @unique
+  csrf String
+  surface String
+  expiresAt DateTime @db.Timestamptz
+}
+model Category {
+  id String @id
+  name String @unique
+  products Product[]
+}
+model Product {
+  id String @id
+  sku String @unique
+  name String
+  pack String
+  description String @default("")
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  wholesale Int
+  retail Int
+  moq Int
+  durationHours Int @default(48)
+  stocks Stock[]
+  pools Pool[]
+}
+model Pool {
+  id String @id @default(uuid()) @db.Uuid
+  productId String
+  product Product @relation(fields:[productId],references:[id])
+  sector String
+  location Sector @relation(fields:[sector],references:[id])
+  creatorId String @db.Uuid
+  creator User @relation(fields:[creatorId],references:[id])
+  center Unsupported("geography(Point,4326)")?
+  lat Float
+  lng Float
+  wholesale Int
+  retail Int
+  moq Int
+  quantity Int @default(0)
+  radiusKm Float @default(2.5)
+  status String @default("FORMING")
+  healthScore Float?
+  createdAt DateTime @default(now()) @db.Timestamptz
+  lastJoinAt DateTime? @db.Timestamptz
+  expiresAt DateTime @db.Timestamptz
+  checkoutDeadline DateTime? @db.Timestamptz
+  lastEvaluation DateTime? @db.Timestamptz
+  expansions Int @default(0)
+  orders Order[]
+  purchase PurchaseOrder?
+  events Audit[]
+  inspection Inspection?
+  @@index([sector,status])
+}
+model Order {
+  id String @id @default(uuid()) @db.Uuid
+  poolId String @db.Uuid
+  pool Pool @relation(fields:[poolId],references:[id])
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id])
+  quantity Int
+  wholesale Int
+  retail Int
+  fee Int @default(4000)
+  status String @default("PLEDGED")
+  escrowState String @default("PENDING_CHECKOUT")
+  method String?
+  mockRef String? @unique
+  refunded Int @default(0)
+  handoverSalt String?
+  handoverHash String?
+  handoverAttempts Int @default(0)
+  handoverLockedUntil DateTime? @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  entries LedgerEntry[]
+  disputes Dispute[]
+  @@index([userId,createdAt])
+  @@index([poolId,status])
+}
+model LedgerEntry {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order Order @relation(fields:[orderId],references:[id])
+  action String
+  account String
+  amount Int
+  groupId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@unique([orderId,groupId,account])
+}
+model Dispute {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order Order @relation(fields:[orderId],references:[id])
+  category String
+  description String
+  evidenceUrl String?
+  status String @default("OPEN")
+  outcome String?
+  notes String?
+  resolvedAt DateTime? @db.Timestamptz
+  refund Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+}
+model Supplier {
+  id String @id
+  active Boolean @default(true)
+  rating Float
+  lat Float
+  lng Float
+  stocks Stock[]
+  purchases PurchaseOrder[]
+}
+model Stock {
+  supplierId String
+  productId String
+  supplier Supplier @relation(fields:[supplierId],references:[id])
+  product Product @relation(fields:[productId],references:[id])
+  available Int
+  @@id([supplierId,productId])
+}
+model PurchaseOrder {
+  id String @id @default(uuid()) @db.Uuid
+  poolId String @unique @db.Uuid
+  pool Pool @relation(fields:[poolId],references:[id])
+  supplierId String
+  supplier Supplier @relation(fields:[supplierId],references:[id])
+  quantity Int
+  vehicle String?
+  batch String?
+  confirmedAt DateTime? @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+model Inspection {
+  id String @id @default(uuid()) @db.Uuid
+  poolId String @unique @db.Uuid
+  pool Pool @relation(fields:[poolId],references:[id])
+  actorId String @db.Uuid
+  units Int
+  packagingIntact Boolean
+  sealVerified Boolean
+  quantityMatches Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+model Audit {
+  id String @id @default(uuid()) @db.Uuid
+  poolId String? @db.Uuid
+  pool Pool? @relation(fields:[poolId],references:[id])
+  actorId String?
+  type String
+  payload Json
+  payloadHash String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([poolId,createdAt])
+}
+model Replay {
+  key String
+  actorId String
+  operation String
+  hash String
+  response Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@id([actorId,operation,key])
+}
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id])
+  poolId String? @db.Uuid
+  title String
+  body String
+  type String @default("POOL_MILESTONE")
+  readAt DateTime? @db.Timestamptz
+  read Boolean @default(false)
+  sentAt DateTime? @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([userId,createdAt])
+}
+model OnboardingEvent {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String
+  event String
+  step String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+model Device {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id])
+  token String @unique
+}
+model Outbox {
+  id String @id @default(uuid()) @db.Uuid
+  poolId String @db.Uuid
+  event String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  sentAt DateTime? @db.Timestamptz
+  @@index([sentAt,createdAt])
+}

@@ -124,4 +124,10 @@ def test_unavailable_model(monkeypatch, tmp_path, snapshot):
     monkeypatch.setenv("BYOO_MODEL_DIR", str(tmp_path))
     with TestClient(main.app) as c:
         assert c.get("/health").status_code == 200
-        assert c.get("/health/ready").status_code == c.post("/v1/ai/predict-viability", json=snapshot).status_code == 503
+        assert c.get("/health/ready").status_code == 503
+        first = c.post("/v1/ai/predict-viability", json=snapshot)
+        second = c.post("/v1/ai/predict-viability", json=snapshot)
+        assert first.status_code == second.status_code == 200
+        assert first.json()["fallback"] is True
+        assert first.json()["modelVersion"] == "rules-fallback-v1"
+        assert first.json()["probability"] == second.json()["probability"]

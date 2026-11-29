@@ -1,0 +1,1982 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Byoo v1 REST API",
+    "version": "1.2.0",
+    "description": "Academic simulation. All monetary amounts use integer paisa."
+  },
+  "externalDocs": {
+    "description": "Wire types and service contracts",
+    "url": "https://github.com/abdullahfawadd/Byoo/blob/main/docs/api/contract.md"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000/v1",
+      "description": "Operational API"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness",
+        "description": "Access public.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "PostGIS and Redis readiness",
+        "description": "Access public.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/request-otp": {
+      "post": {
+        "summary": "Request phone challenge",
+        "description": "Access public.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/verify-otp": {
+      "post": {
+        "summary": "Verify phone challenge",
+        "description": "Access public.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "challengeId",
+                  "otp"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "challengeId": {
+                    "type": "string"
+                  },
+                  "otp": {
+                    "type": "string"
+                  },
+                  "client": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Read current user",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "post": {
+        "summary": "Update profile",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "sector"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "sector": {
+                    "type": "string"
+                  },
+                  "preferences": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "summary": "Rotate session",
+        "description": "Access public.",
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "refreshToken": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revoke session",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/catalog/categories": {
+      "get": {
+        "summary": "List categories",
+        "description": "Access public.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/catalog/products": {
+      "get": {
+        "summary": "List products",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/catalog/products/{id}": {
+      "get": {
+        "summary": "Inspect product",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/catalog/sectors": {
+      "get": {
+        "summary": "List supported sectors",
+        "description": "Access public.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/nearby": {
+      "get": {
+        "summary": "Discover forming pools",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sector",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lng",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radiusKm",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minPrice",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxPrice",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/search": {
+      "get": {
+        "summary": "Search forming pools",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sector",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lng",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radiusKm",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minPrice",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxPrice",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/{id}": {
+      "get": {
+        "summary": "Read pool",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/seed": {
+      "post": {
+        "summary": "Create single-SKU pool",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "sector",
+                  "quantity",
+                  "durationHours"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string"
+                  },
+                  "sector": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  },
+                  "durationHours": {
+                    "type": "integer"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/join": {
+      "post": {
+        "summary": "Pledge units atomically",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "poolId",
+                  "quantity"
+                ],
+                "properties": {
+                  "poolId": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/mine": {
+      "get": {
+        "summary": "List own pool orders",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/{id}/participants": {
+      "get": {
+        "summary": "Count participants",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/pools/{id}/tracker": {
+      "get": {
+        "summary": "Read recorded pool milestones",
+        "description": "Access public.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/escrow/checkout": {
+      "post": {
+        "summary": "Authorize a simulated hold",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderId",
+                  "method"
+                ],
+                "properties": {
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/escrow/transactions": {
+      "get": {
+        "summary": "List own simulated transactions",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/escrow/orders/{id}": {
+      "get": {
+        "summary": "Get own order quote and receipt",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/orders/{id}/handover": {
+      "get": {
+        "summary": "Read eligible own pickup code",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/orders/{id}/dispute": {
+      "post": {
+        "summary": "Open order dispute",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category",
+                  "description"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "evidenceUrl": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/disputes": {
+      "get": {
+        "summary": "Read own disputes",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "summary": "Read activity",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "post": {
+        "summary": "Mark notification read",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/notifications/device": {
+      "post": {
+        "summary": "Register Android push token",
+        "description": "Access consumer.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/onboarding/events": {
+      "post": {
+        "summary": "Record onboarding milestone",
+        "description": "Access public.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "event",
+                  "sessionId"
+                ],
+                "properties": {
+                  "event": {
+                    "type": "string"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/pools/pending": {
+      "get": {
+        "summary": "List approvals in scope",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/orders": {
+      "get": {
+        "summary": "List simulated fulfillment in scope",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/pools/{id}/approve": {
+      "post": {
+        "summary": "Allocate and approve eligible supplier",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/pools/{id}/reject": {
+      "post": {
+        "summary": "Reject pool and reverse holds",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/orders/{id}/confirm": {
+      "post": {
+        "summary": "Confirm purchase order",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/orders/{id}/dispatch": {
+      "post": {
+        "summary": "Simulate dispatch",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "vehicle": {
+                    "type": "string"
+                  },
+                  "batch": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/verify-hub-arrival": {
+      "post": {
+        "summary": "Record and verify inspection",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fulfillmentId",
+                  "packagingIntact",
+                  "sealVerified",
+                  "quantityMatches",
+                  "inspectedUnits"
+                ],
+                "properties": {
+                  "fulfillmentId": {
+                    "type": "string"
+                  },
+                  "packagingIntact": {
+                    "type": "boolean"
+                  },
+                  "sealVerified": {
+                    "type": "boolean"
+                  },
+                  "quantityMatches": {
+                    "type": "boolean"
+                  },
+                  "inspectedUnits": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/verify-handover": {
+      "post": {
+        "summary": "Confirm and consume the four-digit pass",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderId",
+                  "code"
+                ],
+                "properties": {
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/lbi/settle": {
+      "post": {
+        "summary": "Reconcile an eligible pool",
+        "description": "Access lbi.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "poolId"
+                ],
+                "properties": {
+                  "poolId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "summary": "Read operational totals",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/analytics": {
+      "get": {
+        "summary": "Read weekly, sector, SKU and order rollups",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/heatmap": {
+      "get": {
+        "summary": "Read geospatial sector demand",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/analytics/export": {
+      "get": {
+        "summary": "Export analytics CSV",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/ledger": {
+      "get": {
+        "summary": "Read mock ledger and reconciliation",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/suppliers": {
+      "get": {
+        "summary": "List supplier and catalog offers",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/catalog/products": {
+      "post": {
+        "summary": "Manage catalog fixture",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/disputes": {
+      "get": {
+        "summary": "List disputes",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/disputes/{id}/review": {
+      "post": {
+        "summary": "Begin case review",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "notes"
+                ],
+                "properties": {
+                  "notes": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/disputes/{id}/resolve": {
+      "post": {
+        "summary": "Resolve case with optional simulated refund",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "notes",
+                  "resolution"
+                ],
+                "properties": {
+                  "notes": {
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "type": "string"
+                  },
+                  "damagedQuantity": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/audit-logs": {
+      "get": {
+        "summary": "Read append-only audit trace",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/admin/ai/metrics": {
+      "get": {
+        "summary": "Read offline evaluation and operational traces",
+        "description": "Access platform.",
+        "security": [
+          {
+            "accessToken": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/ai/candidates": {
+      "get": {
+        "summary": "Read current pool features",
+        "description": "Access internal.",
+        "security": [
+          {
+            "internalToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/ai/predict-viability": {
+      "post": {
+        "summary": "Predict MOQ attainment",
+        "description": "Access ml.",
+        "security": [],
+        "servers": [
+          {
+            "url": "http://localhost:8000/v1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sector",
+                  "productSku",
+                  "currentRadiusKm",
+                  "currentQuantity",
+                  "targetMoq",
+                  "participantCount",
+                  "joinVelocity",
+                  "recentJoinVelocity",
+                  "competingActivePools",
+                  "elapsedHours",
+                  "remainingHours",
+                  "radiusExpansionsCount",
+                  "weekday",
+                  "hourOfDay"
+                ],
+                "properties": {
+                  "sector": {
+                    "type": "string"
+                  },
+                  "productSku": {
+                    "type": "string"
+                  },
+                  "currentRadiusKm": {
+                    "type": "number"
+                  },
+                  "currentQuantity": {
+                    "type": "integer"
+                  },
+                  "targetMoq": {
+                    "type": "integer"
+                  },
+                  "participantCount": {
+                    "type": "integer"
+                  },
+                  "joinVelocity": {
+                    "type": "number"
+                  },
+                  "recentJoinVelocity": {
+                    "type": "number"
+                  },
+                  "competingActivePools": {
+                    "type": "integer"
+                  },
+                  "elapsedHours": {
+                    "type": "number"
+                  },
+                  "remainingHours": {
+                    "type": "number"
+                  },
+                  "radiusExpansionsCount": {
+                    "type": "integer"
+                  },
+                  "weekday": {
+                    "type": "integer"
+                  },
+                  "hourOfDay": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/ai/optimize-radius": {
+      "post": {
+        "summary": "Evaluate adaptive radius",
+        "description": "Access ml.",
+        "security": [],
+        "servers": [
+          {
+            "url": "http://localhost:8000/v1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sector",
+                  "productSku",
+                  "currentRadiusKm",
+                  "currentQuantity",
+                  "targetMoq",
+                  "participantCount",
+                  "joinVelocity",
+                  "recentJoinVelocity",
+                  "competingActivePools",
+                  "elapsedHours",
+                  "remainingHours",
+                  "radiusExpansionsCount",
+                  "weekday",
+                  "hourOfDay"
+                ],
+                "properties": {
+                  "sector": {
+                    "type": "string"
+                  },
+                  "productSku": {
+                    "type": "string"
+                  },
+                  "currentRadiusKm": {
+                    "type": "number"
+                  },
+                  "currentQuantity": {
+                    "type": "integer"
+                  },
+                  "targetMoq": {
+                    "type": "integer"
+                  },
+                  "participantCount": {
+                    "type": "integer"
+                  },
+                  "joinVelocity": {
+                    "type": "number"
+                  },
+                  "recentJoinVelocity": {
+                    "type": "number"
+                  },
+                  "competingActivePools": {
+                    "type": "integer"
+                  },
+                  "elapsedHours": {
+                    "type": "number"
+                  },
+                  "remainingHours": {
+                    "type": "number"
+                  },
+                  "radiusExpansionsCount": {
+                    "type": "integer"
+                  },
+                  "weekday": {
+                    "type": "integer"
+                  },
+                  "hourOfDay": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    },
+    "/ai/hot-opportunities": {
+      "get": {
+        "summary": "Rank eligible pools",
+        "description": "Access ml.",
+        "security": [],
+        "servers": [
+          {
+            "url": "http://localhost:8000/v1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. See the linked wire contracts for the response shape."
+          },
+          "default": {
+            "description": "Error envelope with code, message, and request ID."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "byoo_session"
+      },
+      "internalToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

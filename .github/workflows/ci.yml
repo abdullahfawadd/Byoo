@@ -1,0 +1,114 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main] # android-release calls this gate for every main push
+    tags-ignore: ['**']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Workspace, services and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: byoo
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: byoo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U byoo -d byoo_test"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://byoo:ci_only@127.0.0.1:5432/byoo_test
+      DIRECT_DATABASE_URL: postgresql://byoo:ci_only@127.0.0.1:5432/byoo_test
+      REDIS_URL: redis://127.0.0.1:6379/0
+      ML_URL: http://127.0.0.1:8000
+      API_URL: http://127.0.0.1:4000
+      BYOO_API_URL: http://127.0.0.1:4000
+      TRUSTED_ORIGINS: http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001
+      OTP_PROVIDER: demo
+      OTP_DEMO_CODE: '123456'
+      NEXT_TELEMETRY_DISABLED: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/workspace
+      - name: Generate per-run service credentials
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "INTERNAL_API_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.9'
+      - name: Install model dependencies and test
+        working-directory: ml
+        run: |
+          uv sync --locked --python 3.12
+          uv run --locked pytest -q
+      - name: Start model service and check the trained registry
+        working-directory: ml
+        run: |
+          uv run --locked uvicorn service.main:app --host 127.0.0.1 --port 8000 >"$RUNNER_TEMP/ml.log" 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 1 "$ML_URL/health/ready"
+      - name: Generate Prisma client
+        run: pnpm --filter @byoo/api db:generate
+      - name: Lint, type-check and run unit tests
+        run: |
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          node --test scripts/release/*.test.mjs
+      - name: Test real PostGIS and Redis workflows
+        run: |
+          pnpm --filter @byoo/api db:migrate
+          pnpm --filter @byoo/api db:seed
+          pnpm --filter @byoo/api test:integration
+      - name: Build both websites and the API
+        run: |
+          pnpm --filter @byoo/api build
+          pnpm --filter @byoo/web build
+          pnpm --filter @byoo/admin build
+      - name: Validate Expo config, dependencies and Android bundle
+        working-directory: apps/mobile
+        run: |
+          pnpm exec expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
+          pnpm exec expo install --check
+          pnpm run export:android
+      - name: Prepare an independent browser fixture
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE byoo_e2e'
+          echo 'DATABASE_URL=postgresql://byoo:ci_only@127.0.0.1:5432/byoo_e2e' >> "$GITHUB_ENV"
+          echo 'DIRECT_DATABASE_URL=postgresql://byoo:ci_only@127.0.0.1:5432/byoo_e2e' >> "$GITHUB_ENV"
+          echo 'REDIS_URL=redis://127.0.0.1:6379/1' >> "$GITHUB_ENV"
+      - name: Run Chromium end to end
+        run: |
+          pnpm --filter @byoo/api db:migrate
+          pnpm --filter @byoo/api db:seed
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test:e2e
+      - name: Save browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

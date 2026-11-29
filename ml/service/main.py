@@ -44,8 +44,10 @@ class Registry:
         self.metadata = json.loads((model_dir / "metrics.json").read_text(encoding="utf-8"))
         model_file = model_dir / "xgboost.ubj"
         digest = hashlib.sha256(model_file.read_bytes()).hexdigest()
+        feature_digest = hashlib.sha256((ML_DIR / "pooling.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if (digest != self.metadata["artifactSha256"][model_file.name]
-                or self.metadata["features"] != FEATURES):
+                or self.metadata["features"] != FEATURES
+                or self.metadata["featureContractSha256"] != feature_digest):
             raise ValueError("model checksum or feature registry mismatch")
         self.model = xgb.Booster(params={"nthread": 1})
         self.model.load_model(model_file)
@@ -94,6 +96,29 @@ def registry() -> Registry:
     return loaded
 
 
+def estimate(snapshots: list[Snapshot], explain=False):
+    loaded = getattr(app.state, "registry", None)
+    if loaded is not None:
+        try:
+            return loaded.predict(snapshots, explain=explain)
+        except xgb.core.XGBoostError:
+            logging.getLogger("uvicorn.error").warning("Using the fallback viability estimate")
+    timestamp = datetime.now(timezone.utc).isoformat()
+    predictions = []
+    for pool in snapshots:
+        fill = min(1.0, pool.currentQuantity / pool.targetMoq)
+        time = min(1.0, max(0.0, pool.remainingHours / 48))
+        velocity = min(1.0, pool.joinVelocity)
+        probability = min(0.98, max(0.02, 0.22 + 0.56 * fill + 0.12 * time + 0.1 * velocity))
+        predictions.append({
+            "probability": probability, "healthScore": round(probability * 100),
+            "modelVersion": "rules-fallback-v1", "timestamp": timestamp,
+            "explanation": ["Fallback estimate uses fill, remaining time, and joining velocity."],
+            "fallback": True,
+        })
+    return predictions
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "byoo-ml"}
@@ -111,14 +136,14 @@ def metrics():
 
 @app.post("/v1/ai/predict-viability")
 def predict_viability(snapshot: Snapshot):
-    return registry().predict([snapshot], explain=True)[0]
+    return estimate([snapshot], explain=True)[0]
 
 
 @app.post("/v1/ai/optimize-radius")
 def optimize_radius(snapshot: Evaluation):
-    prediction = registry().predict([snapshot])[0]
+    prediction = estimate([snapshot])[0]
     return {**evaluate(snapshot, prediction["probability"]), "modelVersion": prediction["modelVersion"],
-            "timestamp": prediction["timestamp"], "fallback": False}
+            "timestamp": prediction["timestamp"], "fallback": prediction["fallback"]}
 
 
 def fetch_candidates():
@@ -149,12 +174,11 @@ def fetch_candidates():
 @app.get("/v1/ai/hot-opportunities")
 def opportunities(sector: Sector | None = None, productSku: Sku | None = None,
                   limit: int = Query(5, ge=1, le=100)):
-    engine = registry()
     pairs = [(pool_id, pool) for pool_id, pool in fetch_candidates()
              if (sector is None or pool.sector == sector) and (productSku is None or pool.productSku == productSku)]
     if not pairs:
         return []
-    predictions = engine.predict([pool for _, pool in pairs])
+    predictions = estimate([pool for _, pool in pairs])
     rows = [{"poolId": pool_id, "sector": pool.sector, "productSku": pool.productSku,
              **{key: pred[key] for key in ("probability", "healthScore", "modelVersion")}}
             for (pool_id, pool), pred in zip(pairs, predictions)]

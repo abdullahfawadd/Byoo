@@ -1,0 +1,59 @@
+# Choose infrastructure/render.yaml as the Blueprint path.
+services:
+  - type: web
+    name: byoo-api
+    runtime: node
+    plan: free
+    buildCommand: corepack pnpm --filter @byoo/api... install --frozen-lockfile --prod=false && corepack pnpm --filter @byoo/api build
+    startCommand: bash infrastructure/start-api.sh
+    healthCheckPath: /v1/health/ready
+    envVars:
+      - fromGroup: byoo-service-auth
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # Neon pooled PostgreSQL URL, TLS required
+        sync: false
+      - key: DIRECT_DATABASE_URL # Direct Neon PostgreSQL URL for migrations
+        sync: false
+      - key: REDIS_URL # Upstash Redis TLS connection string (rediss://)
+        sync: false
+      - key: TRUSTED_ORIGINS # Comma-separated HTTPS consumer and admin origins
+        sync: false
+      - key: ML_HOSTPORT
+        fromService:
+          type: pserv
+          name: byoo-ml
+          property: hostport
+      - key: OTP_PROVIDER
+        value: twilio
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_VERIFY_SERVICE_SID
+        sync: false
+      - key: LBI_DEMO_PHONE
+        sync: false
+      - key: ADMIN_DEMO_PHONE
+        sync: false
+  - type: pserv
+    name: byoo-ml
+    runtime: docker
+    plan: starter # Render private services require a paid instance.
+    dockerfilePath: ./ml/Dockerfile
+    dockerContext: ./ml
+    envVars:
+      - fromGroup: byoo-service-auth
+      - key: PORT
+        value: '8000'
+      - key: API_URL # Public HTTPS API URL for authenticated candidate retrieval
+        sync: false
+envVarGroups:
+  - name: byoo-service-auth
+    envVars:
+      - key: INTERNAL_API_TOKEN
+        generateValue: true

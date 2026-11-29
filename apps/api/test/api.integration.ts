@@ -1,0 +1,108 @@
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import { createApp } from "../src/app.js";
+import { db,redis,hours } from "../src/db.js";
+import { evaluate } from "../src/workers.js";
+import { hmac } from "../src/auth.js";
+
+test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
+  assert.match(new URL(process.env.DATABASE_URL??"").pathname,/_test$/,"Run migrations and seed against a dedicated *_test database.");
+  const server=createApp().listen(0,"127.0.0.1");await once(server,"listening");
+  t.after(async()=>{await new Promise<void>(r=>server.close(()=>r()));await redis.quit();await db.$disconnect()});
+  const origin="http://127.0.0.1:"+(server.address() as AddressInfo).port+"/v1";
+  async function call(path:string,body?:object,token?:string,key?:string){
+    const r=await fetch(origin+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(key?{"Idempotency-Key":key}:{})},body:body?JSON.stringify(body):undefined});
+    return {status:r.status,headers:r.headers,json:await r.json()};
+  }
+  async function otp(phone:string,client="mobile"){
+    const p=hmac(phone);await redis.del("byoo:resend:"+p,"byoo:lock:"+p,"byoo:tries:"+p);
+    const c=await call("/auth/request-otp",{phone});assert.equal(c.status,200,JSON.stringify(c.json));
+    const r=await call("/auth/verify-otp",{phone,challengeId:c.json.challengeId,otp:process.env.OTP_DEMO_CODE??"123456",client});
+    assert.equal(r.status,200,JSON.stringify(r.json));return r;
+  }
+  async function expect(path:string,body:object|undefined,token:string,code=200,key=randomUUID()){
+    const r=await call(path,body,token,key);assert.equal(r.status,code,JSON.stringify(r.json));return r.json;
+  }
+  const u=await otp("+923000000001"),a=await otp(process.env.LBI_DEMO_PHONE??"+923000000002"),g=await otp(process.env.ADMIN_DEMO_PHONE??"+923000000003");
+  const member=await otp("+923000000108");
+  const token=u.json.accessToken,lbi=a.json.accessToken,platform=g.json.accessToken,memberToken=member.json.accessToken;
+  await expect("/auth/profile",{name:"Test consumer",sector:"G-9"},token);
+  await expect("/auth/profile",{name:"Second test consumer",sector:"G-9"},memberToken);
+  assert.equal((await call("/admin/ledger",undefined,token)).status,403);
+  assert.equal((await call("/admin/ledger",undefined,lbi)).status,403);
+  const browser=await otp("+923000000104","web");
+  assert.equal(browser.json.accessToken,undefined);assert.match(browser.headers.get("set-cookie")??"",/HttpOnly/i);
+  const late=await otp("+923000000105");const rotating=await call("/auth/refresh",{refreshToken:late.json.refreshToken});
+  assert.equal(rotating.status,200);assert.equal((await call("/auth/refresh",{refreshToken:late.json.refreshToken})).status,401);
+  await expect("/auth/logout",{},rotating.json.accessToken);
+  assert.equal((await call("/auth/me",undefined,rotating.json.accessToken)).status,401);
+  const badPhone="+923000000106";await redis.del("byoo:resend:"+hmac(badPhone),"byoo:lock:"+hmac(badPhone),"byoo:tries:"+hmac(badPhone));
+  const ch=(await call("/auth/request-otp",{phone:badPhone})).json.challengeId;
+  for(const expected of [401,401,429])assert.equal((await call("/auth/verify-otp",{phone:badPhone,otp:"999998",challengeId:ch})).status,expected);
+  assert.equal((await call("/auth/request-otp",{phone:badPhone})).status,429);
+  const fixture=await db.product.findUniqueOrThrow({where:{id:"RICE-5KG"}});
+  async function product(moq:number){
+    const id="TEST-"+randomUUID();await db.product.create({data:{...fixture,id,sku:id,moq}});
+    await db.stock.create({data:{supplierId:"SYNTH-SUPPLIER-01",productId:id,available:1000}});
+    return id;
+  }
+  const newPool=async(moq:number,q=1)=>expect("/pools/seed",{sector:"G-9",productId:await product(moq),quantity:q,durationHours:48},token,201);
+  const p=await newPool(3,2);
+  const geo=await call("/pools/nearby?sector=G-9");assert.ok(geo.json.some((v:{id:string})=>v.id===p.id));
+  assert.equal((await call("/pools/nearby?lat=999&lng=73")).status,400);
+  assert.equal((await call("/pools/join",{poolId:p.id,quantity:1,lat:33.0,lng:72.0},token,randomUUID())).status,403);
+  const first=(await call("/pools/mine",undefined,token)).json.find((o:{pool:{id:string}})=>o.pool.id===p.id);
+  await expect("/escrow/checkout",{orderId:first.id,method:"JAZZCASH"},token,409);
+  const duplicate=await call("/pools/join",{poolId:p.id,quantity:1},token,randomUUID());
+  assert.equal(duplicate.json.error.code,"DUPLICATE_JOIN");
+  const joins=await Promise.all(Array.from({length:8},()=>call("/pools/join",{poolId:p.id,quantity:1},memberToken,randomUUID())));
+  assert.equal(joins.filter(j=>j.status===201).length,1,JSON.stringify(joins));
+  for(const rejected of joins.filter(j=>j.status!==201)){
+    assert.equal(rejected.status,409,JSON.stringify(rejected.json));
+    assert.equal(rejected.json.error.code,"POOL_CLOSED");
+  }
+  assert.equal((await call("/pools/"+p.id)).json.currentQuantity,3);
+  const last=joins.find(j=>j.status===201)!.json;
+  const key=randomUUID();const chk={orderId:first.id,method:"JAZZCASH"};
+  const receipts=await Promise.all([call("/escrow/checkout",chk,token,key),call("/escrow/checkout",chk,token,key)]);
+  assert.equal(receipts[0].status,200,JSON.stringify(receipts));assert.deepEqual(receipts[0].json,receipts[1].json);
+  assert.equal(receipts[0].json.totalPayable,422000);
+  await expect("/escrow/checkout",{...chk,method:"EASYPAISA"},token,409,key);
+  await expect("/lbi/pools/"+p.id+"/approve",{},lbi,409);
+  await expect("/escrow/checkout",{orderId:last.id,method:"EASYPAISA"},memberToken);
+  const po=await expect("/lbi/pools/"+p.id+"/approve",{},lbi);
+  await expect("/lbi/orders/"+po.id+"/confirm",{},lbi);await expect("/lbi/orders/"+po.id+"/dispatch",{},lbi);
+  const inspect={fulfillmentId:po.id,packagingIntact:true,sealVerified:true,quantityMatches:true,inspectedUnits:3};
+  await expect("/lbi/verify-hub-arrival",{...inspect,sealVerified:false},lbi,409);
+  await expect("/lbi/verify-hub-arrival",inspect,lbi);
+  await expect("/lbi/settle",{poolId:p.id},lbi,409);
+  const dispute=await expect("/orders/"+first.id+"/dispute",{category:"QUANTITY_MISMATCH",description:"One simulated pack is missing."},token,201);
+  for(const [o,owner] of [[first,token],[last,memberToken]]){
+    const pass=await expect("/orders/"+o.id+"/handover",undefined,owner);
+    await expect("/lbi/verify-handover",{orderId:o.id,code:pass.code},lbi);
+    await expect("/orders/"+o.id+"/handover",undefined,owner,409);
+  }
+  assert.equal((await call("/pools/"+p.id)).json.status,"DELIVERED_AT_HUB");
+  await expect("/admin/disputes/"+dispute.id+"/review",{notes:"Checked the synthetic order."},platform);
+  const resolved=await expect("/admin/disputes/"+dispute.id+"/resolve",{notes:"Refund one pack.",resolution:"PARTIAL_REFUND",damagedQuantity:1},platform);
+  assert.equal(resolved.refundAmount,209000);
+  const summary=await expect("/lbi/settle",{poolId:p.id},lbi);assert.equal(summary.residual,0);assert.equal(summary.supplier+summary.lbi+summary.platform,summary.consumerHold);
+  assert.equal((await call("/pools/"+p.id)).json.status,"COMPLETED");
+  const timeout=await newPool(2);
+  const joined=await expect("/pools/join",{poolId:timeout.id,quantity:1},memberToken,201);
+  await expect("/escrow/checkout",{orderId:joined.id,method:"EASYPAISA"},memberToken);
+  await db.pool.update({where:{id:timeout.id},data:{checkoutDeadline:new Date(Date.now()-1000)}});
+  await evaluate(timeout.id);
+  assert.equal((await call("/pools/"+timeout.id)).json.status,"FORMING");
+  assert.equal((await call("/escrow/orders/"+joined.id,undefined,memberToken)).json.ledgerState,"HOLD_SIMULATED");
+  // Use a fixture with an already elapsed lifetime to check full-fee expiry refunds.
+  const expired=await db.pool.create({data:{productId:await product(4),creatorId:u.json.user.id,sector:"G-9",moq:4,quantity:1,lat:33.6875,lng:73.0357,wholesale:209000,retail:245000,createdAt:new Date(Date.now()-hours(50)),expiresAt:new Date(Date.now()-hours(2))}});
+  const o=await db.order.create({data:{poolId:expired.id,userId:u.json.user.id,quantity:1,wholesale:209000,retail:245000}});
+  const {hold}=await import("../src/ledger.js");await db.$transaction(tx=>hold(tx,o,"JAZZCASH",u.json.user.id));
+  await evaluate(expired.id);const refunded=await expect("/escrow/orders/"+o.id,undefined,token);
+  assert.equal(refunded.ledgerState,"REFUNDED_SIMULATED");assert.equal(refunded.refundedAmount,213000);
+  assert.equal((await expect("/admin/ledger",undefined,platform)).totals.residual,0);
+});

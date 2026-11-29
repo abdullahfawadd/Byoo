@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, LockKeyhole, MapPinned, UsersRound } from "lucide-react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { formatPkr, type Dispute, type Notification, type Order, type Sector, type User } from "@byoo/contracts";
+import { api, ApiError, errorText } from "../lib/api";
+import { Matrix } from "./matrix";
+import { SectorSelect } from "./discovery";
+import { saveSector, useSector } from "../lib/preferences";
+import { useSharedPosition } from "../app/providers";
+
+export function useUser() {
+  return useQuery({queryKey:["user"], queryFn: async () => {
+    try { return await api<User>("/auth/me"); }
+    catch (error) {
+      if (error instanceof ApiError && error.status===401) return null;
+      throw error;
+    }
+  },retry:false});
+}
+
+export function RequireUser({ children, next }: { children: (user:User)=>React.ReactNode; next:string }) {
+  const user=useUser();
+  if(user.isPending) return <p role="status">Checking your session…</p>;
+  if(user.isError) return <p className="error" role="alert">{errorText(user.error)}</p>;
+  if(!user.data) return <div className="panel form-panel stack"><h2>Sign in to continue</h2><p>Your orders and profile are linked to your phone number.</p><Link className="button" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in <ArrowRight size={16}/></Link></div>;
+  return children(user.data);
+}
+
+const phoneSchema = z.object({phone:z.string().trim().regex(/^(?:\+?92|0)?3\d{9}$/,"Enter a Pakistani mobile number.")});
+const canonicalPhone = (phone:string) => "+92"+phone.replace(/^(?:\+?92|0)/,"");
+const codeSchema = z.object({otp:z.string().regex(/^\d{6}$/,"Enter the six-digit code.")});
+type Challenge = {challengeId:string; expiresIn:number; resendAfter:number};
+function safeNext(value: string) {
+  return /^\/(?:[a-zA-Z0-9][a-zA-Z0-9/\-?=&_%]*)?$/.test(value) ? value : "/discover";
+}
+
+export function SignIn({next="/discover"}: {next?:string}) {
+  const router=useRouter();
+  const client=useQueryClient();
+  const phoneForm=useForm<z.infer<typeof phoneSchema>>({resolver:zodResolver(phoneSchema),defaultValues:{phone:""}});
+  const codeForm=useForm<z.infer<typeof codeSchema>>({resolver:zodResolver(codeSchema),defaultValues:{otp:""}});
+  const [sent,setSent]=useState<{phone:string;challenge:Challenge;resendAt:number}>();
+  const [now,setNow]=useState(0);
+  useEffect(()=>{
+    if(!sent)return;
+    const timer=window.setInterval(()=>setNow(Date.now()),1000);
+    return ()=>window.clearInterval(timer);
+  },[sent]);
+  const request=useMutation({mutationFn:async (input:z.infer<typeof phoneSchema>)=>{
+    const phone=canonicalPhone(input.phone);
+    return {phone,challenge:await api<Challenge>("/auth/request-otp",{method:"POST",body:{phone}})};
+  },onSuccess:value=>{
+    const timestamp=Date.now();setNow(timestamp);setSent({...value,resendAt:timestamp+value.challenge.resendAfter*1000});codeForm.reset();
+  }});
+  const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{phone:sent?.phone,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
+    onSuccess:({user})=>{client.setQueryData(["user"],user);router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);}});
+  const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
+  return <div className="content-grid"><section className="panel form-panel stack"><p className="eyebrow">BYOO ACCOUNT</p><h2>{sent?"Verify your phone":"Sign in or join Byoo"}</h2>
+    {sent ? <form className="form" onSubmit={codeForm.handleSubmit(value=>verify.mutate(value))}>
+      <p>Enter the six-digit verification code for {sent.phone}.</p>
+      <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...codeForm.register("otp")}/></label>
+      {codeForm.formState.errors.otp && <p className="error" role="alert">{codeForm.formState.errors.otp.message}</p>}
+      <button className="button" disabled={verify.isPending}>Verify code <ArrowRight size={16}/></button>
+      <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending} onClick={()=>request.mutate({phone:sent.phone})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
+      <button className="button secondary small" type="button" onClick={()=>{setSent(undefined);verify.reset();request.reset();}}>Change number</button></div>
+    </form> : <form className="form" onSubmit={phoneForm.handleSubmit(value=>request.mutate(value))}>
+      <p>Use your Pakistani mobile number. You can browse before signing in.</p>
+      <label>Phone number<input type="tel" placeholder="+92 300 0000000" autoComplete="tel" {...phoneForm.register("phone",{setValueAs:(value:string)=>value.replace(/[\s()-]+/g,"")})}/></label>
+      {phoneForm.formState.errors.phone && <p className="error" role="alert">{phoneForm.formState.errors.phone.message}</p>}
+      <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
+    </form>}
+    {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
+  </section><section className="panel stack"><LockKeyhole size={28}/><h3>Built for the Islamabad demo</h3><p>Byoo uses your phone for account verification. Checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16}/></Link></section></div>;
+}
+
+export function WebOnboarding() {
+  const [step,setStep]=useState(0);
+  const [resumed,setResumed]=useState(false);
+  const sector=useSector();
+  const {setPosition}=useSharedPosition();
+  const pages = [
+    {title:"Discover Byoo", description:"Nearby households can combine demand for essentials and unlock wholesale pricing.",icon:MapPinned},
+    {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to a sample 40-unit pool.",icon:UsersRound},
+    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held through inspected pickup and verified collection.",icon:LockKeyhole},
+    {title:"Pick your neighborhood", description:"Choose an Islamabad demo sector. You can browse before creating an account.",icon:MapPinned},
+  ];
+  function event(eventName:string,at:number) {
+    const identity=localStorage.getItem("byoo-web-onboarding-id")??crypto.randomUUID();
+    localStorage.setItem("byoo-web-onboarding-id",identity);
+    void api("/onboarding/events",{method:"POST",body:{event:eventName,step:String(at+1),sessionId:identity}}).catch(()=>{});
+  }
+  function resume() {
+    const stored=Number(localStorage.getItem("byoo-web-onboarding-step")??0);
+    setStep(Math.max(0,Math.min(3,Number.isFinite(stored)?stored:0)));
+    setResumed(true);
+    event("ONBOARDING_STARTED",stored);
+    event("SCREEN_VIEWED",stored);
+  }
+  function change(next:number) {
+    setStep(next);localStorage.setItem("byoo-web-onboarding-step",String(next));event("SCREEN_VIEWED",next);
+  }
+  const page=pages[step]??pages[0]!;
+  const Icon=page.icon;
+  return <div className="panel form-panel stack"><p className="eyebrow">GETTING STARTED</p><h2>{resumed?page.title:"Better buying starts together."}</h2>
+    {!resumed?<><p>Your neighborhood can unlock better prices on everyday essentials.</p><div className="actions"><button className="button" onClick={resume}>Discover Byoo</button><Link className="button secondary" href="/sign-in">I already have an account</Link></div></>:<>
+      <progress aria-label="Onboarding progress" value={step+1} max={4}/><Icon size={27}/><p>{page.description}</p>
+      {step===1&&<Matrix quantity={32} target={40} interactive/>}{step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}
+      <div className="actions">{step>0&&<button className="button secondary" onClick={()=>change(step-1)}>Back</button>}
+      {step<3?<button className="button" onClick={()=>change(step+1)}>Continue</button>:<Link className="button" href="/discover" onClick={()=>{saveSector(sector);localStorage.removeItem("byoo-web-onboarding-step");event("ONBOARDING_COMPLETED",step);}}>Explore nearby pools</Link>}
+      {step<3&&<Link className="text-link" href="/discover" onClick={()=>event("SCREEN_SKIPPED",step)}>Skip to discovery</Link>}</div>
+    </>}
+  </div>;
+}
+
+export function Profile({ user, next }: {user:User; next?:string}) {
+  const client=useQueryClient();
+  const router=useRouter();
+  const preferred=useSector();
+  const {setPosition}=useSharedPosition();
+  const [editedSector,setSector]=useState<Sector>();
+  const sector=editedSector??user.sector??preferred;
+  const [name,setName]=useState(user.name??"");
+  const [preferences,setPreferences]=useState<string[]>(user.preferences??[]);
+  const [notice,setNotice]=useState("");
+  const save=useMutation({mutationFn:()=>api<User>("/auth/profile",{method:"POST",body:{name:name.trim(),sector,preferences}}),
+    onSuccess:(updated)=>{if(updated.sector)saveSector(updated.sector);client.setQueryData(["user"],updated);setNotice("Profile saved.");if(next)router.replace(safeNext(next));}});
+  const logout=useMutation({mutationFn:()=>api("/auth/logout",{method:"POST",body:{}}),onSuccess:()=>{setPosition(undefined);client.clear();client.setQueryData(["user"],null);router.replace("/");}});
+  return <div className="content-grid"><section className="panel stack"><h2>Your profile</h2><form className="form" onSubmit={e=>{e.preventDefault();save.mutate();}}>
+    <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" minLength={2} maxLength={80} required/></label>
+    <SectorSelect value={sector} onChange={setSector}/>
+    <fieldset><legend>Shopping preferences</legend><div className="actions">{["Rice","Flour","Cooking essentials","Tea","Pulses"].map(value=><label key={value} className="chip"><input type="checkbox" checked={preferences.includes(value)} onChange={e=>setPreferences(items=>e.target.checked?[...items,value]:items.filter(item=>item!==value))}/> {value}</label>)}</div></fieldset>
+    <button className="button" disabled={save.isPending}>Save profile</button></form>{notice&&<p role="status" className="success">{notice}</p>}{save.isError&&<p role="alert" className="error">{errorText(save.error)}</p>}</section>
+    <section className="panel stack"><h3>Settings and privacy</h3><p>Signed in with {user.phone}</p><Link className="text-link" href="/activity">Notifications and activity <ArrowRight size={16}/></Link><p>Byoo stores your selected sector and profile preferences for the academic demo.</p><details><summary>Help and about</summary><p>Use My pools to request help with a simulated order. Byoo does not move money or physically deliver goods.</p></details><button className="button secondary" onClick={()=>logout.mutate()} disabled={logout.isPending}>Log out</button>{logout.isError&&<p role="alert" className="error">{errorText(logout.error)}</p>}</section></div>;
+}
+
+export function Activity() {
+  const client=useQueryClient();
+  const events=useQuery({queryKey:["notifications"],queryFn:()=>api<Notification[]>("/notifications"),refetchInterval:30000});
+  const read=useMutation({mutationFn:(id:string)=>api<Notification>(`/notifications/${id}/read`,{method:"POST",body:{}}),onSuccess:()=>{void client.invalidateQueries({queryKey:["notifications"]});}});
+  return <div className="stack"><h2>Activity</h2>{events.isPending?<p role="status">Loading activity…</p>:events.isError?<p role="alert" className="error">{errorText(events.error)}</p>:!events.data.length?<p className="empty">Pool milestones will appear here.</p>:events.data.map(event=><article className="record" key={event.id}><div><h3>{event.title}</h3><p>{event.message}</p>{event.poolId&&<Link className="text-link" href={`/tracker/${event.poolId}`}>Open tracker <ArrowRight size={15}/></Link>}</div>{event.readAt?<span>Read</span>:<button className="button secondary small" type="button" onClick={()=>read.mutate(event.id)}>Mark read</button>}</article>)}{read.isError&&<p role="alert" className="error">{errorText(read.error)}</p>}</div>;
+}
+
+export function Transactions() {
+  const orders=useQuery({queryKey:["transactions"],queryFn:()=>api<Order[]>("/escrow/transactions")});
+  return <div className="stack"><h2>Simulated transactions</h2>{orders.isPending?<p role="status">Loading transactions…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!orders.data.length?<p className="empty">Your simulated checkout history will appear here.</p>:orders.data.map(order=><article className="panel stack" key={order.id}><h3>{order.pool.product.name}</h3><p>{formatPkr(order.totalPayable)} · {order.ledgerState.replaceAll("_"," ")} · {new Date(order.updatedAt).toLocaleDateString("en-PK",{timeZone:"Asia/Karachi"})}</p><p>Reference {order.paymentReference??"Pending"} · Order {order.id.slice(0,8)}</p><details><summary>Receipt</summary><p>{order.quantity} units · Wholesale {formatPkr(order.wholesaleSubtotal)} · Fee {formatPkr(order.platformFee)} · Refunded {formatPkr(order.refundedAmount)}</p><Link href={`/tracker/${order.pool.id}`}>Open pool tracker</Link></details></article>)}</div>;
+}
+
+export function Disputes() {
+  const disputes=useQuery({queryKey:["disputes"],queryFn:()=>api<Dispute[]>("/disputes")});
+  return <div className="stack"><h2>Disputes</h2>{disputes.isPending?<p role="status">Loading disputes…</p>:disputes.isError?<p className="error" role="alert">{errorText(disputes.error)}</p>:!disputes.data.length?<p className="empty">No disputes. To report an issue, open the order from My pools.</p>:disputes.data.map(dispute=><article className="record" key={dispute.id}><div><h3>{dispute.category.replaceAll("_"," ")}</h3><p>{dispute.description}</p>{dispute.notes&&<p>{dispute.notes}</p>}</div><span className="chip">{dispute.status.replaceAll("_"," ")}</span></article>)}</div>;
+}

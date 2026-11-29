@@ -1,0 +1,79 @@
+# Development and deployment
+
+## Local demonstration
+
+Install Node 24 LTS, pnpm 11, Python 3.12 and uv. Set up PostgreSQL with PostGIS and Redis directly, or use the optional Compose configuration.
+
+```sh
+pnpm install --frozen-lockfile
+```
+
+### Run without Docker
+
+PostgreSQL and Redis can run directly on the host, in WSL 2 on Windows, or at configured hosted endpoints. Byoo reads only `DATABASE_URL`, `DIRECT_DATABASE_URL` and `REDIS_URL`. Use a development database owned by your local app role and enable the PostGIS extension as the database owner or with the provider's extension controls. Set Redis to use a **noeviction** policy for BullMQ. The sample loopback ports are 55432 and 56379. Match your local services or change the URLs.
+
+On Debian 13 or WSL 2 Debian, the distro packages are `postgresql-17`, `postgresql-17-postgis-3` and `redis-server`. Check the PostgreSQL connection with `SELECT PostGIS_Version();` and check Redis using `redis-cli -p 56379 ping` if you use the sample port. For hosted equivalents, use a direct connection for migration and a pooled database connection for the service.
+
+### Optional Compose setup
+
+```sh
+docker compose up -d --wait
+```
+
+### Apply migrations and start Byoo
+
+Load the environment shown in `.env.example` into each process. For the API, place a copy at `apps/api/.env` or export the values before starting it. Use the root environment file for Compose. Keep deployed secrets in their hosting stores. Then run:
+
+```sh
+pnpm --filter @byoo/api db:migrate
+pnpm --filter @byoo/api db:seed
+pnpm --filter @byoo/api dev
+```
+
+Start independent processes in additional terminals:
+
+```sh
+cd ml
+uv sync --locked
+uv run --env-file ../.env --locked uvicorn service.main:app --port 8000
+```
+
+```sh
+pnpm --filter @byoo/web dev
+pnpm --filter @byoo/admin dev
+pnpm --filter @byoo/mobile start
+```
+
+The API uses port 4000, inference 8000, consumer web 3000 and operations 3001. The two Next.js apps support `BYOO_API_URL` as their backend origin. Set `NEXT_PUBLIC_BYOO_SOCKET_URL` to the browser-accessible API origin for pool updates. Android emulator networking defaults to `http://10.0.2.2:4000`. Use the local LAN address or an approved HTTPS deployment for a physical phone. The local OTP simulator must be explicitly enabled and use the configured code. LBI and platform fixture numbers come from `LBI_DEMO_PHONE` and `ADMIN_DEMO_PHONE`. The seeded G-9 rice pool begins at 38 units. The two synthetic contributor accounts ending in 0101 and 0102 each own 19 of those units. All three orders need checkout before approval.
+
+### Android
+
+Use Java 17, Android SDK matching Expo SDK 58, and Android API 29 or newer. For a locally installable debug binary, from `apps/mobile`:
+
+```sh
+pnpm exec expo prebuild --platform android
+cd android
+./gradlew :app:assembleDebug
+```
+
+On Windows use `gradlew.bat :app:assembleDebug`. Install the APK using `adb install -r app/build/outputs/apk/debug/app-debug.apk`. The debug variant uses a Metro server while developing. The debug APK is signed with a local debug key and is intended for emulator/development QA. The EAS preview profile produces an independent distributable APK.
+
+Native Google map tiles require the Android-restricted `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` where applicable. Configure the Firebase Android project and notification credentials for end-to-end native push. The app supports manual sector fallback and persistent in-app activity.
+
+## Hosted services
+
+1. Create an isolated Neon PostgreSQL database with PostGIS available. Provide a pooled `DATABASE_URL` for runtime and a direct connection for maintenance and migrations where supported. Use a least-privileged service role for runtime where possible.
+2. Create an Upstash Redis endpoint that supports BullMQ commands and supports no-eviction behavior for job keys. Provide its TLS Redis URL through `REDIS_URL`.
+3. Configure the Render API and private inference service from the deployment configuration. Use the same random `INTERNAL_API_TOKEN` on both. Run migrations before traffic. Keep the inference service private and supply its URL via `ML_URL`.
+4. Create two Vercel projects connected to this monorepo with roots `apps/web` and `apps/admin`. Enable access to shared workspace packages at build time. Both use a server-only `BYOO_API_URL` pointing at the API. On the API, set `TRUSTED_ORIGINS` to the exact HTTPS web origins.
+5. Configure phone verification, administrative phone assignments and Firebase before inviting hosted users. Run public deployment smoke checks against actual hosts and verify role-based access independently.
+
+API readiness checks both the PostGIS extension and Redis. Inference readiness requires valid model metadata and a loadable classifier. API HTTP paths are under `/v1`. Mobile EAS preview uses the hosted HTTPS API URL configured at build time.
+
+## Android GitHub releases
+
+Link the Expo project and configure Android credentials for the EAS `preview` profile. Add `EXPO_TOKEN` to GitHub Actions secrets and `EAS_PROJECT_ID` to repository variables. Configure the same EAS project ID and public API URL in the preview build environment. The repository workflows assemble, validate and checksum the APK, retain run artifacts and publish a serialized latest release after successful gates. SemVer tags use independent assets.
+
+## Backups and rollback
+
+Take a database snapshot before applying a production migration. Verify the restore into an isolated database before a destructive rollback. Rolling back app code requires a compatible schema and model registry. For a data or schema incompatibility, prefer an explicit repair migration and reconcile the immutable ledger and audit log. Use Neon snapshots or a network-restricted `pg_dump` and test restore with `pg_restore`. Retain the prior image and immutable release assets. Run readiness and an authorized smoke test after provider rollback.

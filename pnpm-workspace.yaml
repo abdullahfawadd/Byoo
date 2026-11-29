@@ -8,3 +8,8 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   '@swc/core': true
+  msgpackr-extract: false
+minimumReleaseAgeExclude:
+  - lucide-react-native@1.78.0
+overrides:
+  effect: 3.22.1

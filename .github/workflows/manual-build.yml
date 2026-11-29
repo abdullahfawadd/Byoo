@@ -1,0 +1,93 @@
+name: Manual Android build
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Android build method
+        required: true
+        type: choice
+        default: gradle-debug
+        options: [gradle-debug, eas-preview]
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        required: true
+    secrets:
+      EXPO_TOKEN:
+        required: false
+    outputs:
+      artifact_id:
+        description: Verified APK, SHA-256 and build metadata from this run
+        value: ${{ jobs.build.outputs.artifact_id }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check EAS account prerequisites
+        if: inputs.mode == 'eas-preview'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          : "${EXPO_TOKEN:?Configure the EXPO_TOKEN Actions secret for the linked Expo project.}"
+          : "${EAS_PROJECT_ID:?Configure the EAS_PROJECT_ID Actions variable and EAS preview environment.}"
+          [[ "$EAS_PROJECT_ID" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]] || { echo 'EAS_PROJECT_ID must be a project UUID.' >&2; exit 1; }
+      - uses: ./.github/actions/workspace
+      - name: Build and download the exact completed preview
+        if: inputs.mode == 'eas-preview'
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npm install --global eas-cli@27.11.0
+          eas env:exec --non-interactive preview 'node ../../scripts/release/apk.mjs preview-config'
+          eas build -p android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
+          build_id=$(node ../../scripts/release/apk.mjs build-id "$RUNNER_TEMP/eas-build.json")
+          eas build:download --build-id "$build_id" --non-interactive --json > "$RUNNER_TEMP/eas-download.json"
+          candidate=$(jq -er '.path | select(type == "string" and length > 0)' "$RUNNER_TEMP/eas-download.json")
+          cp -- "$candidate" "$RUNNER_TEMP/candidate.apk"
+          echo "EAS_BUILD_ID=$build_id" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.mode == 'gradle-debug'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build a Gradle debug APK
+        if: inputs.mode == 'gradle-debug'
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          bash gradlew --no-daemon --max-workers=2 :app:assembleDebug
+          cp -- app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/candidate.apk"
+      - name: Verify Android package, signature, SHA-256 and provenance
+        env:
+          BUILD_MODE: ${{ inputs.mode }}
+        run: node scripts/release/apk.mjs verify "$RUNNER_TEMP/candidate.apk" "$RUNNER_TEMP/byoo-release"
+      - name: Upload verified APK and provenance
+        id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: byoo-android-${{ inputs.mode }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/byoo-release/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
