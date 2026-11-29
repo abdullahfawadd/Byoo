@@ -42,4 +42,3 @@ export default function Discover(){
     <Card><View style={row}><ShoppingBasket size={25} color={colors.primary}/><T kind="subhead">Start a neighbourhood pool</T></View><T kind="small" color={colors.muted}>Choose one product, a local hub and your starting quantity.</T><Button label="Create a pool" arrow onPress={()=>router.push('/create')}/></Card>
   </Page>;
 }
-

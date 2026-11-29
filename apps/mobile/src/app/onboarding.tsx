@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -36,16 +36,16 @@ export default function Onboarding() {
   const step=local.step, index=steps.indexOf(step), [title,description,nextLabel]=content[step];
   const [quantity,setQuantity]=useState(1), [count,setCount]=useState(26);
   const [phone,setPhone]=useState(''),[otp,setOtp]=useState(''),[name,setName]=useState(user?.name||'');
-  const [challenge,setChallenge]=useState<Challenge|null>(null),[now,setNow]=useState(Date.now());
+  const [challenge,setChallenge]=useState<Challenge|null>(null),[now,setNow]=useState(() => Date.now());
   const {busy,error,run,setError}=useAction();
   const categories=useResource<Category[]>(step==='preferences'?'/catalog/categories':null);
-  const eventRef=useRef(event); eventRef.current=event;
+  const trackStep=useEffectEvent(()=>event('step_viewed',step));
   useEffect(()=>{void SecureStore.getItemAsync(challengeKey).then(value=>{
     if(value) {try {const saved:Challenge=JSON.parse(value); if(saved.expiry>Date.now()){setChallenge(saved);setPhone(saved.phone);} } catch {}}
   });},[]);
-  useEffect(()=>{eventRef.current('step_viewed',step);setError('');},[step,setError]);
+  useEffect(()=>{trackStep();},[step]);
   useEffect(()=>{if(step!=='otp') return; const timer=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(timer);},[step]);
-  function go(target:Step){event('step_completed',step);setLocal({step:target});}
+  function go(target:Step){event('step_completed',step);setError('');setLocal({step:target});}
   function leave(guest=false){
     event(guest?'guest_preview':'onboarding_completed',step);
     setLocal({finished:true,step:guest?'phone':'ready',sector:local.sector||user?.sector||'G-9'});
@@ -53,7 +53,11 @@ export default function Onboarding() {
     router.replace(destination as Href);
   }
   function back(){
-    if(local.finished && (step==='phone'||step==='profile')){router.canGoBack()?router.back():router.replace('/discover');return true;}
+    if(local.finished && (step==='phone'||step==='profile')){
+      if(router.canGoBack())router.back();
+      else router.replace('/discover');
+      return true;
+    }
     if(index<=0)return false;
     go(step==='otp'?'phone':steps[index-1]);return true;
   }
@@ -111,4 +115,3 @@ export default function Onboarding() {
     {['welcome','phone'].includes(step)&&<Button secondary label="Explore as a guest" onPress={()=>leave(true)}/>}
   </Page>;
 }
-

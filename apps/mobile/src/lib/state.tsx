@@ -62,4 +62,3 @@ export function useByoo() {
   if (!state) throw new Error('Missing Byoo provider');
   return state;
 }
-

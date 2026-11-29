@@ -1,6 +1,6 @@
 # Byoo Software Requirements and Design Specification
 
-Version 1.2 · 23 November 2026  
+Version 1.2 · 23 November 2026
 Geo-radius demand aggregation, collective wholesale purchasing and FinTech simulation
 
 ## Revision history
@@ -142,4 +142,3 @@ The Test column names intended evidence. Refer to the executed test ledger for r
 | FR-24 | Sector analytics | UC-11 | Sector analytics | GET /admin/analytics, /admin/heatmap | analytics | Sector, Pool, Order | browser operations overview |
 | FR-25 | Pool and mock transaction history | UC-02, UC-07 | My Pools, Transactions | GET /pools/mine, /escrow/transactions | consumer + views | Order, Pool, LedgerEntry | browser purchase and history |
 | FR-26 | Audit trail | All | Audit log | GET /admin/audit-logs | transactional audit | Audit | API assertions, browser operations |
-

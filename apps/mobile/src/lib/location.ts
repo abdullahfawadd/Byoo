@@ -11,4 +11,3 @@ export async function locate() {
   if (distance(nearest)>8) throw new Error('You are outside the supported Islamabad sectors. Choose a sector manually to explore.');
   return { coords, sector: nearest.id };
 }
-

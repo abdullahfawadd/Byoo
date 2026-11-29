@@ -2,6 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 
 const mapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const projectId = process.env.EAS_PROJECT_ID;
+const googleServicesFile = process.env.ANDROID_GOOGLE_SERVICES_FILE;
 
 export default {
   name: 'Byoo',
@@ -14,6 +15,7 @@ export default {
   android: {
     package: 'pk.byoo.mobile',
     versionCode: 1,
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#5144E8' },
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'],
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_CONTACTS'],

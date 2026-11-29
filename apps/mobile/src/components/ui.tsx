@@ -84,4 +84,3 @@ export function Counter({ value, onChange, max = 40, min = 1, label = 'Quantity'
 export function Pair({ label, value, primary }: { label: string; value: string; primary?: boolean }) {
   const {colors}=useByoo(); return <View style={[between,{alignItems:'baseline'}]}><T kind={primary ? 'label':'small'} color={primary ? colors.text:colors.muted} style={{flex:1}}>{label}</T><T kind={primary?'subhead':'mono'}>{value}</T></View>;
 }
-

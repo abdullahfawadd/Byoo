@@ -1,4 +1,4 @@
-import { useCallback,useRef } from 'react';
+import { useCallback,useEffect,useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AppState } from 'react-native';
 import { io } from 'socket.io-client';
@@ -6,7 +6,7 @@ import { apiBase } from './api';
 
 export function useLivePool(poolId:string|undefined, refresh:()=>void) {
   const latest=useRef(refresh);
-  latest.current=refresh;
+  useEffect(()=>{latest.current=refresh;},[refresh]);
   useFocusEffect(useCallback(()=>{
     if(!poolId) return;
     const socket=io(apiBase.replace(/\/v1$/,''),{transports:['websocket'],autoConnect:false});
@@ -19,4 +19,3 @@ export function useLivePool(poolId:string|undefined, refresh:()=>void) {
     return ()=>{clearTimeout(timer);sub.remove();socket.emit('pool:unsubscribe',{poolId});socket.disconnect();};
   },[poolId]));
 }
-

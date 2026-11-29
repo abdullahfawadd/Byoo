@@ -27,4 +27,3 @@ export function SceneArt({ scene = 'basket', small = false }: { scene?: Scene; s
     <G transform="translate(30 146) scale(.88)">{partnerMarkPaths.map(d=><Path d={d} fill={lime} key={d}/>)}</G>
   </Svg></View>;
 }
-

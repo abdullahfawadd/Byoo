@@ -4,4 +4,3 @@ export default function Index() {
   const { local, user } = useByoo();
   return <Redirect href={local.finished && (!user || user.name) ? '/discover' : '/onboarding'}/>;
 }
-

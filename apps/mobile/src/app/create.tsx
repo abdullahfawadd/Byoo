@@ -32,4 +32,3 @@ export default function Create(){
     <ErrorLine message={error}/><Button label={review?'Create neighbourhood pool':'Review pool'} busy={busy} disabled={!p} onPress={()=>review?void run(submit):setReview(true)}/>{review&&<Button secondary label="Edit pool details" onPress={()=>setReview(false)}/>}
   </>}</Page>;
 }
-

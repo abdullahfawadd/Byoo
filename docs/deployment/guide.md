@@ -14,6 +14,8 @@ PostgreSQL and Redis can run directly on the host, in WSL 2 on Windows, or at co
 
 On Debian 13 or WSL 2 Debian, the distro packages are `postgresql-17`, `postgresql-17-postgis-3` and `redis-server`. Check the PostgreSQL connection with `SELECT PostGIS_Version();` and check Redis using `redis-cli -p 56379 ping` if you use the sample port. For hosted equivalents, use a direct connection for migration and a pooled database connection for the service.
 
+For a dedicated Debian 13 development environment, run `sudo bash infrastructure/local/wsl-services.sh` from the repository. The helper starts a separate PostgreSQL cluster and a loopback Redis on the sample ports. It creates separate development, API test, and browser fixture databases, leaving existing PostgreSQL clusters and databases in place.
+
 ### Optional Compose setup
 
 ```sh

@@ -18,4 +18,3 @@ export default function MyPools(){
     <Button label="Discover pools" arrow onPress={()=>router.navigate('/discover')}/>
   </>}</Page>;
 }
-

@@ -17,4 +17,3 @@ export const riceExample = (quantity: number) => estimateOrder(quantity, 245000,
 export function gridCount(quantity: number, moq: number) {
   return moq > 0 ? Math.max(0, Math.min(40, Math.round(40 * quantity / moq))) : 0;
 }
-

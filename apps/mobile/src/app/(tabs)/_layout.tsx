@@ -11,4 +11,3 @@ export default function TabLayout() {
     <Tabs.Screen name="profile" options={{title:'Profile',tabBarIcon:({color,size})=><UserRound color={color} size={size}/>}}/>
   </Tabs>;
 }
-

@@ -43,4 +43,3 @@ export function PoolMap(props: {center:Point;pools:Pool[];radius:number;onSelect
   const coord={latitude:props.center.lat,longitude:props.center.lng};
   return <View style={{height:310,borderRadius:18,overflow:'hidden'}}><MapView key={coord.latitude+','+coord.longitude} style={{flex:1}} initialRegion={{...coord,latitudeDelta:.07,longitudeDelta:.07}}><Circle center={coord} radius={props.radius*1000} fillColor="rgba(81,68,232,.1)" strokeColor="#5144E8"/>{props.pools.map(p=><Marker key={p.id} coordinate={{latitude:p.lat,longitude:p.lng}} title={p.product.name} pinColor="#5144E8" onPress={()=>props.onSelect(p)}/>)}</MapView></View>;
 }
-

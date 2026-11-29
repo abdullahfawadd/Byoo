@@ -28,4 +28,3 @@ export default function ReportProblem(){
     <ErrorLine message={error}/><Button label="Submit dispute" busy={busy} onPress={()=>void run(submit)}/></>}
   </>}</Page>;
 }
-

@@ -18,6 +18,13 @@ export default function OrderScreen(){
   const {user,local,setLocal,colors}=useByoo(); const resource=useResource<Order>(user?'/escrow/orders/'+encodeURIComponent(id):null,15000),o=resource.data;
   const tracker=useResource<Tracker>(o?'/pools/'+o.pool.id+'/tracker':null,15000);
   const [method,setMethod]=useState<PaymentMethod>('JAZZCASH'), [showReview,setReview]=useState(false),[code,setCode]=useState<{code:string;expiresAt:string|null}|null>(null),[dismiss,setDismiss]=useState(false);
+  const [now,setNow]=useState(() => Date.now());
+  const deadline=o?.pool.checkoutDeadline;
+  useEffect(()=>{
+    if(!deadline)return;
+    const timer=setInterval(()=>setNow(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[deadline]);
   const checkout=useAction(),handover=useAction(),push=useAction();const key=useRef({method:'',id:''});
   useEffect(()=>{if(!code)return;const clear=()=>setCode(null);const timer=code.expiresAt ? setTimeout(clear,Math.max(0,Date.parse(code.expiresAt)-Date.now())) : undefined;const off=AppState.addEventListener('change',state=>{if(state!=='active')clear();});return ()=>{clearTimeout(timer);off.remove();};},[code]);
   useLivePool(o?.pool.id,()=>{void resource.refresh();void tracker.refresh();});
@@ -31,7 +38,7 @@ export default function OrderScreen(){
       {joined==='1'&&!local.pushEnabled&&!dismiss&&<Card><T kind="subhead">Get pool updates</T><T color={colors.muted}>Receive a notification when checkout or hub collection needs your attention.</T><ErrorLine message={push.error}/><Button label="Enable notifications" busy={push.busy} onPress={()=>void push.run(async()=>{await enablePush();setLocal({pushEnabled:true});})}/><Button secondary label="Maybe later" onPress={()=>setDismiss(true)}/></Card>}
       <Card><T kind="subhead">Your order</T><QuoteRows quote={o}/>{o.refundedAmount>0&&<Pair label="Simulated refund" value={money(o.refundedAmount)}/>}</Card>
       {o.status==='PLEDGED'&&o.pool.status==='FORMING'&&<Card><T kind="subhead">Waiting for the group</T><T color={colors.muted}>Checkout opens when the minimum order quantity is reached.</T></Card>}
-      {o.status==='PLEDGED'&&o.pool.status==='THRESHOLD_MET'&&o.pool.checkoutDeadline&&Date.parse(o.pool.checkoutDeadline)>Date.now()&&<Card><T kind="subhead">Simulated checkout</T><T kind="small" color={colors.muted}>Choose a simulated wallet. No real money moves.</T><View style={row}>{(['JAZZCASH','EASYPAISA'] as const).map(v=><Chip key={v} active={method===v} label={v==='JAZZCASH'?'JazzCash':'Easypaisa'} onPress={()=>{setMethod(v);setReview(false);}}/>)}</View>
+      {o.status==='PLEDGED'&&o.pool.status==='THRESHOLD_MET'&&deadline&&Date.parse(deadline)>now&&<Card><T kind="subhead">Simulated checkout</T><T kind="small" color={colors.muted}>Choose a simulated wallet. No real money moves.</T><View style={row}>{(['JAZZCASH','EASYPAISA'] as const).map(v=><Chip key={v} active={method===v} label={v==='JAZZCASH'?'JazzCash':'Easypaisa'} onPress={()=>{setMethod(v);setReview(false);}}/>)}</View>
       {showReview&&<Pair label="Place into simulated escrow" value={money(o.totalPayable)} primary/>}<ErrorLine message={checkout.error}/><Button label={showReview?'Confirm simulated payment':'Review checkout'} busy={checkout.busy} onPress={()=>showReview?void checkout.run(pay):setReview(true)}/></Card>}
       {o.paymentReference&&<Card><Reveal identity={o.ledgerState}><View style={row}><ShieldCheck color={colors.success}/><T kind="subhead">Payment receipt</T></View></Reveal><Pair label="Wallet" value={readable(o.method||'')}/><T selectable kind="mono">{o.paymentReference}</T></Card>}
       <Card><T kind="subhead">Pool timeline</T><Status loading={tracker.loading&&!tracker.data} error={tracker.error} refresh={tracker.refresh} empty={tracker.data?.events.length===0?'Awaiting the first event.':undefined}/>{tracker.data?.events.map(e=><View key={e.id}><T kind="label">{readable(e.type)}</T><T kind="mono" color={colors.muted}>{new Date(e.timestamp).toLocaleString()}</T></View>)}</Card>
@@ -42,4 +49,3 @@ export default function OrderScreen(){
     </>}
   </>}</Page>;
 }
-

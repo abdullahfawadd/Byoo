@@ -78,4 +78,3 @@ export function query(path: string, values: Record<string, string | number | nul
   const params = Object.entries(values).filter(([, v]) => v != null && v !== '').map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
   return path + (params.length ? '?' + params.join('&') : '');
 }
-

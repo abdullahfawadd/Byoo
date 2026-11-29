@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +14,7 @@ import { Mark } from '@/components/ui';
 function Layout() {
   const {ready, colors, darkMode, reduced} = useByoo();
   const [fonts, fontError] = useFonts({SoraBold:Sora_700Bold, Inter:Inter_400Regular, InterBold:Inter_700Bold, DMMono:DMMono_400Regular});
-  const opacity = React.useRef(new Animated.Value(.55)).current;
+  const [opacity] = useState(() => new Animated.Value(.55));
   useEffect(()=>{
     if (reduced) { opacity.setValue(1); return; }
     const animation=Animated.timing(opacity,{toValue:1,duration:360,useNativeDriver:true});animation.start();return ()=>animation.stop();
@@ -33,4 +33,3 @@ function Layout() {
   return <><StatusBar style={darkMode?'light':'dark'}/><Stack screenOptions={{headerShown:false, animation: reduced?'none':'slide_from_right',contentStyle:{backgroundColor:colors.background}}}/></>;
 }
 export default function Root() {return <Provider><Layout/></Provider>;}
-

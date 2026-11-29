@@ -35,4 +35,3 @@ export function PoolCard({pool}:{pool:Pool}) {
     <View style={{...row,gap:5}}><MapPin size={14} color={colors.muted}/><T kind="small" color={colors.muted}>{sectorLabel(pool.sector)}{pool.distanceKm!=null?' · '+pool.distanceKm.toFixed(1)+' km away':''}</T></View>
   </Card></Pressable>;
 }
-

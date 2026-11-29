@@ -26,4 +26,3 @@ export default function Profile(){
     {user&&<><ErrorLine message={logout.error}/><Button label="Sign out" secondary busy={logout.busy} onPress={()=>void logout.run(async()=>{try{await signOut();}finally{setLocal({step:'phone',finished:true,pushEnabled:false,preferences:[],sector:'G-9'});setCoords(null);router.replace('/discover');}})}/></>}
   </Page>;
 }
-
