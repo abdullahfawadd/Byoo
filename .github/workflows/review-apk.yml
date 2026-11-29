@@ -62,8 +62,11 @@ jobs:
           PY
       - name: Verify the Android package and signing certificate, then record the build
         run: |
-          REVIEW_CERT_SHA256=$(keytool -exportcert -keystore apps/mobile/android/app/debug.keystore \
-            -alias androiddebugkey -storepass android | sha256sum | cut -d ' ' -f 1)
+          set -E
+          trap 'echo "::error::Review APK verification failed at line $LINENO"' ERR
+          keytool -exportcert -keystore apps/mobile/android/app/debug.keystore \
+            -alias androiddebugkey -storepass android -file "$RUNNER_TEMP/review-cert.der"
+          REVIEW_CERT_SHA256=$(sha256sum "$RUNNER_TEMP/review-cert.der" | cut -d ' ' -f 1)
           export REVIEW_CERT_SHA256
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
@@ -76,8 +79,16 @@ jobs:
           const dir = join(env.RUNNER_TEMP, 'review');
           const file = 'Byoo-review.apk';
           const apk = join(dir, file);
-          const metadata = await inspectApk(apk);
-          assert.equal(metadata.signingCertificateSha256.toLowerCase(), env.REVIEW_CERT_SHA256);
+          let metadata;
+          try {
+            metadata = await inspectApk(apk);
+            assert.equal(metadata.signingCertificateSha256.toLowerCase(), env.REVIEW_CERT_SHA256,
+              'APK signer does not match the Android review certificate');
+          } catch (error) {
+            const detail = String(error.message).slice(0, 2000).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+            console.error(`::error::${detail}`);
+            throw error;
+          }
           const info = {
             ...metadata, file, sha256: await sha256(apk), sizeBytes: (await stat(apk)).size,
             profile: 'review', signing: 'Android debug certificate', variant: 'release',

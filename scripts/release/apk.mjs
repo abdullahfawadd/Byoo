@@ -39,7 +39,7 @@ export async function sha256(path) {
 function run(command, args) {
   const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`${command} failed (${result.status}): ${result.stderr}`);
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status}): ${result.stderr || result.stdout}`);
   return result.stdout;
 }
 
@@ -55,7 +55,8 @@ export async function inspectApk(path) {
   const listing = run(aapt, ['list', path]);
   assert.match(listing, /^AndroidManifest\.xml\r?$/m);
   assert.match(listing, /^classes\d*\.dex\r?$/m);
-  const badging = run(aapt, ['dump', 'badging', path]);
+  const aapt2 = join(directory, process.platform === 'win32' ? 'aapt2.exe' : 'aapt2');
+  const badging = run(aapt2, ['dump', 'badging', path]);
   const pkg = badging.split(/\r?\n/).find(line => line.startsWith('package:'));
   assert.ok(pkg, 'APK has no package metadata');
   assert.match(pkg, /\bname='pk\.byoo\.mobile'/);
