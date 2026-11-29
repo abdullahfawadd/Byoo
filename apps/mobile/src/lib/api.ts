@@ -1,9 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@byoo/contracts';
+import { reviewOrigin } from './format';
 
 const configured = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || 'http://10.0.2.2:4000';
-export const apiBase = configured.endsWith('/v1') ? configured : configured + '/v1';
+export let apiBase = configured.endsWith('/v1') ? configured : configured + '/v1';
+export const reviewBuild = process.env.EXPO_PUBLIC_BYOO_REVIEW === '1';
+const reviewOriginKey = 'byoo.review-origin.v1';
 export const requestKey = () => Crypto.randomUUID();
 const storageKey = 'byoo.session.v1';
 export type Session = { user: User; accessToken: string; refreshToken: string };
@@ -21,6 +25,10 @@ export async function saveSession(value: Session | null) {
   else await SecureStore.deleteItemAsync(storageKey);
 }
 export async function hydrateSession() {
+  if (reviewBuild) {
+    const saved = await AsyncStorage.getItem(reviewOriginKey);
+    if (saved) apiBase = saved + '/v1';
+  }
   const stored = await SecureStore.getItemAsync(storageKey);
   if (!stored) return null;
   try { session = JSON.parse(stored) as Session; }
@@ -30,6 +38,33 @@ export async function hydrateSession() {
 export class ApiError extends Error {
   readonly status: number;
   constructor(message: string, status: number) { super(message); this.status = status; }
+}
+
+export function currentServer() {
+  return apiBase.replace(/\/v1$/, '');
+}
+
+export async function setReviewServer(input: string) {
+  if (!reviewBuild) throw new Error('Choose an API in a Byoo review build.');
+  const origin = reviewOrigin(input);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  let response: Response;
+  try {
+    response = await fetch(origin + '/v1/health', { signal: controller.signal });
+  } catch {
+    throw new Error('The phone could not reach that Byoo server.');
+  } finally {
+    clearTimeout(timeout);
+  }
+  const status = await response.json().catch(() => null);
+  if (!response.ok || status?.service !== 'byoo-api') throw new Error('This address did not respond as a Byoo API.');
+  if (currentServer() !== origin) {
+    await saveSession(null);
+    await AsyncStorage.setItem(reviewOriginKey, origin);
+    apiBase = origin + '/v1';
+  }
+  return origin;
 }
 async function send(path: string, body?: unknown, token?: string, key?: string) {
   const controller = new AbortController();

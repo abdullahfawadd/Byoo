@@ -28,4 +28,12 @@ if ! redis-cli -p 56379 ping 2>/dev/null | grep -qx PONG; then
   install -d -m 0700 -o redis -g redis /var/lib/byoo-redis
   runuser -u redis -- redis-server --bind 127.0.0.1 --port 56379 --dir /var/lib/byoo-redis --daemonize yes --pidfile /var/lib/byoo-redis/redis.pid --maxmemory-policy noeviction --appendonly yes
 fi
-redis-cli -p 56379 ping
+for attempt in {1..20}; do
+  if redis-cli -p 56379 ping 2>/dev/null | grep -qx PONG; then
+    echo 'Redis is ready on 127.0.0.1:56379.'
+    exit 0
+  fi
+  sleep 0.25
+done
+echo 'Redis did not become ready on port 56379.' >&2
+exit 1

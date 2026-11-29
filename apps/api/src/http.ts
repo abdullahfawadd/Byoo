@@ -25,6 +25,17 @@ export function scopeAdmin(user:User, sector:string) {
   check(user.role==="PLATFORM_ADMIN" || (user.role==="LBI_ADMIN" && user.sector===sector),403,"FORBIDDEN","This hub is outside your assigned sector.");
 }
 export const digest=(v:string)=>createHash("sha256").update(v).digest("hex");
+function retryableTransactionError(error: unknown) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code === "P2034" || error.code === "P2002") return true;
+  if (error.code !== "P2010") return false;
+  const adapter = error.meta?.driverAdapterError as { cause?: { originalCode?: string; code?: string } } | undefined;
+  const state = adapter?.cause?.originalCode ?? adapter?.cause?.code
+    ?? (typeof error.meta?.code === "string" ? error.meta.code : undefined);
+  // Prisma's adapter can wrap the PostgreSQL state in P2010 for a raw row lock.
+  return state === "40001" || state === "40P01"
+    || /Raw query failed\. Code: `(?:40001|40P01)`/.test(error.message);
+}
 const canonical = (v:unknown): string =>
   Array.isArray(v) ? "["+v.map(canonical).join(",")+"]" :
   v && typeof v==="object" ? "{"+Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,val])=>JSON.stringify(k)+":"+canonical(val)).join(",")+"}" : JSON.stringify(v);
@@ -49,13 +60,9 @@ export async function mutate<T>(req:Request,operation:string,work:(tx:Tx)=>Promi
         const result=await work(tx);
         await tx.replay.create({data:{actorId,operation,key,hash,response:JSON.parse(JSON.stringify(result))}});
         return result;
-      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,maxWait:15000,timeout:20000});
+      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,maxWait:15000,timeout:45000});
     } catch(err) {
-      const retryable = err instanceof Prisma.PrismaClientKnownRequestError && (
-        err.code === "P2034" || err.code === "P2002" ||
-        (err.code === "P2010" && ["40001", "40P01"].includes(String(err.meta?.code)))
-      );
-      if (!retryable || attempt >= 7) throw err;
+      if (!retryableTransactionError(err) || attempt >= 7) throw err;
       await new Promise(resolve=>setTimeout(resolve,Math.min(250,5*2**attempt)+Math.random()*20));
     }
   }

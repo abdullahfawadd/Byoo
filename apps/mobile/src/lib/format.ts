@@ -17,3 +17,11 @@ export const riceExample = (quantity: number) => estimateOrder(quantity, 245000,
 export function gridCount(quantity: number, moq: number) {
   return moq > 0 ? Math.max(0, Math.min(40, Math.round(40 * quantity / moq))) : 0;
 }
+
+export function reviewOrigin(input: string) {
+  const match = /^(https?:\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::(\d{1,5}))?)(?:\/v1)?\/?$/i.exec(input.trim());
+  if (!match || (match[2] && (+match[2] < 1 || +match[2] > 65535))) {
+    throw new Error('Enter the Byoo API origin, such as http://192.168.1.10:4000.');
+  }
+  return match[1]!;
+}

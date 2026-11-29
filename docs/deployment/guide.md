@@ -60,7 +60,7 @@ cd android
 
 On Windows use `gradlew.bat :app:assembleDebug`. Install the APK using `adb install -r app/build/outputs/apk/debug/app-debug.apk`. The debug variant uses a Metro server while developing. The debug APK is signed with a local debug key and is intended for emulator/development QA. The EAS preview profile produces an independent distributable APK.
 
-Native Google map tiles require the Android-restricted `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` where applicable. Configure the Firebase Android project and notification credentials for end-to-end native push. The app supports manual sector fallback and persistent in-app activity.
+Native Google map tiles require the Android-restricted `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` where applicable. Set `ANDROID_GOOGLE_SERVICES_FILE` to the Firebase Android configuration path during prebuild and configure `FIREBASE_SERVICE_ACCOUNT_JSON` on the API for direct FCM delivery. The app supports manual sector fallback and persistent in-app activity.
 
 ## Hosted services
 
@@ -75,6 +75,8 @@ API readiness checks both the PostGIS extension and Redis. Inference readiness r
 ## Android GitHub releases
 
 Link the Expo project and configure Android credentials for the EAS `preview` profile. Add `EXPO_TOKEN` to GitHub Actions secrets and `EAS_PROJECT_ID` to repository variables. Configure the same EAS project ID and public API URL in the preview build environment. The repository workflows assemble, validate and checksum the APK, retain run artifacts and publish a serialized latest release after successful gates. SemVer tags use independent assets.
+
+The `byoo-review-vX.Y.Z` tag workflow builds an Android 10+ ARM64 review APK with its JavaScript embedded and the Android debug signing certificate. It publishes `Byoo-review.apk` to the tagged GitHub prerelease alongside the checksum and build metadata. Onboarding opens independently. To review connected features on a physical phone, start the local API, put both devices on the same network, and use **Profile → Review server** to set and test the machine's API origin on port 4000.
 
 ## Backups and rollback
 

@@ -131,7 +131,9 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   await casePanel.locator("summary").click();
   await casePanel.getByLabel("Review notes").fill("Verified quantity against the simulated order.");
   await casePanel.getByRole("button",{name:"Start review"}).click();
-  await casePanel.getByLabel("Resolution",{exact:true}).selectOption("PARTIAL_REFUND");
+  const resolution=casePanel.getByRole("combobox",{name:"Resolution",exact:true});
+  await expect(resolution).toBeVisible();
+  await resolution.selectOption("PARTIAL_REFUND");
   await casePanel.getByLabel("Affected units").fill("1");
   await casePanel.getByLabel("Resolution notes").fill("Refund one pack.");
   await casePanel.getByRole("button",{name:"Resolve dispute"}).click();

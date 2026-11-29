@@ -3,10 +3,21 @@
   "compilerOptions": {
     "strict": true,
     "skipLibCheck": true,
-    "types": ["node", "react"],
+    "types": [
+      "node",
+      "react"
+    ],
     "baseUrl": ".",
-    "paths": { "@/*": ["./src/*"] },
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    },
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src", "tests", "app.config.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": [
+    "src",
+    "tests",
+    "app.config.ts"
+  ]
 }

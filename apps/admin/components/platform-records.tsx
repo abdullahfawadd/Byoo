@@ -81,7 +81,7 @@ function Case({ item }: { item: Dispute }) {
             ...(!open && resolution === "PARTIAL_REFUND" && { damagedQuantity: Number(values.get("quantity")) }),
           } });
         }}>
-          {!open && <label>Resolution<select value={resolution} onChange={e => setResolution(e.target.value as DisputeResolution)}>
+          {!open && <label>Resolution<select aria-label="Resolution" value={resolution} onChange={e => setResolution(e.target.value as DisputeResolution)}>
             <option value="NO_REFUND">No refund</option><option value="FULL_REFUND">Full simulated refund</option>
             <option value="PARTIAL_REFUND">Partial simulated refund</option></select></label>}
           {!open && resolution === "PARTIAL_REFUND" && <label>Affected units<input name="quantity" type="number" min={1} step={1} required/></label>}

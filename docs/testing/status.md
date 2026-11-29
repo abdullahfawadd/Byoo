@@ -20,11 +20,13 @@ Status is based on executed tests in the development workspace. Evaluation on sy
 |---|---|
 | Shared contracts and desktop contrast | 4 passing tests |
 | Node API compile and finance tests | TypeScript passed; 3 unit tests passed |
-| Local PostGIS and Redis | Both services healthy; test and demonstration databases are isolated |
-| Python ML | 16 passing tests; 14,000 total, 10,000 training, 2,000 validation, 2,000 holdout |
+| Local PostGIS and Redis | PostgreSQL 17/PostGIS 3.5 and Redis ran in Debian on WSL without Docker. Prisma applied all three migrations and seeded separate API, browser, and demonstration databases. |
+| Python ML | 16 passing tests; 14,000 total, 10,000 training, 2,000 validation, 2,000 holdout. FastAPI readiness returned xgb-isb-v1. |
 | Consumer web and operations web | Production bundles compiled and typechecked; integrated browser regression verification in progress |
-| API lifecycle and browser regressions | Re-verification in progress after fixing retry handling and renewing the local seed data |
-| Android native launch | Verification pending |
+| API lifecycle | Passed against local PostgreSQL/PostGIS and Redis, including concurrent pledges, OTP, checkout, inspection, handover, disputes, expiry, refunds and reconciliation. |
+| Browser end-to-end | Landing, catalog, mobile viewport and synchronized explorer passed. The first full purchase run reached the platform dispute queue. The resolution selector and full flow are being rechecked. |
+| Android | TypeScript and ESLint pass, 4 unit tests pass, and the Android Hermes bundle exports. Native APK assembly and launch are tracked separately. |
+| Release logic and security | 6 release-script tests passed. The runtime dependency audit reported 0 high and 0 critical findings, with 1 moderate advisory. |
 | Hosted deployment, EAS and GitHub release | No verified hosted deployment or release asset yet |
 
 For local browser tests, use a fresh seeded demonstration database and an unused Redis database number. The purchasing scenario intentionally consumes a known G-9 rice opportunity. API database tests require a separate database with a name ending in `_test`. Never point either suite at production.

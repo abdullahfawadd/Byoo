@@ -46,4 +46,49 @@ stateDiagram-v2
 
 The schema and versioned Prisma SQL migrations are under `apps/api/prisma`. Financial mutations use explicit transactions, row locks and idempotency. Critical state changes and their audit records must commit together. Notification handlers can retry independently of a committed order or ledger entry.
 
-For local development Docker Compose provisions PostgreSQL/PostGIS and Redis. The API, inference service, and surfaces run as workspace processes. Hosting targets are Vercel for the browser surfaces, Render for the two services, Neon for PostgreSQL with PostGIS, and Upstash for Redis. Future distributed infrastructure and commercial integrations are beyond the FYP boundary.
+For local development PostgreSQL/PostGIS and Redis can run directly, in Debian on WSL, or through Docker Compose. The API, inference service, and surfaces run as workspace processes. Hosting targets are Vercel for the browser surfaces, Render for the two services, Neon for PostgreSQL with PostGIS, and Upstash for Redis. Future distributed infrastructure and commercial integrations are beyond the FYP boundary.
+
+## API components
+
+```mermaid
+flowchart LR
+  Client[Mobile and web clients] --> HTTP[Express routes and request validation]
+  HTTP --> Auth[Phone verification and sessions]
+  HTTP --> Pool[Discovery and pool commands]
+  HTTP --> Ops[LBI operations and platform analytics]
+  Pool --> Ledger[Simulated ledger]
+  Ops --> Ledger
+  Pool --> DB[(PostGIS and relational state)]
+  Ops --> DB
+  Auth --> DB
+  Auth --> Redis[(Redis)]
+  Ledger --> DB
+  DB --> Worker[BullMQ workers and outbox]
+  Worker --> Inference[FastAPI model advisory]
+  Worker --> Redis
+  Redis --> Socket[Socket.IO progress updates]
+  Socket --> Client
+```
+
+## Use cases
+
+```mermaid
+flowchart LR
+  Consumer[Consumer] --> Discover["UC-01 Discover pools"]
+  Consumer --> Join["UC-02 Pledge units"]
+  Consumer --> Checkout["UC-03 Authorize simulated checkout"]
+  Consumer --> Seed["UC-04 Initiate a pool"]
+  LBI[Simulated LBI] --> Seed
+  Scheduler[Lifecycle scheduler] --> Radius["UC-05 Evaluate radius"]
+  Scheduler --> Expiry["UC-08 Apply expiry and refunds"]
+  LBI --> Inspect["UC-06 Approve and inspect simulated orders"]
+  Consumer --> Pickup["UC-07 Validate pickup pass"]
+  LBI --> Pickup
+  Admin[Platform administrator] --> Catalog["UC-09 Manage catalog"]
+  Admin --> Roles["UC-10 Assign simulated LBI access"]
+  Admin --> Analyze["UC-11 Review analytics and AI"]
+  Admin --> Dispute["UC-12 Review and resolve disputes"]
+  Consumer --> Dispute
+```
+
+See the [requirements traceability matrix](../requirements/Byoo-SRS-SDS-v1.2.md#requirements-traceability) and the [observed checks](../testing/status.md) for implementation status. The use cases represent the approved product scope.

@@ -1,0 +1,143 @@
+name: Android review APK
+
+on:
+  push:
+    tags: ['byoo-review-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_BYOO_REVIEW: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/workspace
+      - name: Lint, type-check and test the mobile app
+        run: |
+          pnpm --filter @byoo/mobile lint
+          pnpm --filter @byoo/mobile typecheck
+          pnpm --filter @byoo/mobile test
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the standalone ARM64 review APK
+        working-directory: apps/mobile
+        env:
+          NODE_ENV: production
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
+          install -Dm644 app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/review/Byoo-review.apk"
+      - name: Verify the embedded Hermes bytecode and ARM64 runtime
+        run: |
+          python3 - "$RUNNER_TEMP/review/Byoo-review.apk" <<'PY'
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              with apk.open("assets/index.android.bundle") as bundle:
+                  if bundle.read(8) != bytes.fromhex("c61fbc03c103191f"):
+                      raise SystemExit("The APK has no executable Hermes bytecode in its JS bundle")
+              native = [path for path in apk.namelist() if path.startswith("lib/") and path.endswith(".so")]
+              if {path.split("/")[1] for path in native} != {"arm64-v8a"}:
+                  raise SystemExit("Unexpected APK architectures")
+              if "lib/arm64-v8a/libreactnative.so" not in native:
+                  raise SystemExit("ARM64 React Native runtime missing")
+              if "lib/arm64-v8a/libhermesvm.so" not in native:
+                  raise SystemExit("ARM64 Hermes runtime missing")
+          PY
+      - name: Verify the Android package and signing certificate, then record the build
+        run: |
+          REVIEW_CERT_SHA256=$(keytool -exportcert -keystore apps/mobile/android/app/debug.keystore \
+            -alias androiddebugkey -storepass android | sha256sum | cut -d ' ' -f 1)
+          export REVIEW_CERT_SHA256
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { stat, writeFile } from 'node:fs/promises';
+          import { join } from 'node:path';
+          import { inspectApk, sha256 } from './scripts/release/apk.mjs';
+
+          const env = process.env;
+          const dir = join(env.RUNNER_TEMP, 'review');
+          const file = 'Byoo-review.apk';
+          const apk = join(dir, file);
+          const metadata = await inspectApk(apk);
+          assert.equal(metadata.signingCertificateSha256.toLowerCase(), env.REVIEW_CERT_SHA256);
+          const info = {
+            ...metadata, file, sha256: await sha256(apk), sizeBytes: (await stat(apk)).size,
+            profile: 'review', signing: 'Android debug certificate', variant: 'release',
+            architectures: ['arm64-v8a'], embeddedBundle: 'Hermes',
+            commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+            ref: env.GITHUB_REF, runAttempt: Number(env.GITHUB_RUN_ATTEMPT),
+            runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+          };
+          await writeFile(join(dir, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+          JS
+          cd "$RUNNER_TEMP/review"
+          sha256sum Byoo-review.apk build-info.json > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Upload the verified APK and build information
+        id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: byoo-review-arm64-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'byoo-review-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: byoo-review-release-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          path: ${{ runner.temp }}/review
+          merge-multiple: true
+      - name: Publish a versioned review prerelease and verify its downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/review"
+          sha256sum --check SHA256SUMS.txt
+          [[ "$GITHUB_REF_NAME" =~ ^byoo-review-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(jq -r .ref build-info.json)" == "$GITHUB_REF" ]]
+          [[ "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" == "$(jq -r .commit build-info.json)" ]]
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Download **Byoo-review.apk** on an ARM64 phone running Android 10 or later. Open the APK and, if Android asks, allow your browser or file manager to install it. The app includes its JavaScript and runs without Metro or Expo Go.
+
+          For connected features, connect the phone and the machine running the Byoo API to the same network and set the API address in Profile. Financial flows use simulated balances. This UI review build uses the Android debug signing certificate.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" Byoo-review.apk SHA256SUMS.txt build-info.json \
+            --verify-tag --prerelease --latest=false --title "Byoo Android review ${GITHUB_REF_NAME#byoo-review-v}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published" \
+            --pattern Byoo-review.apk --pattern SHA256SUMS.txt --pattern build-info.json
+          for file in Byoo-review.apk SHA256SUMS.txt build-info.json; do
+            cmp -- "$file" "$RUNNER_TEMP/published/$file"
+          done
+          echo "[Download Byoo-review.apk]($GITHUB_SERVER_URL/$GH_REPO/releases/download/$GITHUB_REF_NAME/Byoo-review.apk)" >> "$GITHUB_STEP_SUMMARY"
