@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
 import { estimateOrder, formatPkr, type DisputeCategory, type Order, type PaymentMethod, type Pool, type Product, type Quote, type Sector, type Tracker, type User } from "@byoo/contracts";
 import { api, ApiError, errorText } from "../lib/api";
 import { RequireUser } from "./account";
-import { ProductArt, SectorSelect } from "./discovery";
+import { SectorSelect } from "./discovery";
+import { ProductArt } from "./product-art";
 import { Matrix } from "./matrix";
 import { useSharedPosition } from "../app/providers";
 
@@ -62,17 +63,21 @@ export function PoolDetail({ id }: {id:string}) {
   const available=Math.max(0,pool.targetMoq-pool.currentQuantity);
   const validQuantity=Number.isInteger(quantity)&&quantity>=1&&(!accepting||quantity<=available);
   return <>
-    <div className="page-head"><div><p className="eyebrow">{pool.sector} · {pool.synthetic?"DEMONSTRATION POOL":"ISLAMABAD"}</p><h1>{pool.product.name}</h1><p>{pool.product.unit} · {statusLabel(pool.status)}</p></div><Link className="button secondary" href={`/tracker/${pool.id}`}>Open tracker <ArrowRight size={16}/></Link></div>
-    <div className="content-grid">
-      <section className="panel stack"><ProductArt product={pool.product}/><h2>{pool.currentQuantity} of {pool.targetMoq} units</h2>
-      <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={accepting&&validQuantity ? quantity : 0}/><p>{available} units to reach MOQ · {pool.participants} participants</p>
+    <Link className="text-link back-link" href="/discover"><ArrowLeft size={16} aria-hidden="true" /> Back to discovery</Link>
+    <div className="page-head market-head"><div><p className="eyebrow"><MapPin size={15} aria-hidden="true" /> {pool.sector} · {pool.synthetic?"Demonstration pool":"Islamabad"}</p><h1>{pool.product.name}</h1><p className="pool-head-meta">{pool.product.unit} <span className="chip" data-status={pool.status}>{statusLabel(pool.status)}</span></p></div><Link className="button secondary" href={`/tracker/${pool.id}`}>Open tracker <ArrowRight size={16} aria-hidden="true" /></Link></div>
+    <div className="content-grid pool-detail">
+      <section className="panel stack"><ProductArt product={pool.product} decorative />
+      <div className="collective-panel stack"><p className="eyebrow"><UsersRound size={15} aria-hidden="true" /> Collective pledge</p><h2>{pool.currentQuantity} of {pool.targetMoq} units</h2>
+      <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={accepting&&validQuantity ? quantity : 0}/>
+      <p>{available} units to reach the minimum · {pool.participants} participants</p>
+      {accepting&&validQuantity&&<div className="matrix-legend"><span><i /> Group pledge</span><span><i /> Your potential contribution</span></div>}</div>
       <dl className="definition">
         <div><dt>Radius</dt><dd>{pool.radiusKm} km</dd></div>{pool.distanceKm!=null&&<div><dt>Distance</dt><dd>{pool.distanceKm.toFixed(1)} km</dd></div>}
         <div><dt>Expires</dt><dd>{dateLabel(pool.expiresAt)}</dd></div>
         <div><dt>Pool health</dt><dd>{pool.healthScore==null?"Awaiting assessment":`${pool.healthScore}/100`}</dd></div>
         <div><dt>Demo hub</dt><dd>{pool.hub.name} · {pool.hub.address}</dd></div>
       </dl></section>
-      <section className="panel stack"><h2>Your contribution</h2>
+      <section className="panel contribution stack"><h2>Your contribution</h2>
         {accepting&&available>0&&<label>Quantity<input type="number" min={1} max={available} step={1} value={quantity||""} onChange={e=>setQuantity(Number(e.target.value))}/></label>}
         {validQuantity?<PriceQuote quote={estimateOrder(quantity,pool.retailPrice,pool.wholesalePrice)}/>:<p role="status">Choose a whole quantity from 1 to {available} to see your quote.</p>}
         {accepting&&available>0?<RequireUser next={`/pool/${id}`}>{user=>user.sector&&user.name?<Join pool={pool} quantity={quantity} available={available} homeSector={user.sector}/>:<Link className="button" href={`/profile?next=/pool/${id}`}>Complete your profile</Link>}</RequireUser>:<p className="empty">This pool is closed to new pledges.</p>}
@@ -121,7 +126,8 @@ export function CreatePool({ user, productId }: {user:User;productId?:string}) {
     return api<Pool>("/pools/seed",{method:"POST",body,idempotencyKey:request.current.id});
   },onSuccess:pool=>{void client.invalidateQueries({queryKey:["pools"]});void client.invalidateQueries({queryKey:["my-pools"]});router.push(`/pool/${pool.id}`);},onError:()=>{void existing.refetch();}});
   if(!user.name||!user.sector)return <Link className="button" href={`/profile?next=${encodeURIComponent(productId?`/create?product=${productId}`:"/create")}`}>Complete your profile</Link>;
-  return <div className="content-grid"><section className="panel stack"><h2>Set up your pool</h2>
+  return <><div className="page-head market-head"><div><p className="eyebrow">Islamabad demo</p><h1>Start a pool</h1></div></div>
+    <div className="content-grid"><section className="panel stack"><h2>Set up your pool</h2>
     {catalog.isPending&&<p role="status">Loading eligible products…</p>}{catalog.isError&&<p className="error" role="alert">{errorText(catalog.error)}</p>}
     <form className="form" onSubmit={e=>{e.preventDefault();create.mutate();}}>
       <label>Product<select value={product?.id??""} onChange={e=>setSelected(e.target.value)}>{catalog.data?.map(item=><option key={item.id} value={item.id}>{item.name} · {item.unit}</option>)}</select></label>
@@ -132,7 +138,7 @@ export function CreatePool({ user, productId }: {user:User;productId?:string}) {
       {create.isError&&<p className="error" role="alert">{errorText(create.error)}</p>}
     </form></section>
     <section className="panel stack"><h2>Pool terms</h2><p>One product per pool. The initial radius is 2.5 km from the selected neighborhood.</p>
-    {product&&<><p>{product.targetMoq} units needed · {formatPkr(product.wholesalePrice)} per {product.unit}</p>{Number.isInteger(quantity)&&quantity>0&&quantity<=product.targetMoq&&<PriceQuote quote={estimateOrder(quantity,product.retailPrice,product.wholesalePrice)}/>}</>}<p>Collection is simulated at the {sector.replace("_"," ")} neighborhood hub.</p></section></div>;
+    {product&&<><p>{product.targetMoq} units needed · {formatPkr(product.wholesalePrice)} per {product.unit}</p>{Number.isInteger(quantity)&&quantity>0&&quantity<=product.targetMoq&&<PriceQuote quote={estimateOrder(quantity,product.retailPrice,product.wholesalePrice)}/>}</>}<p>Collection is simulated at the {sector.replace("_"," ")} neighborhood hub.</p></section></div></>;
 }
 
 export function Checkout({id}: {id:string}) {
@@ -150,14 +156,15 @@ export function Checkout({id}: {id:string}) {
   if(order.isError)return <p className="error" role="alert">{errorText(order.error)}</p>;
   const value=order.data;
   const canCheckout=value.status==="PLEDGED"&&value.pool.status==="THRESHOLD_MET"&&beforeDeadline;
-  return <div className="content-grid"><section className="panel stack"><p className="eyebrow">SIMULATED PAYMENT</p><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p><PriceQuote quote={value}/></section>
+  return <><div className="page-head market-head"><div><p className="eyebrow">Simulated payment</p><h1>Checkout</h1></div></div>
+    <div className="content-grid"><section className="panel stack"><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p><PriceQuote quote={value}/></section>
     <section className="panel stack"><div className="protection"><LockKeyhole size={36}/></div><h2>Authorize mock escrow</h2><p>Escrow status: {statusLabel(value.ledgerState)}.</p>
     {value.pool.checkoutDeadline&&<p>Authorize by {dateLabel(value.pool.checkoutDeadline)}.</p>}
     {canCheckout?<>
-      <fieldset className="stack"><legend>Payment simulator</legend>{(["JAZZCASH","EASYPAISA"] as const).map(value=><label key={value} style={{display:"flex"}}><input type="radio" name="method" checked={value===method} onChange={()=>setMethod(value)}/>{value==="JAZZCASH"?"JazzCash simulator":"Easypaisa simulator"}</label>)}</fieldset>
+      <fieldset className="payment-options"><legend>Payment simulator</legend>{(["JAZZCASH","EASYPAISA"] as const).map(value=><label key={value}><input type="radio" name="method" checked={value===method} onChange={()=>setMethod(value)}/>{value==="JAZZCASH"?"JazzCash simulator":"Easypaisa simulator"}</label>)}</fieldset>
       <button className="button" disabled={pay.isPending} onClick={()=>pay.mutate()}>Authorize {formatPkr(value.totalPayable)}</button>
     </>:<Link className="button" href={`/tracker/${value.pool.id}`}>Track this pool</Link>}
-    {paid&&<p role="status" className="success">Simulated payment authorized.</p>}{pay.isError&&<p className="error" role="alert">{errorText(pay.error)}</p>}<p>Byoo records the simulated hold internally. No real funds move.</p></section></div>;
+    {paid&&<p role="status" className="success">Simulated payment authorized.</p>}{pay.isError&&<p className="error" role="alert">{errorText(pay.error)}</p>}<p>Byoo records the simulated hold internally. No real funds move.</p></section></div></>;
 }
 
 function Handover({order}: {order:Order}) {
@@ -196,8 +203,9 @@ export function TrackerView({ id }: {id:string}) {
   if(tracker.isPending)return <p role="status">Loading tracker…</p>;
   if(tracker.isError)return <p className="error" role="alert">{errorText(tracker.error)}</p>;
   const {pool,events}=tracker.data;
-  return <div className="content-grid"><section className="panel stack"><p className="eyebrow">{statusLabel(pool.status)}</p><h2>{pool.product.name}</h2><p>{pool.currentQuantity} / {pool.targetMoq} units · {pool.sector}</p><Matrix quantity={pool.currentQuantity} target={pool.targetMoq}/><p>Expiration {dateLabel(pool.expiresAt)}</p><p><ShieldCheck size={17} className="inline"/> Fulfillment is simulated.</p><Link className="button secondary" href={`/pool/${id}`}>Pool details</Link></section>
-    <section className="panel stack"><h2>Pool timeline</h2>{events.length?<ol className="timeline">{events.map(event=><li key={event.id}><strong>{event.label||statusLabel(event.type)}</strong><time dateTime={event.timestamp}>{dateLabel(event.timestamp)}</time></li>)}</ol>:<p>Pool events will appear as milestones are recorded.</p>}</section></div>;
+  return <><div className="page-head market-head"><div><p className="eyebrow">Pool tracker · {pool.sector}</p><h1>{pool.product.name}</h1></div><Link className="button secondary" href={`/pool/${id}`}>Pool details</Link></div>
+    <div className="content-grid"><section className="panel stack"><div className="collective-panel stack"><p className="eyebrow">{statusLabel(pool.status)}</p><h2>{pool.currentQuantity} of {pool.targetMoq} units</h2><Matrix quantity={pool.currentQuantity} target={pool.targetMoq}/></div><p>Expiration {dateLabel(pool.expiresAt)}</p><p><ShieldCheck size={17} className="inline" aria-hidden="true" /> Fulfillment is simulated.</p></section>
+    <section className="panel stack"><h2>Pool timeline</h2>{events.length?<ol className="timeline">{events.map(event=><li key={event.id}><strong>{event.label||statusLabel(event.type)}</strong><time dateTime={event.timestamp}>{dateLabel(event.timestamp)}</time></li>)}</ol>:<p>Pool events will appear as milestones are recorded.</p>}</section></div></>;
 }
 
 export function NewDispute({id}: {id:string}) {
@@ -207,7 +215,7 @@ export function NewDispute({id}: {id:string}) {
   const router=useRouter();
   const client=useQueryClient();
   const submit=useMutation({mutationFn:()=>api(`/orders/${id}/dispute`,{method:"POST",body:{category,description,evidenceUrl:evidenceUrl.trim()||undefined}}),onSuccess:()=>{void client.invalidateQueries({queryKey:["disputes"]});router.replace("/disputes");}});
-  return <form className="panel form form-panel" onSubmit={e=>{e.preventDefault();submit.mutate();}}><h2>Tell us what happened</h2>
+  return <form className="panel form form-panel" onSubmit={e=>{e.preventDefault();submit.mutate();}}><h1>Tell us what happened</h1>
     <label>Issue category<select value={category} onChange={e=>setCategory(e.target.value as DisputeCategory)}><option value="NON_DELIVERY">Non-delivery</option><option value="WRONG_PRODUCT">Wrong product</option><option value="QUANTITY_MISMATCH">Quantity mismatch</option><option value="PAYMENT_ISSUE">Payment issue</option></select></label>
     <label>Description<textarea required rows={4} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)}/></label>
     <label>Evidence URL (optional)<input type="url" placeholder="https://" pattern="https://.+" maxLength={2048} value={evidenceUrl} onChange={e=>setEvidenceUrl(e.target.value)}/></label>

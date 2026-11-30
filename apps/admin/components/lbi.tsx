@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowRight, Boxes, ChevronDown, CircleCheck, ClipboardCheck, Clock3, FileCheck2, MapPin, Package, PackageCheck, Truck, Users } from "lucide-react";
 import type { Fulfillment, Pool } from "@byoo/contracts";
-import { formatPkr } from "@byoo/contracts";
-import { Badge, Data, Empty, Heading, LocalTime, Money, Panel, StatusMessage, Table } from "./ui";
+import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table } from "./ui";
 import { sectorName, shortId, useOperation, useRecords } from "../lib/operations";
 
-export function LbiQueue() {
+export function LbiQueue({ openFulfillment }: { openFulfillment: () => void }) {
   const pools = useRecords<Pool[]>("/lbi/pools/pending");
   const action = useOperation();
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -25,30 +25,56 @@ export function LbiQueue() {
     } });
   }
   return <>
-    <Heading title="Approval queue" description="Review pools that reached their minimum quantity in your assigned sector."/>
+    <Heading title="Approval queue" description="Review buying pools that reached the minimum quantity in your sector."
+      actions={<button className="action secondary" onClick={openFulfillment}>View fulfillment <ArrowRight size={16} aria-hidden="true"/></button>}/>
     <StatusMessage error={action.error} success={message}/>
-    <Data query={pools}>{items => <Panel title="Pools awaiting review" actions={<span className="count">{items.length}</span>}>
-      {!items.length && <Empty>No pools are waiting for approval.</Empty>}
-      {items.map(pool => <article className="queue-record" data-pool-id={pool.id} key={pool.id}>
-        <div className="record-title"><div><p className="eyebrow">{sectorName(pool.sector)} · {shortId(pool.id)}</p>
-          <h3>{pool.product.name}</h3></div><Badge value={pool.status}/></div>
-        <dl className="facts"><div><dt>Pledged / minimum</dt><dd>{pool.currentQuantity} / {pool.targetMoq} units</dd></div>
-          <div><dt>Participants</dt><dd>{pool.participants}</dd></div><div><dt>Wholesale subtotal</dt><dd>{formatPkr(pool.currentQuantity * pool.wholesalePrice)}</dd></div>
-          <div><dt>Pickup hub</dt><dd>{pool.hub.name}</dd></div></dl>
-        {pool.checkoutDeadline && <p className="meta">Checkout deadline · <LocalTime value={pool.checkoutDeadline}/></p>}
-        {rejecting === pool.id ? <form className="inline-form" onSubmit={event => { event.preventDefault(); submit(pool, false); }}>
-          <label>Reason for rejection<textarea required maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></label>
-          <p>Rejecting the pool reverses all simulated holds.</p>
-          <div className="actions"><button className="action destructive" disabled={action.isPending || !reason.trim()}>Confirm rejection</button>
-            <button className="action secondary" type="button" disabled={action.isPending} onClick={() => setRejecting(null)}>Cancel</button></div>
-        </form> : <div className="actions"><button className="action" onClick={() => submit(pool, true)} disabled={action.isPending}>Approve pool</button>
-          <button className="action secondary" onClick={() => { setReason(""); setRejecting(pool.id); }} disabled={action.isPending}>Reject pool</button></div>}
-      </article>)}
-    </Panel>}</Data>
+    <Data query={pools}>{items => <>
+      <div className="metrics three">
+        <Metric label="Pools to review" value={items.length} icon={<ClipboardCheck size={19}/>} tone={items.length ? "attention" : undefined}/>
+        <Metric label="Pledged units" value={items.reduce((sum, pool) => sum + pool.currentQuantity, 0)} icon={<Boxes size={19}/>}/>
+        <Metric label="Participants across pools" value={items.reduce((sum, pool) => sum + pool.participants, 0)} icon={<Users size={19}/>}/>
+      </div>
+      <Panel title="Pools awaiting review">
+        {!items.length && <Empty>No pools are waiting for approval.</Empty>}
+        {items.map(pool => <article className="queue-record" data-pool-id={pool.id} key={pool.id}>
+          <div className="record-title"><div className="record-identity"><span className="record-icon"><Package size={22} aria-hidden="true"/></span>
+            <div><p className="eyebrow">{sectorName(pool.sector)} · {shortId(pool.id)}</p><h3>{pool.product.name}</h3></div>
+          </div><Badge value={pool.status}/></div>
+          <div className="review-details">
+            <div className="threshold-meter">
+              <p>Pledged / minimum</p><strong>{pool.currentQuantity} / {pool.targetMoq} <small>units</small></strong>
+              <div className="track" aria-hidden="true"><i style={{ width: `${Math.min(100, pool.currentQuantity / pool.targetMoq * 100)}%` }}/></div>
+            </div>
+            <dl className="facts">
+              <div><dt>Participants</dt><dd>{pool.participants}</dd></div>
+              <div><dt>Wholesale subtotal</dt><dd><Money value={pool.currentQuantity * pool.wholesalePrice}/></dd></div>
+              <div><dt>Pickup hub</dt><dd>{pool.hub.name}</dd></div>
+            </dl>
+          </div>
+          <div className="queue-footer">
+            {pool.checkoutDeadline && <p className="queue-deadline"><Clock3 size={16} aria-hidden="true"/> <span>Checkout deadline <LocalTime value={pool.checkoutDeadline}/></span></p>}
+            {rejecting === pool.id ? <form className="inline-form rejection-form" onSubmit={event => { event.preventDefault(); submit(pool, false); }}>
+              <label>Reason for rejection<textarea required maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></label>
+              <p>Rejecting the pool reverses all simulated holds.</p>
+              <div className="actions"><button className="action destructive" disabled={action.isPending || !reason.trim()}>Confirm rejection</button>
+                <button className="action secondary" type="button" disabled={action.isPending} onClick={() => setRejecting(null)}>Cancel</button></div>
+            </form> : <div className="actions"><button className="action secondary" onClick={() => { setReason(""); setRejecting(pool.id); }} disabled={action.isPending}>Reject pool</button>
+              <button className="action" onClick={() => submit(pool, true)} disabled={action.isPending}><CircleCheck size={17} aria-hidden="true"/> Approve pool</button></div>}
+          </div>
+        </article>)}
+      </Panel>
+    </>}</Data>
   </>;
 }
 
 type Reconciliation = { supplier: number; lbi: number; platform: number; consumerHold: number; residual: number };
+const fulfillmentStages = [
+  { id: "CREATED", label: "Created", icon: ClipboardCheck },
+  { id: "CONFIRMED", label: "Confirmed", icon: FileCheck2 },
+  { id: "DISPATCHED", label: "Dispatched", icon: Truck },
+  { id: "AT_HUB", label: "At hub", icon: MapPin },
+  { id: "SETTLED", label: "Settled", icon: PackageCheck },
+] as const;
 
 function Inspection({ shipment }: { shipment: Fulfillment }) {
   const action = useOperation();
@@ -95,13 +121,25 @@ function Shipment({ item }: { item: Fulfillment }) {
   const settled = item.status === "SETTLED";
   const confirm = item.status === "CREATED";
   const action = confirm ? "confirm" : "dispatch";
+  const currentStage = fulfillmentStages.findIndex(stage => stage.id === item.status);
   return <article className="shipment" data-pool-id={item.pool.id} data-fulfillment-id={item.id}>
-    <button className="shipment-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span><span className="eyebrow">{sectorName(item.pool.sector)} · PO {shortId(item.id)}</span>
-        <strong>{item.pool.product.name}</strong><small>{item.supplier.name} · {item.quantity} units</small></span>
-      <span><Badge value={item.status}/><span aria-hidden="true">{open ? "−" : "+"}</span></span>
+    <button className="shipment-toggle" aria-expanded={open} aria-controls={`order-${item.id}`} onClick={() => setOpen(!open)}>
+      <span className="record-identity"><span className="record-icon"><Package size={21} aria-hidden="true"/></span>
+        <span><span className="eyebrow">{sectorName(item.pool.sector)} · PO {shortId(item.id)}</span>
+          <strong>{item.pool.product.name}</strong><small>{item.supplier.name} · {item.quantity} units</small></span></span>
+      <span className="record-status"><Badge value={item.status}/><ChevronDown className="record-chevron" size={18} aria-hidden="true"/></span>
     </button>
+    <div id={`order-${item.id}`} hidden={!open}>
     {open && <div className="shipment-detail">
+      <ol className="shipment-progress" aria-label="Purchase order progress">
+        {fulfillmentStages.map(({ id, label, icon: Icon }, index) => {
+          const current = id === item.status;
+          const done = index < currentStage;
+          return <li key={id} className={current ? "current" : done ? "done" : ""} aria-current={current ? "step" : undefined}>
+            <span><Icon size={16} aria-hidden="true"/></span>{label}
+          </li>;
+        })}
+      </ol>
       <dl className="facts"><div><dt>Hub</dt><dd>{item.pool.hub.name}</dd></div><div><dt>Purchase order created</dt><dd><LocalTime value={item.createdAt}/></dd></div></dl>
       {(confirm || item.status === "CONFIRMED") && <button className="action" disabled={advance.isPending} onClick={() =>
         advance.mutate({ path: "/lbi/orders/" + item.id + "/" + action })}>{confirm ? "Confirm purchase order" : "Simulate dispatch"}</button>}
@@ -124,7 +162,7 @@ function Shipment({ item }: { item: Fulfillment }) {
           ["Platform fees", reconcile.data.platform], ["Residual", reconcile.data.residual],
         ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Money value={value}/></dd></div>)}</dl>}
       </>}
-    </div>}
+    </div>}</div>
   </article>;
 }
 
@@ -134,10 +172,16 @@ export function FulfillmentView() {
   return <><Heading title="Fulfillment" description="Advance simulated purchase orders from supplier confirmation through collection."/>
     <Data query={orders}>{items => {
       const visible = items.filter(item => !stage || item.status === stage);
-      return <Panel title="Purchase orders" actions={<label className="filter">Stage<select value={stage} onChange={e => setStage(e.target.value)}>
-        <option value="">All stages</option>{["CREATED", "CONFIRMED", "DISPATCHED", "AT_HUB", "SETTLED"].map(s =>
-          <option key={s} value={s}>{s.toLowerCase().replaceAll("_", " ")}</option>)}</select></label>}>
-        {visible.length ? visible.map(item => <Shipment key={item.id} item={item}/>) : <Empty>No purchase orders match this stage.</Empty>}
-      </Panel>;
+      return <>
+        <div className="fulfillment-metrics">
+          {fulfillmentStages.map(({ id, label, icon: Icon }) => (
+            <Metric label={label} value={items.filter(item => item.status === id).length} icon={<Icon size={19}/>} key={id}/>
+          ))}
+        </div>
+        <Panel title="Purchase orders" detail={`${visible.length} ${visible.length === 1 ? "order" : "orders"}`} actions={<label className="filter">Stage<select value={stage} onChange={e => setStage(e.target.value)}>
+          <option value="">All stages</option>{fulfillmentStages.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></label>}>
+          {visible.length ? visible.map(item => <Shipment key={item.id} item={item}/>) : <Empty>{stage ? "No purchase orders match this stage." : "No purchase orders have been created."}</Empty>}
+        </Panel>
+      </>;
     }}</Data></>;
 }

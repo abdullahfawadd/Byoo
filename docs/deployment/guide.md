@@ -76,7 +76,9 @@ API readiness checks both the PostGIS extension and Redis. Inference readiness r
 
 Link the Expo project and configure Android credentials for the EAS `preview` profile. Add `EXPO_TOKEN` to GitHub Actions secrets and `EAS_PROJECT_ID` to repository variables. Configure the same EAS project ID and public API URL in the preview build environment. The repository workflows assemble, validate and checksum the APK, retain run artifacts and publish a serialized latest release after successful gates. SemVer tags use independent assets.
 
-The `byoo-review-vX.Y.Z` tag workflow builds an Android 10+ ARM64 review APK with its JavaScript embedded and the Android debug signing certificate. It publishes `Byoo-review.apk` to the tagged GitHub prerelease alongside the checksum and build metadata. Onboarding opens independently. To review connected features on a physical phone, start the local API, put both devices on the same network, and use **Profile → Review server** to set and test the machine's API origin on port 4000.
+The `byoo-review-vX.Y.Z` tag workflow builds an Android 10+ ARM64 APK with embedded JavaScript and the Android debug signing certificate. It requires the repository variable `EXPO_PUBLIC_API_URL` to point to a deployed HTTPS Byoo API and checks service identity, PostGIS, Redis, and catalog health before compiling. It publishes `Byoo-review.apk` to the tagged GitHub prerelease with its checksum, source commit and API origin. The connected app uses the packaged HTTPS endpoint automatically. EAS preview and production builds use the corresponding EAS environment and Android signing credentials.
+
+Local Expo development can use the emulator host at `http://10.0.2.2:4000` or a local development `EXPO_PUBLIC_API_URL`. The released app uses HTTPS and protects saved sessions by binding them to that API origin. Simulator OTP is restricted to non-production API environments. Configure a real Twilio Verify service and explicitly authorized operator phone numbers on the hosted API before testing sign-in.
 
 ## Backups and rollback
 

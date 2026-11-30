@@ -1,13 +1,17 @@
 import { Tabs } from 'expo-router';
+import { View } from 'react-native';
 import { Compass, Layers3, Bell, UserRound } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useByoo } from '@/lib/state';
 export default function TabLayout() {
   const {colors}=useByoo(); const {bottom}=useSafeAreaInsets();
-  return <Tabs screenOptions={{headerShown:false,tabBarActiveTintColor:colors.primary,tabBarInactiveTintColor:colors.muted,tabBarLabelStyle:{fontFamily:'InterBold',fontSize:11},tabBarStyle:{backgroundColor:colors.surface,borderTopColor:colors.border,height:60+bottom,paddingTop:5,paddingBottom:bottom+3},tabBarHideOnKeyboard:true}}>
-    <Tabs.Screen name="discover" options={{title:'Discover',tabBarIcon:({color,size})=><Compass color={color} size={size}/>}}/>
-    <Tabs.Screen name="pools" options={{title:'My Pools',tabBarIcon:({color,size})=><Layers3 color={color} size={size}/>}}/>
-    <Tabs.Screen name="activity" options={{title:'Activity',tabBarIcon:({color,size})=><Bell color={color} size={size}/>}}/>
-    <Tabs.Screen name="profile" options={{title:'Profile',tabBarIcon:({color,size})=><UserRound color={color} size={size}/>}}/>
+  function tabIcon(Icon: typeof Compass) {
+    return function TabIcon({focused}:{focused:boolean}){return <View style={{width:48,height:30,borderRadius:15,backgroundColor:focused?colors.lavender:'transparent',alignItems:'center',justifyContent:'center'}}><Icon color={focused?colors.primary:colors.muted} size={21} strokeWidth={focused?2.2:1.75}/></View>;};
+  }
+  return <Tabs screenOptions={{headerShown:false,animation:'none',tabBarActiveTintColor:colors.primary,tabBarInactiveTintColor:colors.muted,tabBarLabelStyle:{fontFamily:'InterBold',fontSize:11},tabBarStyle:{backgroundColor:colors.surface,borderTopColor:colors.border,height:64+bottom,paddingTop:7,paddingBottom:bottom+4},tabBarHideOnKeyboard:true}}>
+    <Tabs.Screen name="discover" options={{title:'Discover',tabBarIcon:tabIcon(Compass)}}/>
+    <Tabs.Screen name="pools" options={{title:'My Pools',tabBarIcon:tabIcon(Layers3)}}/>
+    <Tabs.Screen name="activity" options={{title:'Activity',tabBarIcon:tabIcon(Bell)}}/>
+    <Tabs.Screen name="profile" options={{title:'Profile',tabBarIcon:tabIcon(UserRound)}}/>
   </Tabs>;
 }

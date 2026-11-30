@@ -1,26 +1,45 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { CircleAlert, CircleCheck, Inbox, LoaderCircle } from "lucide-react";
 import { formatPkr } from "@byoo/contracts";
 import { errorText } from "../lib/api";
 
-export function Heading({title,description,actions}: {title:string;description:string;actions?:React.ReactNode}) {
-  return <div className="heading"><div><h1>{title}</h1><p>{description}</p></div>{actions}</div>;
+export function Heading({ title, description, actions, className }: {
+  title: string; description: string; actions?: React.ReactNode; className?: string;
+}) {
+  return <header className={["heading", className].filter(Boolean).join(" ")}>
+    <div><h1 id="page-heading">{title}</h1><p>{description}</p></div>{actions}
+  </header>;
 }
-export function Data<T>({query,children}: {query:UseQueryResult<T,Error>;children:(data:T)=>React.ReactNode}) {
-  if(query.isPending)return <p className="feedback" role="status">Loading records…</p>;
-  if(query.isError)return <div className="feedback"><p role="alert" className="danger">{errorText(query.error)}</p><button className="action secondary" onClick={()=>{void query.refetch();}}>Retry</button></div>;
+export function Data<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => React.ReactNode }) {
+  if (query.isPending) return <div className="feedback" role="status">
+    <LoaderCircle className="spinner" size={19} aria-hidden="true"/><span>Loading records…</span>
+  </div>;
+  if (query.isError) return <div className="feedback failed">
+    <CircleAlert size={20} aria-hidden="true"/><p role="alert">{errorText(query.error)}</p>
+    <button className="action secondary compact" onClick={() => { void query.refetch(); }}>Retry</button>
+  </div>;
   return children(query.data);
 }
-export function Badge({value}: {value:string}) {
-  return <span className={`badge ${/COMPLETE|RELEASED|COLLECTED|RESOLVED|SETTLED/.test(value)?"good":/REFUND|CANCEL|REJECT/.test(value)?"notice":""}`}>{value.toLowerCase().replaceAll("_"," ")}</span>;
+export function Badge({ value }: { value: string }) {
+  const kind = /COMPLETE|RELEASED|COLLECTED|RESOLVED|SETTLED|^ACTIVE$/.test(value) ? "good" :
+    /REFUND|CANCEL|REJECT/.test(value) ? "notice" :
+    /OPEN|THRESHOLD_MET|PENDING|HOLD_SIMULATED/.test(value) ? "attention" : "";
+  const label = value.toLowerCase().replaceAll("_", " ");
+  return <span className={`badge ${kind}`}>{label.charAt(0).toUpperCase() + label.slice(1)}</span>;
 }
 export function LocalTime({value}: {value:string}) {
   return <time dateTime={value}>{new Date(value).toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"})}</time>;
 }
 export function Table({labels,children}: {labels:string[];children:React.ReactNode}) {
-  return <div className="table-scroll"><table><thead><tr>{labels.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+  return <div className="table-scroll"><table>
+    <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+    <tbody>{children}</tbody>
+  </table></div>;
 }
 export function Money({value}: {value:number}) {return <span className="money">{formatPkr(value)} <small>SIMULATED</small></span>;}
-export function Empty({children}: {children:React.ReactNode}) {return <p className="feedback">{children}</p>;}
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="feedback empty"><span className="empty-icon"><Inbox size={23} aria-hidden="true"/></span><p>{children}</p></div>;
+}
 
 export function Panel({ title, detail, children, actions }: {
   title: string; detail?: string; children: React.ReactNode; actions?: React.ReactNode;
@@ -31,14 +50,17 @@ export function Panel({ title, detail, children, actions }: {
   </section>;
 }
 
-export function Metric({ label, value, accent = false }: {
-  label: string; value: React.ReactNode; accent?: boolean;
+export function Metric({ label, value, icon, tone }: {
+  label: string; value: React.ReactNode; icon?: React.ReactNode; tone?: "accent" | "attention";
 }) {
-  return <div className={accent ? "metric accent" : "metric"}><span>{label}</span><strong>{value}</strong></div>;
+  return <div className={`metric ${tone ?? ""}`}>
+    <div className="metric-label"><span>{label}</span>{icon && <span className="metric-icon" aria-hidden="true">{icon}</span>}</div>
+    <strong>{value}</strong>
+  </div>;
 }
 
 export function StatusMessage({ error, success }: { error?: unknown; success?: string }) {
-  if (error) return <p role="alert" className="message error">{errorText(error)}</p>;
-  if (success) return <p role="status" className="message success">{success}</p>;
+  if (error) return <p role="alert" className="message error"><CircleAlert size={17} aria-hidden="true"/>{errorText(error)}</p>;
+  if (success) return <p role="status" className="message success"><CircleCheck size={17} aria-hidden="true"/>{success}</p>;
   return null;
 }

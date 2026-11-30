@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import { ProductArt } from "./product-art";
 import Link from "next/link";
-import { ArrowRight, LocateFixed, MapPin, Plus, Search } from "lucide-react";
-import { useDeferredValue, useId, useState } from "react";
+import { ArrowRight, ArrowUpRight, List, LocateFixed, Map as MapIcon, MapPin, Plus, Search } from "lucide-react";
+import { useDeferredValue, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { estimateOrder, formatPkr, sectors, type Category, type Pool, type Product, type Sector } from "@byoo/contracts";
 import { api, errorText } from "../lib/api";
@@ -49,54 +49,38 @@ export function Discovery({initialCategory = ""}: {initialCategory?: string}) {
   }
 
   return <>
-    <div className="page-head"><div><p className="eyebrow"><MapPin size={14} className="inline"/> ISLAMABAD</p><h1>Buy with your neighborhood.</h1><p>Explore forming pools for everyday essentials. Listings are demonstrations.</p></div><Link className="button" href="/create"><Plus size={17}/> Start a pool</Link></div>
-    <div className="mobile-map-controls" aria-label="Explorer view"><button type="button" className="button secondary small" aria-pressed={view==="list"} onClick={()=>setView("list")}>List view</button><button type="button" className="button secondary small" aria-pressed={view==="map"} onClick={()=>setView("map")}>Map view</button></div>
+    <div className="page-head market-head">
+      <div><p className="eyebrow"><MapPin size={14} aria-hidden="true" /> Islamabad pool explorer</p><h1>Buy with your neighborhood.</h1><p>Find forming pools for everyday essentials in your sector.</p></div>
+      <Link className="button" href="/create"><Plus size={17} aria-hidden="true" /> Start a pool</Link>
+    </div>
+    <div className="mobile-map-controls" role="group" aria-label="Explorer view">
+      <button type="button" className="button secondary small" aria-pressed={view==="list"} onClick={()=>setView("list")}><List size={17} aria-hidden="true" /> List view</button>
+      <button type="button" className="button secondary small" aria-pressed={view==="map"} onClick={()=>setView("map")}><MapIcon size={17} aria-hidden="true" /> Map view</button>
+    </div>
     <div className="explorer" data-mobile-view={view}>
       <div className="explorer-list">
-        <div className="search-row"><label>Search pools<input value={q} maxLength={100} placeholder="Rice, tea, oil…" onChange={e=>setQ(e.target.value)} type="search"/></label>
-          <SectorSelect value={sector} onChange={value=>{saveSector(value);setLocation(undefined);setLocationStatus("");}}/></div>
+        <label>Search pools<span className="search-field"><Search size={17} aria-hidden="true" /><input value={q} maxLength={100} placeholder="Rice, tea, oil…" onChange={e=>setQ(e.target.value)} type="search"/></span></label>
+        <SectorSelect value={sector} onChange={value=>{saveSector(value);setLocation(undefined);setLocationStatus("");}}/>
         <div className="search-row"><label>Category<select value={category} onChange={e=>setCategory(e.target.value)}>
           <option value="">All categories</option>{categories.data?.map(c=><option key={c.id} value={c.slug}>{c.name}</option>)}
         </select></label><label>Search radius<select value={radius} onChange={e=>setRadius(Number(e.target.value))}>{[2.5,5,7.5,10].map(km=><option key={km} value={km}>{km} km</option>)}</select></label></div>
-        {location ? <button className="button secondary small" onClick={()=>{setLocation(undefined);setLocationStatus("");}}><LocateFixed size={15}/> Using current location · Clear</button> : <button className="button secondary small" onClick={locate}><LocateFixed size={15}/> Use current location</button>}
+        {location ? <button type="button" className="text-link location-action" onClick={()=>{setLocation(undefined);setLocationStatus("");}}><LocateFixed size={15} aria-hidden="true" /> Using current location · Clear</button> : <button type="button" className="text-link location-action" onClick={locate}><LocateFixed size={15} aria-hidden="true" /> Use current location</button>}
         {locationStatus && <p role="status">{locationStatus}</p>}
+        <div className="explorer-results"><h2>Nearby pools</h2>{pools.data && <span className="chip" aria-live="polite">{pools.data.length} {pools.data.length === 1 ? "result" : "results"}</span>}</div>
         {pools.isPending ? <p role="status">Loading pools…</p> : pools.isError ? <p className="error" role="alert">{errorText(pools.error)}</p> : !pools.data.length ? <p className="empty">No matching pools. Try another category or sector, or start a pool.</p> :
         <ul className="pool-list">{pools.data.map(pool => <li key={pool.id} className="pool-list-item">
           <button type="button" onClick={()=>setSelected(pool.id)} aria-pressed={active?.id===pool.id}>
-            <strong>{pool.product.name}</strong><p>{pool.sector} · {pool.product.unit} · {pool.distanceKm==null ? `${pool.radiusKm} km radius` : `${pool.distanceKm.toFixed(1)} km away`}</p>
+            <strong>{pool.product.name}</strong><p><MapPin size={13} aria-hidden="true" /> {pool.sector} · {pool.product.unit} · {pool.distanceKm==null ? `${pool.radiusKm} km radius` : `${pool.distanceKm.toFixed(1)} km away`}</p>
             <progress value={pool.currentQuantity} max={pool.targetMoq} aria-label="Pool fill"/>
             <p>{pool.currentQuantity} / {pool.targetMoq} pledged · {pool.participants} participants</p>
-            <p>{formatPkr(pool.wholesalePrice)} wholesale · {formatPkr(estimateOrder(1,pool.retailPrice,pool.wholesalePrice).netSavings)} net savings</p>
-          </button><Link href={`/pool/${pool.id}`} className="icon-button" aria-label={`View ${pool.product.name} pool`}><ArrowRight size={17}/></Link>
+            <p className="pool-list-price"><b>{formatPkr(pool.wholesalePrice)}</b> wholesale · {formatPkr(estimateOrder(1,pool.retailPrice,pool.wholesalePrice).netSavings)} net savings</p>
+          </button><Link href={`/pool/${pool.id}`} className="icon-button" aria-label={`View ${pool.product.name} pool`}><ArrowUpRight size={17} aria-hidden="true" /></Link>
         </li>)}</ul>}
       </div>
       <PoolMap center={center} pools={pools.data ?? []} selected={active} onSelect={setSelected}/>
     </div>
-    {active && <div className="panel heading-row" style={{marginTop:16}}><div><h3>{active.product.name}</h3><p>{active.sector} · {active.radiusKm} km radius · Ends {new Date(active.expiresAt).toLocaleString("en-PK",{timeZone:"Asia/Karachi",dateStyle:"medium",timeStyle:"short"})}</p></div><Link className="button" href={`/pool/${active.id}`}>View selected pool <ArrowRight size={16}/></Link></div>}
+    {active && <div className="panel heading-row selected-pool"><div><p className="eyebrow">Selected demo pool</p><h3>{active.product.name}</h3><p>{active.sector} · {active.radiusKm} km radius · Ends {new Date(active.expiresAt).toLocaleString("en-PK",{timeZone:"Asia/Karachi",dateStyle:"medium",timeStyle:"short"})}</p></div><Link className="button" href={`/pool/${active.id}`}>View selected pool <ArrowRight size={16} aria-hidden="true" /></Link></div>}
   </>;
-}
-
-const productColors: Record<string,string> = { "RICE-5KG":"#5444e8","ATTA-10KG":"#9c6539","OIL-5L":"#edb53e","TEA-900G":"#37434b","GHEE-5KG":"#6e7935","DAAL-5KG":"#bc644d" };
-
-export function ProductArt({ product }: { product: Product }) {
-  const grainId = useId();
-  const [failedImage,setFailedImage] = useState<string>();
-  if (product.imageUrl && product.imageUrl !== failedImage) {
-    return <div className="product-art"><Image src={product.imageUrl} width={440} height={265} alt={product.name} unoptimized onError={()=>setFailedImage(product.imageUrl!)}/></div>;
-  }
-  const oil = product.sku === "OIL-5L" || product.sku === "GHEE-5KG";
-  return <div className="product-art"><svg viewBox="0 0 280 164" width="100%" height="164" role="img" aria-label={`${product.name} demonstration packaging illustration`}>
-    <defs><pattern id={grainId} width="13" height="13" patternUnits="userSpaceOnUse"><ellipse cx="5" cy="6" rx="4" ry="1.6" transform="rotate(-30 5 6)" fill="#fff" opacity=".45"/></pattern></defs>
-    <circle cx="141" cy="77" r="67" fill="none" stroke="currentColor" strokeOpacity=".18"/>
-    <circle cx="141" cy="77" r="81" fill="none" stroke="currentColor" strokeOpacity=".12"/>
-    <ellipse cx="141" cy="145" rx="56" ry="7" fill="#171821" opacity=".14"/>
-    <path d={oil ? "M108 39h67l8 14v76l-6 8h-70l-7-8V53z" : "M104 29h75l-3 12 9 85-6 11h-76l-7-11 10-84z"} fill={productColors[product.sku] ?? "#5144e8"}/>
-    {oil && <path d="M121 37v-9h39v9" fill="none" stroke="currentColor" strokeWidth="4"/>}
-    <path d="M103 94h77l4 31-6 10h-75l-6-10z" fill={`url(#${grainId})`}/>
-    <rect x="104" y="60" width="76" height="37" rx="2" fill="#f7f7f4"/>
-    <text x="142" y="75" textAnchor="middle" fill="#171821" fontSize="8" fontFamily="monospace" letterSpacing="1.2">BYOO MARKET</text>
-    <text x="142" y="88" textAnchor="middle" fill="#171821" fontSize="10" fontWeight="700" fontFamily="sans-serif">{product.sku.split("-")[0]}</text>
-  </svg></div>;
 }
 
 export function Catalog({ productId, initialCategory = "" }: {productId?:string;initialCategory?:string}) {
@@ -117,9 +101,25 @@ export function Catalog({ productId, initialCategory = "" }: {productId?:string;
         <div className="actions"><Link className="button" href={`/create?product=${product.id}`}>Start a pool <Plus size={16}/></Link><Link className="text-link" href={`/discover?category=${product.category.slug}`}>Explore similar pools <ArrowRight size={16}/></Link></div>
       </section></div></>;
   }
-  return <><div className="page-head"><div><p className="eyebrow">EVERYDAY ESSENTIALS</p><h1>{productId ? "Product details" : "Wholesale catalog"}</h1><p>Representative prices and minimum orders for the Islamabad demo.</p></div></div>
-    {!productId && <div className="panel content-grid"><label>Search products <div style={{display:"flex",gap:8,alignItems:"center"}}><Search size={19}/><input type="search" value={q} onChange={e=>setQ(e.target.value)}/></div></label><label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.data?.map(c=><option key={c.id} value={c.slug}>{c.name}</option>)}</select></label></div>}
-    {items.isPending ? <p role="status">Loading catalog…</p> : items.isError ? <p className="error" role="alert">{errorText(items.error)}</p> : !items.data.length ? <p className="empty">No products match your filters.</p> : <div className="catalog-grid" style={{marginTop:16}}>{items.data.map(product=>
-      <article className="product-tile" key={product.id}><ProductArt product={product}/><span className="chip">{product.category.name}</span><h3>{product.name}</h3><p>{product.unit} · MOQ {product.targetMoq}</p><strong>{formatPkr(product.wholesalePrice)} wholesale</strong><p>{formatPkr(product.retailPrice)} retail benchmark</p>{productId ? <p>{product.description}</p> : <Link className="text-link" href={`/product/${product.id}`}>Product details <ArrowRight size={16}/></Link>}<Link className="button secondary small" href={`/create?product=${product.id}`}>Start a pool</Link></article>)}</div>}
+  return <><div className="page-head market-head"><div><p className="eyebrow">Everyday essentials</p><h1>{productId ? "Product details" : "Wholesale catalog"}</h1><p>Compare demo prices and minimum order sizes for the Islamabad market.</p></div></div>
+    {!productId && <div className="panel catalog-filters">
+      <label>Search products<span className="search-field"><Search size={18} aria-hidden="true" /><input type="search" placeholder="Search by product name" value={q} onChange={e=>setQ(e.target.value)} /></span></label>
+      <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.data?.map(c=><option key={c.id} value={c.slug}>{c.name}</option>)}</select></label>
+    </div>}
+    {items.isPending ? <p className="surface-message" role="status">Loading catalog…</p> : items.isError ? <p className="surface-message error" role="alert">{errorText(items.error)}</p> : !items.data.length ? <p className="empty">No products match your filters.</p> :
+      <div className="catalog-grid">{items.data.map(product => (
+        <article className="product-tile" key={product.id}>
+          <ProductArt product={product} decorative />
+          <div className="product-tile-body">
+            <div className="product-tile-meta"><span className="chip">{product.category.name}</span><p>{product.unit} · {product.targetMoq} unit minimum</p></div>
+            <h2>{product.name}</h2>
+            <div className="product-tile-price"><strong>{formatPkr(product.wholesalePrice)} <small>wholesale</small></strong><p>{formatPkr(product.retailPrice)} retail benchmark</p></div>
+            <div className="product-tile-actions">
+              <Link className="text-link" href={`/product/${product.id}`}>Product details <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              <Link className="button secondary small" href={`/create?product=${product.id}`}>Start a pool</Link>
+            </div>
+          </div>
+        </article>
+      ))}</div>}
   </>;
 }

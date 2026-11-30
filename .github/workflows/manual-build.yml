@@ -56,7 +56,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           npm install --global eas-cli@27.11.0
-          eas env:exec --non-interactive preview 'node ../../scripts/release/apk.mjs preview-config'
+          eas env:exec --non-interactive preview 'node ../../scripts/release/apk.mjs hosted-api'
           eas build -p android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
           build_id=$(node ../../scripts/release/apk.mjs build-id "$RUNNER_TEMP/eas-build.json")
           eas build:download --build-id "$build_id" --non-interactive --json > "$RUNNER_TEMP/eas-download.json"
@@ -64,7 +64,6 @@ jobs:
           cp -- "$candidate" "$RUNNER_TEMP/candidate.apk"
           echo "EAS_BUILD_ID=$build_id" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: inputs.mode == 'gradle-debug'
         with:
           distribution: temurin
           java-version: '17'

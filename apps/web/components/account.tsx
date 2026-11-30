@@ -29,7 +29,7 @@ export function RequireUser({ children, next }: { children: (user:User)=>React.R
   const user=useUser();
   if(user.isPending) return <p role="status">Checking your session…</p>;
   if(user.isError) return <p className="error" role="alert">{errorText(user.error)}</p>;
-  if(!user.data) return <div className="panel form-panel stack"><h2>Sign in to continue</h2><p>Your orders and profile are linked to your phone number.</p><Link className="button" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in <ArrowRight size={16}/></Link></div>;
+  if(!user.data) return <div className="panel form-panel stack"><span className="step-icon"><LockKeyhole size={22} aria-hidden="true" /></span><h2>Sign in to continue</h2><p>Your orders and profile are linked to your phone number.</p><Link className="button" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in <ArrowRight size={16} aria-hidden="true" /></Link></div>;
   return children(user.data);
 }
 
@@ -62,7 +62,7 @@ export function SignIn({next="/discover"}: {next?:string}) {
   const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{phone:sent?.phone,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
     onSuccess:({user})=>{client.setQueryData(["user"],user);router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);}});
   const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
-  return <div className="content-grid"><section className="panel form-panel stack"><p className="eyebrow">BYOO ACCOUNT</p><h2>{sent?"Verify your phone":"Sign in or join Byoo"}</h2>
+  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Verify your phone":"Sign in or join Byoo"}</h1>
     {sent ? <form className="form" onSubmit={codeForm.handleSubmit(value=>verify.mutate(value))}>
       <p>Enter the six-digit verification code for {sent.phone}.</p>
       <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...codeForm.register("otp")}/></label>
@@ -77,7 +77,7 @@ export function SignIn({next="/discover"}: {next?:string}) {
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
-  </section><section className="panel stack"><LockKeyhole size={28}/><h3>Built for the Islamabad demo</h3><p>Byoo uses your phone for account verification. Checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16}/></Link></section></div>;
+  </section><section className="panel stack sign-in-aside"><span className="step-icon"><LockKeyhole size={25} aria-hidden="true" /></span><h2>Built for the Islamabad demo</h2><p>Byoo uses your phone for account verification. Checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></section></div>;
 }
 
 export function WebOnboarding() {
@@ -108,7 +108,7 @@ export function WebOnboarding() {
   }
   const page=pages[step]??pages[0]!;
   const Icon=page.icon;
-  return <div className="panel form-panel stack"><p className="eyebrow">GETTING STARTED</p><h2>{resumed?page.title:"Better buying starts together."}</h2>
+  return <div className="panel form-panel stack onboarding-panel"><p className="eyebrow">Getting started {resumed ? `· Step ${step + 1} of ${pages.length}` : ""}</p><h1>{resumed?page.title:"Better buying starts together."}</h1>
     {!resumed?<><p>Your neighborhood can unlock better prices on everyday essentials.</p><div className="actions"><button className="button" onClick={resume}>Discover Byoo</button><Link className="button secondary" href="/sign-in">I already have an account</Link></div></>:<>
       <progress aria-label="Onboarding progress" value={step+1} max={4}/><Icon size={27}/><p>{page.description}</p>
       {step===1&&<Matrix quantity={32} target={40} interactive/>}{step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}

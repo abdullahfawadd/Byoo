@@ -17,12 +17,15 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_BYOO_REVIEW: '1'
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      BYOO_REQUIRE_HOSTED_API: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/workspace
+      - name: Verify the hosted Byoo REST API
+        run: node scripts/release/apk.mjs hosted-api
       - name: Lint, type-check and test the mobile app
         run: |
           pnpm --filter @byoo/mobile lint
@@ -93,7 +96,7 @@ jobs:
           const info = {
             ...metadata, file, sha256: await sha256(apk), sizeBytes: (await stat(apk)).size,
             profile: 'review', signing: 'Android debug certificate', variant: 'release',
-            architectures: ['arm64-v8a'], embeddedBundle: 'Hermes',
+            architectures: ['arm64-v8a'], embeddedBundle: 'Hermes', apiOrigin: new URL(env.EXPO_PUBLIC_API_URL).origin,
             commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
             ref: env.GITHUB_REF, runAttempt: Number(env.GITHUB_RUN_ATTEMPT),
             runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
@@ -151,7 +154,7 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
           Download **Byoo-review.apk** on an ARM64 phone running Android 10 or later. Open the APK and, if Android asks, allow your browser or file manager to install it. The app includes its JavaScript and runs without Metro or Expo Go.
 
-          For connected features, connect the phone and the machine running the Byoo API to the same network and set the API address in Profile. Financial flows use simulated balances. This UI review build uses the Android debug signing certificate.
+          The app connects automatically to the hosted Byoo API over HTTPS. Financial flows use simulated balances. This GitHub build uses the Android debug signing certificate.
           NOTES
           gh release create "$GITHUB_REF_NAME" Byoo-review.apk SHA256SUMS.txt build-info.json \
             --verify-tag --prerelease --latest=false --title "Byoo Android review ${GITHUB_REF_NAME#byoo-review-v}" \

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AlertCircle, ChevronDown, CircleCheck, ClipboardCheck, Database, ExternalLink, FileClock, FileText, Fingerprint, Plus, Search } from "lucide-react";
 import type { AIOverview, AuditRecord, Category, Dispute, DisputeResolution, ModelMetrics, Product, SupplierOffer } from "@byoo/contracts";
 import { formatPkr } from "@byoo/contracts";
 import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table } from "./ui";
@@ -42,15 +43,15 @@ export function SuppliersView() {
   const [active, setActive] = useState("offers");
   const [search, setSearch] = useState("");
   return <><Heading title="Supplier catalogue" description="Inspect simulated supplier stock and configure products for buying pools."/>
-    <div className="segments">{[["offers", "Supplier stock"], ["products", "Product catalogue"], ["create", "Create product"]].map(([id, label]) =>
-      <button key={id} aria-pressed={active === id} onClick={() => setActive(id!)}>{label}</button>)}</div>
+    <div className="segments" role="group" aria-label="Catalogue sections">{[["offers", "Supplier stock"], ["products", "Product catalogue"], ["create", "Create product"]].map(([id, label]) =>
+      <button key={id} aria-pressed={active === id} onClick={() => setActive(id!)}>{id === "create" && <Plus size={16} aria-hidden="true"/>}{label}</button>)}</div>
     {active === "create" ? <Panel title="Create catalogue product" detail="Enter prices as whole paisa. One rupee equals 100 paisa."><NewProduct/></Panel> :
-      <Panel title={active === "offers" ? "Supplier stock" : "Product catalogue"} actions={<label className="filter"><span className="sr-only">Search catalogue</span><input type="search" placeholder="Search catalogue" value={search} onChange={e => setSearch(e.target.value)}/></label>}>
+      <Panel title={active === "offers" ? "Supplier stock" : "Product catalogue"} actions={<label className="filter search"><span className="sr-only">Search catalogue</span><Search size={16} aria-hidden="true"/><input type="search" placeholder="Search catalogue" value={search} onChange={e => setSearch(e.target.value)}/></label>}>
         {active === "offers" ? <Data query={offers}>{items => {
           const rows = items.filter(o => (o.supplierName + " " + o.productName).toLowerCase().includes(search.toLowerCase()));
           return rows.length ? <Table labels={["Supplier", "Product", "Stock / MOQ", "Wholesale", "SLA rating", "Availability"]}>{rows.map(o =>
             <tr key={o.id}><th scope="row">{o.supplierName}<small>{o.lat.toFixed(3)}°, {o.lng.toFixed(3)}°</small></th><td>{o.productName}</td>
-              <td>{o.stock} / {o.targetMoq}</td><td>{formatPkr(o.wholesalePrice)}</td><td>{o.slaRating.toFixed(1)} / 5</td><td>{o.active ? "Active" : "Inactive"}</td></tr>)}</Table> :
+              <td>{o.stock} / {o.targetMoq}</td><td>{formatPkr(o.wholesalePrice)}</td><td>{o.slaRating.toFixed(1)} / 5</td><td><Badge value={o.active ? "ACTIVE" : "INACTIVE"}/></td></tr>)}</Table> :
             <Empty>No supplier offers match your search.</Empty>;
         }}</Data> : <Data query={products}>{items => {
           const rows = items.filter(p => (p.name + " " + p.sku).toLowerCase().includes(search.toLowerCase()));
@@ -67,10 +68,17 @@ function Case({ item }: { item: Dispute }) {
   const [resolution, setResolution] = useState<DisputeResolution>("NO_REFUND");
   const open = item.status === "OPEN";
   const evidence = item.evidenceUrl && /^https?:\/\//i.test(item.evidenceUrl) ? item.evidenceUrl : null;
-  return <details className="case" data-dispute-id={item.id} data-order-id={item.orderId}><summary><span><span className="eyebrow">Order {shortId(item.orderId)}</span><strong>{item.category.toLowerCase().replaceAll("_", " ")}</strong>
-    <small>{item.consumer?.name || "Consumer"} · <LocalTime value={item.createdAt}/></small></span><Badge value={item.status}/></summary>
-    <div className="case-body"><p>{item.description}</p>{evidence && <a className="text-link" href={evidence} target="_blank" rel="noopener noreferrer">View submitted evidence</a>}
-      {item.notes && <p><strong>Recorded notes</strong><br/>{item.notes}</p>}
+  return <details className="case" data-dispute-id={item.id} data-order-id={item.orderId}>
+    <summary><span className="record-identity"><span className="record-icon"><FileText size={21} aria-hidden="true"/></span>
+      <span><span className="eyebrow">Order {shortId(item.orderId)}</span><strong>{item.category.toLowerCase().replaceAll("_", " ")}</strong>
+        <small>{item.consumer?.name || "Consumer"} · <LocalTime value={item.createdAt}/></small></span></span>
+      <span className="record-status"><Badge value={item.status}/><ChevronDown className="record-chevron" size={18} aria-hidden="true"/></span>
+    </summary>
+    <div className="case-body">
+      <div className="case-notes"><h3>Consumer report</h3><p>{item.description}</p>
+        {evidence && <a className="text-link" href={evidence} target="_blank" rel="noopener noreferrer">View submitted evidence <ExternalLink size={14} aria-hidden="true"/></a>}
+        {item.notes && <><h3>Recorded notes</h3><p>{item.notes}</p></>}
+      </div>
       {item.status === "RESOLVED" ? <dl className="facts"><div><dt>Resolution</dt><dd>{item.resolution?.toLowerCase().replaceAll("_", " ")}</dd></div>
         <div><dt>Refund</dt><dd><Money value={item.refundAmount}/></dd></div><div><dt>Resolved</dt><dd>{item.resolvedAt && <LocalTime value={item.resolvedAt}/>}</dd></div></dl> :
         <form className="inline-form" key={item.status} onSubmit={e => {
@@ -99,15 +107,24 @@ export function DisputesView() {
   return <><Heading title="Dispute queue" description="Review consumer reports, record decisions and issue simulated refunds."/>
     <Data query={query}>{items => {
       const rows = items.filter(item => !filter || item.status === filter);
-      return <Panel title="Consumer disputes" actions={<label className="filter">Status<select value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="">All statuses</option><option value="OPEN">Open</option><option value="UNDER_REVIEW">Under review</option>
-        <option value="RESOLVED">Resolved</option></select></label>}>
-        {rows.length ? rows.map(item => <Case item={item} key={item.id}/>) : <Empty>No disputes match this status.</Empty>}</Panel>;
+      const open = items.filter(item => item.status === "OPEN").length;
+      return <>
+        <div className="metrics three">
+          <Metric label="Open" value={open} icon={<AlertCircle size={19}/>} tone={open ? "attention" : undefined}/>
+          <Metric label="Under review" value={items.filter(item => item.status === "UNDER_REVIEW").length} icon={<ClipboardCheck size={19}/>}/>
+          <Metric label="Resolved" value={items.filter(item => item.status === "RESOLVED").length} icon={<CircleCheck size={19}/>}/>
+        </div>
+        <Panel title="Consumer disputes" detail={`${rows.length} ${rows.length === 1 ? "case" : "cases"}`} actions={<label className="filter">Status<select value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="">All statuses</option><option value="OPEN">Open</option><option value="UNDER_REVIEW">Under review</option>
+          <option value="RESOLVED">Resolved</option></select></label>}>
+          {rows.length ? rows.map(item => <Case item={item} key={item.id}/>) : <Empty>{filter ? "No disputes match this status." : "No disputes have been submitted."}</Empty>}
+        </Panel>
+      </>;
     }}</Data></>;
 }
 
 function Model({ name, model }: { name: string; model: ModelMetrics }) {
-  return <details className="model"><summary>{name} · holdout details</summary><div className="model-detail">
+  return <details className="model"><summary><span>{name} · holdout details</span><ChevronDown className="record-chevron" size={18} aria-hidden="true"/></summary><div className="model-detail">
     <h3>Confusion matrix</h3><Table labels={["Observed", "Predicted negative", "Predicted positive"]}>
       {model.confusionMatrix.map((row, i) => <tr key={i}><th scope="row">{i === 0 ? "Negative" : "Positive"}</th>{row.map((n,j) => <td key={j}>{n}</td>)}</tr>)}
     </Table>
@@ -122,8 +139,8 @@ export function MLView() {
   const opportunities = useRecords<Opportunity[]>("/ai/hot-opportunities");
   return <><Heading title="ML monitoring" description="Synthetic holdout performance, pool viability predictions and radius decisions."/>
     <Data query={query}>{data => <>
-      <div className="metrics three"><Metric label="Model version" value={data.modelVersion ?? "Unavailable"} accent/>
-        <Metric label="Dataset" value={data.datasetVersion ?? "Unavailable"}/><Metric label="Trained" value={data.trainedAt ? <LocalTime value={data.trainedAt}/> : "Unavailable"}/></div>
+      <div className="metrics three"><Metric label="Model version" value={data.modelVersion ?? "Unavailable"} tone="accent" icon={<Fingerprint size={19}/>}/>
+        <Metric label="Dataset" value={data.datasetVersion ?? "Unavailable"} icon={<Database size={19}/>}/><Metric label="Trained" value={data.trainedAt ? <LocalTime value={data.trainedAt}/> : "Unavailable"} icon={<FileClock size={19}/>}/></div>
       <Panel title="Holdout model comparison" detail="Scores come from synthetic Islamabad pool data.">
         {Object.keys(data.models).length ? <><Table labels={["Model","ROC-AUC","PR-AUC","Precision","Recall","F1","Accuracy","Brier","Threshold"]}>
           {Object.entries(data.models).map(([name,m]) => <tr key={name}><th scope="row">{name}</th>
@@ -154,7 +171,7 @@ export function AuditView() {
     <Data query={query}>{items => {
       const rows = items.filter(r => [r.action, r.actorId, r.entityId].join(" ").toLowerCase().includes(search.toLowerCase()));
       const current = Math.min(page, Math.max(0, Math.ceil(rows.length / 25) - 1));
-      return <Panel title="Recent events" detail="Times are shown in Islamabad local time." actions={<label className="filter"><span className="sr-only">Filter audit events</span>
+      return <Panel title="Recent events" detail={`${rows.length} ${rows.length === 1 ? "event" : "events"} · Islamabad local time`} actions={<label className="filter search"><span className="sr-only">Filter audit events</span><Search size={16} aria-hidden="true"/>
         <input type="search" value={search} placeholder="Search action, actor or entity" onChange={e => { setSearch(e.target.value); setPage(0); }}/></label>}>
         {rows.length ? <><Table labels={["Time", "Action", "Actor", "Entity", "Details"]}>{rows.slice(current * 25, current * 25 + 25).map(r =>
           <tr key={r.id}><td><LocalTime value={r.createdAt}/></td><th scope="row">{r.action}</th><td>{r.actorId || "System"}</td><td>{r.entityId}</td>

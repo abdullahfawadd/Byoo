@@ -14,6 +14,36 @@ export function checkPreviewApi(value) {
   const url = new URL(value);
   assert.ok(url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash,
     'EXPO_PUBLIC_API_URL must be an HTTPS API base URL without credentials, a query, or a fragment.');
+  assert.match(url.pathname, /^(?:\/v1)?\/*$/, 'EXPO_PUBLIC_API_URL must end at the origin or /v1.');
+  assert.match(url.hostname, /^(?:[\da-z](?:[\da-z-]*[\da-z])?\.)+[a-z][\da-z-]*$/i, 'EXPO_PUBLIC_API_URL must use a hosted DNS name.');
+  assert.ok(!/\.(?:test|invalid|local|localhost)$/i.test(url.hostname), 'EXPO_PUBLIC_API_URL must use a public HTTPS origin.');
+  return `${url.origin}/v1`;
+}
+
+export async function checkHostedApi(value) {
+  const base = checkPreviewApi(value);
+  const json = async (path) => {
+    const response = await fetch(base + path, { redirect: 'error', signal: AbortSignal.timeout(42500) });
+    assert.ok(response.ok, `Hosted Byoo ${path} returned HTTP ${response.status}.`);
+    return response.json();
+  };
+  let health;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      health = await json('/health');
+      break;
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
+  assert.equal(health.service, 'byoo-api');
+  const [ready, products] = await Promise.all([json('/health/ready'), json('/catalog/products')]);
+  assert.equal(ready.status, 'ready');
+  assert.equal(ready.database, 'up');
+  assert.equal(ready.redis, 'up');
+  assert.ok(Array.isArray(products) && products.length > 0, 'Hosted Byoo catalog has no products.');
+  return base;
 }
 
 export function completedBuild(result, project, commit) {
@@ -97,6 +127,9 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const [, , command, path, output] = process.argv;
   if (command === 'preview-config') {
     checkPreviewApi(process.env.EXPO_PUBLIC_API_URL);
+  } else if (command === 'hosted-api') {
+    const base = await checkHostedApi(process.env.EXPO_PUBLIC_API_URL);
+    console.log(`Verified deployed Byoo health, PostGIS, queue and catalog at ${base}`);
   } else if (command === 'build-id') {
     console.log(completedBuild(JSON.parse(await readFile(path, 'utf8')), process.env.EAS_PROJECT_ID, process.env.GITHUB_SHA));
   } else if (command === 'verify') {

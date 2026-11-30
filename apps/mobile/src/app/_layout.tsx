@@ -8,13 +8,19 @@ import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { DMMono_400Regular } from '@expo-google-fonts/dm-mono/400Regular';
 import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { Provider, useByoo } from '@/lib/state';
 import { Mark } from '@/components/ui';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Layout() {
   const {ready, colors, darkMode, reduced} = useByoo();
   const [fonts, fontError] = useFonts({SoraBold:Sora_700Bold, Inter:Inter_400Regular, InterBold:Inter_700Bold, DMMono:DMMono_400Regular});
   const [opacity] = useState(() => new Animated.Value(.55));
+  useEffect(() => {
+    if (ready && (fonts || fontError)) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready, fonts, fontError]);
   useEffect(()=>{
     if (reduced) { opacity.setValue(1); return; }
     const animation=Animated.timing(opacity,{toValue:1,duration:360,useNativeDriver:true});animation.start();return ()=>animation.stop();

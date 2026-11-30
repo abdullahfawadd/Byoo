@@ -8,7 +8,7 @@ export function useLivePool(poolId:string|undefined, refresh:()=>void) {
   const latest=useRef(refresh);
   useEffect(()=>{latest.current=refresh;},[refresh]);
   useFocusEffect(useCallback(()=>{
-    if(!poolId) return;
+    if(!poolId || !apiBase) return;
     const socket=io(apiBase.replace(/\/v1$/,''),{transports:['websocket'],autoConnect:false});
     let timer:ReturnType<typeof setTimeout>|undefined;
     const sync=()=>{clearTimeout(timer);timer=setTimeout(()=>latest.current(),120);};

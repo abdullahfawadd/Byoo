@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { ArrowRight, BarChart3, CircleCheck, ClipboardCheck, Download, FileCheck2, HandCoins, Layers3, MapPin, Wallet } from "lucide-react";
 import type { Analytics, Dashboard, LedgerOverview, Sector } from "@byoo/contracts";
 import { formatPkr, sectors } from "@byoo/contracts";
 import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, Table } from "./ui";
@@ -10,6 +10,7 @@ import { downloadCsv, sectorName, shortId, useRecords } from "../lib/operations"
 export { AuditView, DisputesView, MLView, SuppliersView } from "./platform-records";
 
 function Fills({ rows, unit = "units" }: { rows: { label: string; value: number }[]; unit?: string }) {
+  if (!rows.length) return <Empty>No demand has been recorded.</Empty>;
   const max = Math.max(1, ...rows.map(row => row.value));
   return <div className="fills">{rows.map(row => <div className="fill-row" key={row.label}>
     <span>{row.label}</span><div className="track" aria-hidden="true"><i style={{ width: (row.value / max * 100) + "%" }}/></div>
@@ -17,14 +18,20 @@ function Fills({ rows, unit = "units" }: { rows: { label: string; value: number 
   </div>)}</div>;
 }
 
-export function DashboardView() {
+export function DashboardView({ navigate }: { navigate: (destination: "analytics" | "disputes") => void }) {
   const dashboard = useRecords<Dashboard>("/admin/dashboard");
-  return <><Heading title="Operations overview" description="Pool activity, consumer savings and demand across Islamabad."/>
+  return <>
+    <Heading className="dashboard-hero" title="Operations overview" description="Track buying pools, neighborhood demand and simulated consumer savings."
+      actions={<div className="hero-location"><MapPin size={17} aria-hidden="true"/><span>Islamabad pilot</span></div>}/>
     <Data query={dashboard}>{d => <>
-      <div className="metrics"><Metric label="Active pools" value={d.activePools} accent/><Metric label="Pending approvals" value={d.pendingApprovals}/>
-        <Metric label="Completed pools" value={d.completedPools}/><Metric label="Consumer savings · simulated" value={formatPkr(d.consumerSavings)}/></div>
-      <div className="report-grid">
-        <Panel title="Demand by sector" detail="Pledged units across the Islamabad pilot">
+      <div className="metrics">
+        <Metric label="Active pools" value={d.activePools} icon={<Layers3 size={19}/>} tone="accent"/>
+        <Metric label="Pending approvals" value={d.pendingApprovals} icon={<ClipboardCheck size={19}/>} tone={d.pendingApprovals > 0 ? "attention" : undefined}/>
+        <Metric label="Completed pools" value={d.completedPools} icon={<CircleCheck size={19}/>}/>
+        <Metric label="Simulated consumer savings" value={formatPkr(d.consumerSavings)} icon={<HandCoins size={19}/>}/>
+      </div>
+      <div className="report-grid overview-grid">
+        <Panel title="Demand by sector" detail="Pledged units, ranked by sector" actions={<button className="action secondary compact" onClick={() => navigate("analytics")}>Explore demand <ArrowRight size={15} aria-hidden="true"/></button>}>
           <Fills rows={[...d.sectorDemand].sort((a,b) => b.quantity - a.quantity).map(s => ({ label: sectorName(s.sector), value: s.quantity }))}/>
         </Panel>
         <Panel title="Marketplace totals" detail="Lifetime activity">
@@ -36,6 +43,11 @@ export function DashboardView() {
           ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         </Panel>
       </div>
+      <button className="overview-link" onClick={() => navigate("disputes")}>
+        <span className="metric-icon"><FileCheck2 size={20} aria-hidden="true"/></span>
+        <span><strong>Review consumer reports</strong><small>Open disputes and simulated refunds.</small></span>
+        <ArrowRight size={19} aria-hidden="true"/>
+      </button>
     </>}</Data></>;
 }
 
@@ -46,10 +58,12 @@ function DemandMap({ selected, select }: { selected: string; select: (value: str
     <Data query={map}>{({ features }) => {
       if (!features.length) return <Empty>No sector demand data is available.</Empty>;
       const max = Math.max(1, ...features.map(f => f.properties.quantity));
-      return <div className="geo-map"><svg viewBox="0 0 660 350" aria-label="Islamabad demand by sector">
-        <defs><pattern id="city-grid" width="27" height="27" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-          <path d="M 27 0 L 0 0 0 27" className="grid-line" fill="none"/></pattern></defs>
+      const selectedSector = features.find(feature => feature.properties.sector === selected)?.properties;
+      return <div className="demand-inspector"><div className="geo-map"><svg viewBox="0 0 660 350" aria-label="Islamabad demand by sector">
+        <defs><pattern id="city-grid" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+          <path d="M 32 0 L 0 0 0 32" className="grid-line" fill="none"/></pattern></defs>
         <rect width="660" height="350" fill="url(#city-grid)"/>
+        <path className="map-route" d="M-8 229 102 181l94 3 138-48 67 2 114-67 150-14M-10 279l154-64 106 4 101-35 94 22 230-62"/>
         {features.map(({ geometry, properties: p }) => {
           const [lng, lat] = geometry.coordinates;
           const x = 48 + (lng - 72.9757) * 5120;
@@ -63,7 +77,13 @@ function DemandMap({ selected, select }: { selected: string; select: (value: str
             <text textAnchor="middle" y={radius + 20}>{sectorName(p.sector)}</text>
           </g>;
         })}
-      </svg></div>;
+      </svg></div><aside className="demand-summary" aria-live="polite">
+        <span className="metric-icon"><MapPin size={18} aria-hidden="true"/></span>
+        <h3>{selectedSector ? sectorName(selectedSector.sector) : "All sectors"}</h3>
+        <strong>{(selectedSector ? selectedSector.quantity : features.reduce((sum, feature) => sum + feature.properties.quantity, 0)).toLocaleString("en-PK")}</strong>
+        <p>Pledged units</p>
+        {selectedSector && <button className="action secondary compact" onClick={() => select("")}>Clear sector</button>}
+      </aside></div>;
     }}</Data>
   </Panel>;
 }
@@ -75,10 +95,10 @@ function WeeklyActivity({ rows }: { rows: Analytics["weekly"] }) {
   return <Panel title="Weekly activity" detail="Pool outcomes are grouped by the week each pool was created." actions={
     <label className="filter"><span className="sr-only">Activity series</span><select value={field} onChange={e => setField(e.target.value as typeof field)}>
       {series.map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>}>
-    <div className="weekly-chart">{rows.map(row => <div className="week" key={row.week}>
+    {rows.length ? <div className="weekly-chart">{rows.map(row => <div className="week" key={row.week}>
       <span>{row[field]}</span><div className="week-lane"><i style={{ height: row[field] / max * 100 + "%" }}/></div>
       <time dateTime={row.week}>{new Date(row.week + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</time>
-    </div>)}</div>
+    </div>)}</div> : <Empty>No weekly activity has been recorded.</Empty>}
   </Panel>;
 }
 
@@ -86,7 +106,7 @@ export function AnalyticsView() {
   const report = useRecords<Analytics>("/admin/analytics");
   const [sector, setSector] = useState("");
   return <><Heading title="Sector analytics" description="Explore geographic demand, product quantities and weekly pool activity."
-    actions={<a className="action secondary" href="/api/v1/admin/analytics/export" download><Download size={16}/> Export orders CSV</a>}/>
+    actions={<a className="action secondary" href="/api/v1/admin/analytics/export" download><Download size={16} aria-hidden="true"/> Export orders CSV</a>}/>
     <DemandMap selected={sector} select={setSector}/>
     <Data query={report}>{r => <>
       <Panel title="Sector performance" actions={<label className="filter">Sector<select value={sector} onChange={e => setSector(e.target.value)}>
@@ -143,9 +163,10 @@ export function LedgerView() {
   const ledger = useRecords<LedgerOverview>("/admin/ledger");
   return <><Heading title="Simulated ledger" description="Review consumer holds, credited accounts and refund activity in PKR."/>
     <Data query={ledger}>{d => <>
-      <div className="metrics"><Metric label="Currently held" value={formatPkr(d.totals.held)} accent/>
-        <Metric label="Released" value={formatPkr(d.totals.released)}/><Metric label="Refunded" value={formatPkr(d.totals.refunded)}/>
-        <Metric label="Ledger residual" value={formatPkr(d.totals.residual)}/></div>
+      <div className="metrics"><Metric label="Currently held" value={formatPkr(d.totals.held)} tone="accent" icon={<Wallet size={19}/>}/>
+        <Metric label="Released" value={formatPkr(d.totals.released)} icon={<CircleCheck size={19}/>}/>
+        <Metric label="Refunded" value={formatPkr(d.totals.refunded)} icon={<HandCoins size={19}/>}/>
+        <Metric label="Ledger residual" value={formatPkr(d.totals.residual)} icon={<BarChart3 size={19}/>} tone={d.totals.residual !== 0 ? "attention" : undefined}/></div>
       <Panel title="Simulated account balances"><dl className="facts money-facts">
         {([["Supplier", d.totals.supplier], ["LBI margin", d.totals.lbi], ["Platform fees", d.totals.platform]] as const)
           .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatPkr(value)}</dd></div>)}</dl></Panel>

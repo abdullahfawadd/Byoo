@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import L from "leaflet";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import type { Pool } from "@byoo/contracts";
@@ -34,7 +35,7 @@ export default function PoolMap({ pools, selected, center, onSelect }: {
     const key = `${pool.lat},${pool.lng}`;
     groups.set(key,[...(groups.get(key)??[]),pool]);
   }
-  return <div className="map-pane"><span className="map-label">Islamabad demo coverage</span>
+  return <div className="map-pane"><span className="map-label"><MapPin size={14} aria-hidden="true" /> Islamabad demo coverage</span>
     {tilesUnavailable && <p className="map-notice" role="status">Some map tiles are unavailable. You can still browse the pool list.</p>}
     <MapContainer center={[center.lat, center.lng]} zoom={13} className="pool-map" scrollWheelZoom={false}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" eventHandlers={{tileerror:()=>setTilesUnavailable(true)}} />

@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Nav } from "./nav";
+import { Bell, Boxes, CreditCard, LifeBuoy, UserRound } from "lucide-react";
+import { Nav, SiteFooter } from "./nav";
 import { Catalog, Discovery } from "./discovery";
 import { Activity, Disputes, Profile, RequireUser, SignIn, Transactions, WebOnboarding } from "./account";
 import { Checkout, CreatePool, MyPools, NewDispute, PoolDetail, TrackerView } from "./pools";
 
-const tabs=[["/my-pools","My pools"],["/activity","Activity"],["/transactions","Transactions"],["/disputes","Disputes"],["/profile","Profile"]] as const;
+const tabs = [
+  ["/my-pools", "My pools", Boxes],
+  ["/activity", "Activity", Bell],
+  ["/transactions", "Transactions", CreditCard],
+  ["/disputes", "Disputes", LifeBuoy],
+  ["/profile", "Profile", UserRound],
+] as const;
 type Props={page:string;id?:string;query:{next?:string;product?:string;joined?:string;category?:string}};
 function Content({page,id,query}:Props) {
   switch(page) {
@@ -31,8 +38,22 @@ function Content({page,id,query}:Props) {
 export function Shell(props:Props) {
   const {page}=props;
   const account=tabs.some(([path])=>path===`/${page}`)||page==="settings";
-  return <><Nav/><main id="content" className="container page">
-    {account&&<nav aria-label="Your account"><ul className="account-nav">{tabs.map(([href,label])=><li key={href}><Link href={href} aria-current={href===`/${page}`?"page":undefined}>{label}</Link></li>)}</ul></nav>}
-    <Content key={`${page}/${props.id??""}`} {...props}/>
-  </main></>;
+  const content = <Content key={`${page}/${props.id??""}`} {...props} />;
+  return <div className="site-layout">
+    <Nav />
+    <main id="content" className="container page">
+      {account ? <>
+        <div className="page-head market-head"><div><p className="eyebrow">Byoo account</p><h1>Your account</h1></div></div>
+        <div className="account-layout">
+          <nav aria-label="Your account">
+            <ul className="account-nav">{tabs.map(([href, label, Icon]) => <li key={href}>
+              <Link href={href} aria-current={href === `/${page}` || (page === "settings" && href === "/profile") ? "page" : undefined}><Icon size={17} aria-hidden="true" /> {label}</Link>
+            </li>)}</ul>
+          </nav>
+          <div className="account-content">{content}</div>
+        </div>
+      </> : content}
+    </main>
+    <SiteFooter />
+  </div>;
 }
