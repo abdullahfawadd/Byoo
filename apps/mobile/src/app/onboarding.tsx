@@ -36,7 +36,7 @@ const allowedReturn = /^(?:\/(?:pool|order)\/[\w-]+|\/create)$/;
 
 export default function Onboarding() {
   const { local, user, setLocal, event, colors, setCoords } = useByoo();
-  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const { returnTo, replay } = useLocalSearchParams<{ returnTo?: string; replay?: string }>();
   const { step } = local;
   const index = steps.indexOf(step);
   const [quantity, setQuantity] = useState(1);
@@ -57,7 +57,7 @@ export default function Onboarding() {
   const remainingSeconds = challenge ? Math.max(0, Math.ceil((challenge.expiry - now) / 1000)) : 0;
   const resendSeconds = challenge ? Math.max(0, Math.ceil((challenge.resend - now) / 1000)) : 0;
   const returning = local.finished || Boolean(returnTo);
-  const revisiting = local.finished && Boolean(user?.name && user.sector);
+  const revisiting = replay === '1' || (local.finished && Boolean(user?.name && user.sector));
 
   useEffect(() => {
     let active = true;
@@ -238,10 +238,10 @@ export default function Onboarding() {
   const educationStep = index > 0 && index < steps.indexOf('preferences');
   const activePrimary = step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
   const primary = { label: activePrimary, onPress: submit };
-  const topAction = step === 'welcome' ? { label: 'Sign in', onPress: showPhone } : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
+  const topAction = step === 'welcome' ? (revisiting ? { label: 'Close', onPress: close } : { label: 'Sign in', onPress: showPhone }) : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
   const secondary = step === 'location' ? { label: 'Continue with my sector', onPress: skipLocation }
     : step === 'preferences' ? { label: 'Skip preferences', onPress: () => advance('sector') }
-      : (step === 'welcome' || (step === 'phone' && !returning)) ? { label: 'Explore as a guest', onPress: () => leave(true) } : undefined;
+      : (!revisiting && (step === 'welcome' || (step === 'phone' && !returning))) ? { label: 'Explore as a guest', onPress: () => leave(true) } : undefined;
 
   return <OnboardingFrame step={step} title={title} description={description} primary={primary} secondary={secondary} topAction={topAction}
     onBack={step === 'welcome' || (step === 'profile' && !returning) ? undefined : back}
