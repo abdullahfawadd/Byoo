@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -10,7 +11,8 @@ import httpx
 import numpy as np
 import pandas as pd
 import xgboost as xgb
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from pooling import FEATURES, INPUTS, ML_DIR, MODEL_VERSION, Sector, Sku, Snapshot, features
@@ -87,6 +89,17 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Byoo pool viability", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def authenticate_api(request: Request, next_handler):
+    token = os.environ.get("INTERNAL_API_TOKEN")
+    if token and request.url.path.startswith("/v1/"):
+        authorization = request.headers.get("Authorization", "").encode("utf-8")
+        expected = f"Bearer {token}".encode("utf-8")
+        if not hmac.compare_digest(authorization, expected):
+            return JSONResponse({"detail": "Service authentication required"}, status_code=401)
+    return await next_handler(request)
 
 
 def registry() -> Registry:

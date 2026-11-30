@@ -114,9 +114,13 @@ def test_opportunities_from_candidates(client, snapshot, monkeypatch):
     monkeypatch.setenv("API_URL", "http://internal-api")
     monkeypatch.setenv("INTERNAL_API_TOKEN", "test-token")
     monkeypatch.setattr(main.httpx, "get", get)
-    rows = client.get("/v1/ai/hot-opportunities").json()
+    assert client.get("/v1/ai/hot-opportunities").status_code == 401
+    authorization = {"Authorization": "Bearer test-token"}
+    response = client.get("/v1/ai/hot-opportunities", headers=authorization)
+    assert response.status_code == 200
+    rows = response.json()
     assert [r["poolId"] for r in rows] == ["p1", "p2"]
-    assert client.get("/v1/ai/hot-opportunities?sector=E-11").json() == []
+    assert client.get("/v1/ai/hot-opportunities?sector=E-11", headers=authorization).json() == []
     assert len(client.get("/v1/ai/hot-opportunities?limit=1").json()) == 1
 
 

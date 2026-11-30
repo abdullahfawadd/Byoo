@@ -35,11 +35,19 @@ async function seed(tx:Tx){
       await tx.stock.upsert({where:{supplierId_productId:{supplierId,productId:sku}},create:{supplierId,productId:sku,available:10000},update:{}});
     }
   }
-  const lbiPhone=process.env.LBI_DEMO_PHONE??"+923000000002",adminPhone=process.env.ADMIN_DEMO_PHONE??"+923000000003";
+  const hosted=process.env.NODE_ENV==="production";
+  const lbiPhone=process.env.LBI_DEMO_PHONE??(hosted?"synthetic:lbi-01":"+923000000002");
+  const adminPhone=process.env.ADMIN_DEMO_PHONE??(hosted?"synthetic:platform-01":"+923000000003");
+  for(const phone of [process.env.LBI_DEMO_PHONE,process.env.ADMIN_DEMO_PHONE]){
+    if(phone && !/^\+923\d{9}$/.test(phone)) throw new Error("Operator phone must use the +923XXXXXXXXX format");
+  }
   if(lbiPhone===adminPhone) throw new Error("Demo admin phones must be distinct");
   const lbi=await tx.user.upsert({where:{phone:lbiPhone},create:{phone:lbiPhone,role:"LBI_ADMIN",name:"SYNTH-LBI-01",sector:"G-9"},update:{}});
   await tx.user.upsert({where:{phone:adminPhone},create:{phone:adminPhone,role:"PLATFORM_ADMIN",name:"Synthetic platform operator",sector:"G-9"},update:{}});
-  const users=await Promise.all([101,102].map(n=>tx.user.upsert({where:{phone:"+923000000"+n},create:{phone:"+923000000"+n,name:"Synthetic household "+n,sector:"G-9"},update:{}})));
+  const users=await Promise.all([101,102].map(n=>{
+    const phone=hosted?"synthetic:household-"+n:"+923000000"+n;
+    return tx.user.upsert({where:{phone},create:{phone,name:"Synthetic household "+n,sector:"G-9"},update:{}});
+  }));
   const scenario=[
     ["G-9",0,38,"FORMING"],["G-9",1,34,"FORMING"],["G-9",2,20,"FORMING"],["G-9",3,35,"FORMING"],["G-9",4,12,"FORMING"],["G-9",5,18,"FORMING"],
     ["G-10",1,20,"FORMING"],["G-11",0,16,"FORMING"],["F-10",2,30,"FORMING"],["I-8",3,25,"FORMING"],["F-7",4,12,"FORMING"],["F-8",5,26,"FORMING"],["E-11",3,9,"FORMING"],["BLUE_AREA",2,12,"FORMING"],
