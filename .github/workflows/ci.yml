@@ -51,8 +51,11 @@ jobs:
       - uses: ./.github/actions/workspace
       - name: Generate per-run service credentials
         run: |
-          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "INTERNAL_API_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          for key in JWT_SECRET INTERNAL_API_TOKEN; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: '0.13.9'

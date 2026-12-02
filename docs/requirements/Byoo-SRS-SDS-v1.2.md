@@ -92,7 +92,7 @@ Web uses an editorial landing page, responsive list-and-map explorer, catalog an
 
 ### Adaptive onboarding
 
-Start with the brand mark and welcome. Optional chapters cover the household price problem, interactive 40-dot group contribution, Appendix D calculator, joining, protected mock checkout and neighborhood collection. Shopping preferences may be skipped. Choose an Islamabad sector or opt into location. Guests can browse immediately; joining and creating resume authentication after phone OTP and minimal profile. Returning users bypass education. A resumed route remembers progress. Push permission is requested around an action where it becomes relevant. Record milestone names and app session identifiers without OTPs or unnecessary personal details. Web uses compact progressive guidance and contextual auth.
+Start with the brand mark and welcome. Optional chapters cover the household price problem, interactive 40-dot group contribution, Appendix D calculator, joining, protected mock checkout and neighborhood collection. Shopping preferences may be skipped. Choose an Islamabad sector or opt into location. Guests can browse immediately; joining and creating resume authentication after email OTP and minimal profile. Returning users bypass education. A resumed route remembers progress. Push permission is requested around an action where it becomes relevant. Record milestone names and app session identifiers without OTPs or unnecessary personal details. Web uses compact progressive guidance and contextual auth.
 
 ## System design and testing
 

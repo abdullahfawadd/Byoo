@@ -120,9 +120,9 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   const platformPage=await platformContext.newPage();
   await platformPage.goto(operations);
   await browserSignIn(platformPage,platformEmail);
-  await expect(platformPage.getByRole("button",{name:"Dispute queue"})).toBeVisible();
+  await expect(platformPage.getByRole("button",{name:"Dispute queue",exact:true})).toBeVisible();
   await platformPage.screenshot({path:"artifacts/qa/admin-dashboard.png",fullPage:true});
-  await platformPage.getByRole("button",{name:"Dispute queue"}).click();
+  await platformPage.getByRole("button",{name:"Dispute queue",exact:true}).click();
   const response=await platformContext.request.get(operations + "/api/v1/admin/disputes");
   expect(response.ok(),await response.text()).toBeTruthy();
   const dispute=(await response.json() as Dispute[]).find(row=>row.orderId===orderId);

@@ -1,3 +1,4 @@
+import { seed } from "../prisma/fixtures.js";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
 import { SignJWT, importPKCS8 } from "jose";
@@ -105,6 +106,12 @@ export async function startWorkers(){
   const connection={host:parsed.hostname,port:Number(parsed.port||6379),username:decodeURIComponent(parsed.username)||undefined,password:decodeURIComponent(parsed.password)||undefined,db:Number(parsed.pathname.slice(1)||0),...(parsed.protocol==="rediss:"?{tls:{}}:{})};
   const queue=new Queue("byoo-lifecycle",{connection,defaultJobOptions:{attempts:3,backoff:{type:"exponential",delay:2000},removeOnComplete:100,removeOnFail:100}});
   const worker=new Worker("byoo-lifecycle",async job=>{
+    if(job.name==="refresh-demo"){
+      if(process.env.BYOO_REFRESH_DEMO_POOLS!=="1") return;
+      const available=await db.pool.count({where:{status:"FORMING",expiresAt:{gt:new Date()}}});
+      if(available===0) await db.$transaction(seed,{timeout:120000});
+      return;
+    }
     if(job.name==="delivery") return deliver();
     if(job.name==="evaluate") return evaluate(job.data.id);
     const pools=await db.pool.findMany({where:{status:{in:["FORMING","THRESHOLD_MET"]}},select:{id:true}});
@@ -113,5 +120,8 @@ export async function startWorkers(){
   worker.on("error",err=>console.error("Lifecycle worker:",err.name));
   await queue.upsertJobScheduler("pool-tick",{every:60000},{name:"sweep"});
   await queue.upsertJobScheduler("event-delivery",{every:2000},{name:"delivery"});
+  if(process.env.BYOO_REFRESH_DEMO_POOLS==="1"){
+    await queue.upsertJobScheduler("demo-market-refresh",{every:15*60000},{name:"refresh-demo"});
+  }
   return async()=>{await worker.close();await queue.close()};
 }

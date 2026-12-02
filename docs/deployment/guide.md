@@ -83,3 +83,7 @@ Local Expo development can use the emulator host at `http://10.0.2.2:4000` or a 
 ## Backups and rollback
 
 Take a database snapshot before applying a production migration. Verify the restore into an isolated database before a destructive rollback. Rolling back app code requires a compatible schema and model registry. For a data or schema incompatibility, prefer an explicit repair migration and reconcile the immutable ledger and audit log. Use Neon snapshots or a network-restricted `pg_dump` and test restore with `pg_restore`. Retain the prior image and immutable release assets. Run readiness and an authorized smoke test after provider rollback.
+
+## Demonstration availability
+
+Set `BYOO_REFRESH_DEMO_POOLS=1` only on the FYP environment. When the forming market is empty, the lifecycle worker checks every 15 minutes and creates a fresh synthetic cohort. It preserves expired pools and ledger history. Demo startup also checks for eligible pools.
