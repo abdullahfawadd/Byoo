@@ -43,7 +43,7 @@ export function Shell(props:Props) {
     <Nav />
     <main id="content" className="container page">
       {account ? <>
-        <div className="page-head market-head"><div><p className="eyebrow">Byoo account</p><h1>Your account</h1></div></div>
+        <div className="page-head market-head"><div><p className="market-kicker"><span /> Byoo account</p><h1>Your <em>household.</em></h1></div></div>
         <div className="account-layout">
           <nav aria-label="Your account">
             <ul className="account-nav">{tabs.map(([href, label, Icon]) => <li key={href}>

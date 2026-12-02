@@ -1,47 +1,46 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ArrowUpRight, MapPin } from 'lucide-react-native';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import type { Pool } from '@byoo/contracts';
-import { gridCount, money } from '@/lib/format';
-import { sectorLabel } from './market';
-import { between, row, T } from './ui';
+import { ArrowUpRight, Clock3 } from 'lucide-react-native';
+import type { Pool, Product } from '@byoo/contracts';
+import { money, remaining } from '@/lib/format';
+import { useByoo } from '@/lib/state';
+import { ProductPhoto } from './product-photo';
+import { T, between, row } from './ui';
 
-export function DiscoveryHero({ pool, open }: { pool: Pool; open: () => void }) {
-  const filled = gridCount(pool.currentQuantity, pool.targetMoq);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Featured pool, ${pool.product.name}, ${pool.currentQuantity} of ${pool.targetMoq} units pledged`} onPress={open} style={({ pressed }) => [styles.surface, { opacity: pressed ? .9 : 1 }]}>
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid slice" accessible={false}>
-        <Defs><LinearGradient id="featured-market" x1="0%" y1="80%" x2="100%" y2="0%"><Stop offset="0" stopColor="#272178"/><Stop offset="1" stopColor="#5144E8"/></LinearGradient></Defs>
-        <Rect width={360} height={230} fill="url(#featured-market)"/>
-        <Circle cx={333} cy={72} r={110} stroke="#BEB7FF" strokeOpacity={.17} fill="none"/>
-        <Circle cx={333} cy={72} r={87} stroke="#BEB7FF" strokeOpacity={.19} fill="none"/>
-      </Svg>
+type Feature = { product: Product; pool?: Pool; open: () => void };
+
+export function DiscoveryHero({ product, pool, open }: Feature) {
+  const { colors } = useByoo();
+  const wholesale = pool?.wholesalePrice ?? product.wholesalePrice;
+  return <Pressable accessibilityRole="button" onPress={open}
+    accessibilityLabel={pool ? `Open ${product.name} pool, ${money(wholesale)} per ${product.unit}` : `View ${product.name} in the catalog`}
+    style={({ pressed }) => [styles.surface, { opacity: pressed ? .9 : 1 }]}>
+    <View style={styles.cover}>
+      <ProductPhoto product={product} landscape style={StyleSheet.absoluteFill}/>
+      <View style={styles.caption}><View style={[styles.light, { backgroundColor: pool ? '#D9F36A' : '#FFFFFF' }]}/><T kind="mono" color="#FFFFFF" style={styles.captionType}>{pool ? `POOL IN ${pool.sector}` : 'FROM THE CATALOG'}</T></View>
     </View>
-    <View style={[between, { alignItems: 'flex-start' }]}>
-      <View style={styles.place}><MapPin size={14} color="#E0F67C"/><T kind="mono" color="#F4F3FF">{sectorLabel(pool.sector)}</T></View>
-      <View style={styles.arrow}><ArrowUpRight size={20} color="#FFFFFF"/></View>
-    </View>
-    <View style={[between, { alignItems: 'center', gap: 16 }]}>
-      <View style={{ flex: 1, gap: 7 }}>
-        <T kind="title" color="#FFFFFF" style={{ fontSize: 24, lineHeight: 30 }}>{pool.product.name}</T>
-        <T kind="mono" color="#F4F3FF">{money(pool.wholesalePrice)} / {pool.product.unit}</T>
+    <View style={[styles.info, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[between, { alignItems: 'flex-start', gap: 14 }]}><View style={{ flex: 1, gap: 5 }}>
+        <T kind="title" style={styles.title}>{product.name}</T>
+        <T kind="small" color={colors.muted}>{product.unit} · {product.category.name}</T>
+      </View><View style={[styles.open, { backgroundColor: colors.primary }]}><ArrowUpRight color={colors.onPrimary} size={20}/></View></View>
+      <View style={[styles.priceRow, { borderColor: colors.border }]}>
+        <View style={[row, { gap: 8, flexWrap: 'wrap' }]}><T kind="subhead">{money(wholesale)}</T><T kind="small" color={colors.muted} style={{ textDecorationLine: 'line-through' }}>{money(pool?.retailPrice ?? product.retailPrice)}</T></View>
+        {pool ? <View style={[row, { gap: 4 }]}><Clock3 size={14} color={colors.muted}/><T kind="small" color={colors.muted}>{remaining(pool.expiresAt)}</T></View>
+          : <T kind="small" color={colors.muted}>Wholesale</T>}
       </View>
-      <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.matrix}>
-        {Array.from({ length: 40 }, (_, index) => <View key={index} style={[styles.dot, { backgroundColor: index < filled ? '#D9F36A' : '#8278DC' }]}/>)}
-      </View>
-    </View>
-    <View style={styles.footer}>
-      <T kind="small" color="#F4F3FF">{pool.currentQuantity} of {pool.targetMoq} units pledged</T>
-      <T kind="label" color="#E0F67C">View pool</T>
+      {pool && <T kind="small" color={colors.muted}>{pool.currentQuantity} of {pool.targetMoq} units pledged</T>}
     </View>
   </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  surface: { backgroundColor: '#30298E', borderRadius: 24, padding: 18, overflow: 'hidden', gap: 14 },
-  place: { ...row, borderColor: '#AAA1FF', borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, gap: 6 },
-  arrow: { borderColor: '#AAA1FF', borderWidth: 1, borderRadius: 20, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  matrix: { flexDirection: 'row', flexWrap: 'wrap', width: 91, columnGap: 5, rowGap: 6, justifyContent: 'flex-end' },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  footer: { ...between, paddingTop: 11, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#AAA1FF', flexWrap: 'wrap' },
+  surface: { borderRadius: 17, overflow: 'hidden' },
+  cover: { width: '100%', aspectRatio: 1.95, backgroundColor: '#B86B4F', justifyContent: 'flex-end', alignItems: 'flex-start', padding: 12 },
+  caption: { ...row, backgroundColor: '#211A2BE6', borderRadius: 6, paddingVertical: 5, paddingHorizontal: 8, gap: 6 },
+  captionType: { fontSize: 10, lineHeight: 15, letterSpacing: .7 },
+  light: { width: 6, height: 6, borderRadius: 3 },
+  info: { gap: 8, paddingHorizontal: 16, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth, borderTopWidth: 0, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 },
+  title: { fontSize: 24, lineHeight: 29, letterSpacing: -1.15 },
+  open: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  priceRow: { ...between, flexWrap: 'wrap', gap: 4, paddingTop: 9, borderTopWidth: StyleSheet.hairlineWidth },
 });

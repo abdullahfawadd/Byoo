@@ -29,12 +29,11 @@ export function RequireUser({ children, next }: { children: (user:User)=>React.R
   const user=useUser();
   if(user.isPending) return <p role="status">Checking your session…</p>;
   if(user.isError) return <p className="error" role="alert">{errorText(user.error)}</p>;
-  if(!user.data) return <div className="panel form-panel stack"><span className="step-icon"><LockKeyhole size={22} aria-hidden="true" /></span><h2>Sign in to continue</h2><p>Your orders and profile are linked to your phone number.</p><Link className="button" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in <ArrowRight size={16} aria-hidden="true" /></Link></div>;
+  if(!user.data) return <div className="panel form-panel stack member-gate"><p className="eyebrow"><LockKeyhole size={14} aria-hidden="true" /> Household account</p><h2>Sign in to continue</h2><p>Use your email address to keep your pledges, receipts and pickup passes together.</p><Link className="button" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in <ArrowRight size={16} aria-hidden="true" /></Link></div>;
   return children(user.data);
 }
 
-const phoneSchema = z.object({phone:z.string().trim().regex(/^(?:\+?92|0)?3\d{9}$/,"Enter a Pakistani mobile number.")});
-const canonicalPhone = (phone:string) => "+92"+phone.replace(/^(?:\+?92|0)/,"");
+const emailSchema = z.object({email: z.string().trim().max(254).email("Enter a valid email address.").toLowerCase()});
 const codeSchema = z.object({otp:z.string().regex(/^\d{6}$/,"Enter the six-digit code.")});
 type Challenge = {challengeId:string; expiresIn:number; resendAfter:number};
 function safeNext(value: string) {
@@ -44,40 +43,40 @@ function safeNext(value: string) {
 export function SignIn({next="/discover"}: {next?:string}) {
   const router=useRouter();
   const client=useQueryClient();
-  const phoneForm=useForm<z.infer<typeof phoneSchema>>({resolver:zodResolver(phoneSchema),defaultValues:{phone:""}});
+  const emailForm=useForm<z.infer<typeof emailSchema>>({resolver:zodResolver(emailSchema),defaultValues:{email:""}});
   const codeForm=useForm<z.infer<typeof codeSchema>>({resolver:zodResolver(codeSchema),defaultValues:{otp:""}});
-  const [sent,setSent]=useState<{phone:string;challenge:Challenge;resendAt:number}>();
+  const [sent,setSent]=useState<{email:string;challenge:Challenge;resendAt:number}>();
   const [now,setNow]=useState(0);
   useEffect(()=>{
     if(!sent)return;
     const timer=window.setInterval(()=>setNow(Date.now()),1000);
     return ()=>window.clearInterval(timer);
   },[sent]);
-  const request=useMutation({mutationFn:async (input:z.infer<typeof phoneSchema>)=>{
-    const phone=canonicalPhone(input.phone);
-    return {phone,challenge:await api<Challenge>("/auth/request-otp",{method:"POST",body:{phone}})};
+  const request=useMutation({mutationFn:async (input:z.infer<typeof emailSchema>)=>{
+    const email=input.email;
+    return {email,challenge:await api<Challenge>("/auth/request-otp",{method:"POST",body:{email}})};
   },onSuccess:value=>{
     const timestamp=Date.now();setNow(timestamp);setSent({...value,resendAt:timestamp+value.challenge.resendAfter*1000});codeForm.reset();
   }});
-  const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{phone:sent?.phone,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
+  const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{email:sent?.email,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
     onSuccess:({user})=>{client.setQueryData(["user"],user);router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);}});
   const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
-  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Verify your phone":"Sign in or join Byoo"}</h1>
+  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Check your email":"Sign in or join Byoo"}</h1>
     {sent ? <form className="form" onSubmit={codeForm.handleSubmit(value=>verify.mutate(value))}>
-      <p>Enter the six-digit verification code for {sent.phone}.</p>
+      <p>Enter the six-digit code sent to <strong>{sent.email}</strong>.</p>
       <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...codeForm.register("otp")}/></label>
       {codeForm.formState.errors.otp && <p className="error" role="alert">{codeForm.formState.errors.otp.message}</p>}
-      <button className="button" disabled={verify.isPending}>Verify code <ArrowRight size={16}/></button>
-      <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending} onClick={()=>request.mutate({phone:sent.phone})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
-      <button className="button secondary small" type="button" onClick={()=>{setSent(undefined);verify.reset();request.reset();}}>Change number</button></div>
-    </form> : <form className="form" onSubmit={phoneForm.handleSubmit(value=>request.mutate(value))}>
-      <p>Use your Pakistani mobile number. You can browse before signing in.</p>
-      <label>Phone number<input type="tel" placeholder="+92 300 0000000" autoComplete="tel" {...phoneForm.register("phone",{setValueAs:(value:string)=>value.replace(/[\s()-]+/g,"")})}/></label>
-      {phoneForm.formState.errors.phone && <p className="error" role="alert">{phoneForm.formState.errors.phone.message}</p>}
+      <button className="button" disabled={verify.isPending||request.isPending}>Verify code <ArrowRight size={16}/></button>
+      <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending||verify.isPending} onClick={()=>request.mutate({email:sent.email})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
+      <button className="button secondary small" type="button" disabled={request.isPending||verify.isPending} onClick={()=>{setSent(undefined);verify.reset();request.reset();}}>Change email</button></div>
+    </form> : <form className="form" onSubmit={emailForm.handleSubmit(value=>request.mutate(value))}>
+      <p>Byoo will email you a six-digit sign-in code.</p>
+      <label>Email address<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required {...emailForm.register("email")}/></label>
+      {emailForm.formState.errors.email && <p className="error" role="alert">{emailForm.formState.errors.email.message}</p>}
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
-  </section><section className="panel stack sign-in-aside"><span className="step-icon"><LockKeyhole size={25} aria-hidden="true" /></span><h2>Built for the Islamabad demo</h2><p>Byoo uses your phone for account verification. Checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></section></div>;
+  </section><aside className="panel stack sign-in-aside"><p className="eyebrow">Islamabad pantry</p><h2>Find your next grocery pool.</h2><p>Explore prices and pickup hubs before you pledge. All checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></aside></div>;
 }
 
 export function WebOnboarding() {
@@ -137,7 +136,7 @@ export function Profile({ user, next }: {user:User; next?:string}) {
     <SectorSelect value={sector} onChange={setSector}/>
     <fieldset><legend>Shopping preferences</legend><div className="actions">{["Rice","Flour","Cooking essentials","Tea","Pulses"].map(value=><label key={value} className="chip"><input type="checkbox" checked={preferences.includes(value)} onChange={e=>setPreferences(items=>e.target.checked?[...items,value]:items.filter(item=>item!==value))}/> {value}</label>)}</div></fieldset>
     <button className="button" disabled={save.isPending}>Save profile</button></form>{notice&&<p role="status" className="success">{notice}</p>}{save.isError&&<p role="alert" className="error">{errorText(save.error)}</p>}</section>
-    <section className="panel stack"><h3>Settings and privacy</h3><p>Signed in with {user.phone}</p><Link className="text-link" href="/activity">Notifications and activity <ArrowRight size={16}/></Link><p>Byoo stores your selected sector and profile preferences for the academic demo.</p><details><summary>Help and about</summary><p>Use My pools to request help with a simulated order. Byoo does not move money or physically deliver goods.</p></details><button className="button secondary" onClick={()=>logout.mutate()} disabled={logout.isPending}>Log out</button>{logout.isError&&<p role="alert" className="error">{errorText(logout.error)}</p>}</section></div>;
+    <section className="panel stack"><h3>Settings and privacy</h3><p>{user.email ?? user.phone ?? "Household account"}</p><Link className="text-link" href="/activity">Notifications and activity <ArrowRight size={16}/></Link><p>Byoo stores your selected sector and profile preferences for the academic demo.</p><details><summary>Help and about</summary><p>Use My pools to request help with a simulated order. Byoo does not move money or physically deliver goods.</p></details><button className="button secondary" onClick={()=>logout.mutate()} disabled={logout.isPending}>Log out</button>{logout.isError&&<p role="alert" className="error">{errorText(logout.error)}</p>}</section></div>;
 }
 
 export function Activity() {

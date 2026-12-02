@@ -4,7 +4,8 @@ import { router,useLocalSearchParams } from 'expo-router';
 import { estimateOrder, type Order, type Pool, type Tracker } from '@byoo/contracts';
 import { Badge, Back, Button, Card, Counter, ErrorLine, Page, Pair, Status, T, between } from '@/components/ui';
 import { Dots } from '@/components/art';
-import { AuthGate, Pack, QuoteRows, sectorLabel } from '@/components/market';
+import { AuthGate, QuoteRows, sectorLabel } from '@/components/market';
+import { ProductPhoto } from '@/components/product-photo';
 import { useByoo } from '@/lib/state';
 import { api,requestKey } from '@/lib/api';
 import { useAction,useResource } from '@/lib/resource';
@@ -28,10 +29,17 @@ export default function PoolDetails(){
     router.replace({pathname:'/order/[id]',params:{id:order.id,joined:'1'}});
   }
   return <Page refresh={resource.refresh}><Back label="Discover"/><Status loading={resource.loading&&!p} error={resource.error} refresh={resource.refresh}/>
-    {p&&<><View style={between}><Badge>{sectorLabel(p.sector)}</Badge><Badge accent="citrus">{readable(p.status)}</Badge></View>
-      <View style={{gap:6}}><Pack product={p.product}/><T kind="hero">{p.product.name}</T><T color={colors.muted}>{p.product.description || p.product.category.name} · {p.product.unit}</T></View>
+    {p&&<><View style={{ gap: 13 }}><View style={{ position: 'relative' }}>
+      <ProductPhoto product={p.product} landscape style={{ width: '100%', aspectRatio: 1.65, borderRadius: 17 }}/>
+      <View style={{ position: 'absolute', bottom: 11, left: 12 }}><Badge accent="citrus">{readable(p.status)}</Badge></View></View>
+      <T kind="mono" color={colors.primaryDeep}>{sectorLabel(p.sector).toUpperCase()} · {p.product.unit.toUpperCase()}</T>
+      <T kind="hero" accessibilityRole="header">{p.product.name}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 9 }}><T kind="title">{money(p.wholesalePrice)}</T>
+        <T color={colors.muted} style={{ textDecorationLine: 'line-through' }}>{money(p.retailPrice)}</T></View>
+      {p.product.description ? <T color={colors.muted}>{p.product.description}</T> : null}
+    </View>
       <Card><View style={between}><T kind="subhead">Pool progress</T><T kind="mono">{remaining(p.expiresAt)}</T></View><Dots count={gridCount(p.currentQuantity,p.targetMoq)} projected={user && p.status==='FORMING' ? gridCount(p.currentQuantity+qty,p.targetMoq)-gridCount(p.currentQuantity,p.targetMoq) : 0}/>{p.status==='THRESHOLD_MET'&&<Reveal identity={p.status}><Badge accent="citrus">Target reached · checkout open</Badge></Reveal>}<Pair label="Units pledged" value={p.currentQuantity+' / '+p.targetMoq}/><Pair label="Participants" value={String(p.participants)}/><Pair label="Discovery radius" value={p.radiusKm+' km'}/></Card>
-      <Card><T kind="subhead">Price per {p.product.unit}</T><Pair label="Retail price" value={money(p.retailPrice)}/><Pair label="Pool wholesale price" value={money(p.wholesalePrice)} primary/></Card>
+      <T kind="small" color={colors.muted}>{left} units remain to reach the {p.targetMoq}-unit target.</T>
       <Card><T kind="subhead">Collection hub</T><T kind="label">{p.hub.name}</T><T color={colors.muted}>{p.hub.address}</T><T kind="small">{p.hub.instructions}</T></Card>
       {p.status==='FORMING' && left>0 ? user?<Card><T kind="subhead">{review?'Review your pledge':'Your pledge'}</T><Counter value={qty} max={left} onChange={v=>{setReview(false);setQty(v);}}/><QuoteRows quote={estimateOrder(qty,p.retailPrice,p.wholesalePrice)}/>
         {review&&<T kind="small" color={colors.muted}>Confirm your quantity. You can complete simulated checkout from your order.</T>}<ErrorLine message={error}/>

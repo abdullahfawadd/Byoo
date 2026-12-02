@@ -1,0 +1,14 @@
+.page { max-width: 75rem; margin-inline: auto; padding: 0 clamp(1rem,4vw,4rem) 4rem; color: var(--ink,inherit); }
+.header,.index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--edge); padding-block: 1.1rem; }
+.header a,.index a { color: inherit; text-underline-offset: .3em; }
+.header a:first-child { font-family: var(--heading); font-weight: 700; text-decoration: none; }
+.intro { padding: clamp(2rem,7vw,6rem) 0 1.5rem; max-width: 52rem; }
+.intro h1 { font-family: var(--heading); font-size: clamp(2.5rem,6vw,5.5rem); line-height: 1.04; letter-spacing: -.055em; margin: .65rem 0 1.15rem; text-wrap: balance; }
+.intro p,.view p { max-width: 41rem; line-height: 1.6; }
+.intro p:first-child { font-family: var(--mono); font-size: .82rem; }
+.index { flex-wrap: wrap; justify-content: flex-start; column-gap: 2rem; }
+.index a { padding-block: .45rem; }
+.view { margin-top: clamp(2.2rem,6vw,5rem); scroll-margin-top: 1rem; }
+.view h2 { font-family: var(--heading); font-size: clamp(1.5rem,3vw,2.4rem); letter-spacing: -.04em; }
+.shot { display: block; margin-top: 1.35rem; border: 1px solid var(--edge); }
+.shot img { display: block; width: 100%; height: auto; }

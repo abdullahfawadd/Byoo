@@ -4,8 +4,8 @@ REST uses JSON under `/v1`, returns the resource directly, and returns errors as
 
 | Method and path | Input | Result |
 |---|---|---|
-| POST /auth/request-otp | phone | challengeId, expiresIn, resendAfter |
-| POST /auth/verify-otp | phone, challengeId, otp, client (web/mobile) | user, accessToken and refreshToken for mobile |
+| POST /auth/request-otp | email | challengeId, expiresIn, resendAfter |
+| POST /auth/verify-otp | email, challengeId, otp, client (web/mobile) | user, accessToken and refreshToken for mobile |
 | GET /auth/me | session | User |
 | POST /auth/profile | name, sector, preferences | User |
 | POST /auth/refresh | mobile refreshToken or cookie | User and rotated mobile tokens |

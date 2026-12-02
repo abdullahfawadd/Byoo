@@ -4,35 +4,35 @@ import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { sectors, type Category, type User } from '@byoo/contracts';
 import { OnboardingFrame } from '@/components/onboarding/frame';
-import { OtpCode, PhoneNumber, PreferenceChoices, Sectors } from '@/components/onboarding/fields';
+import { OtpCode, EmailAddress, PreferenceChoices, Sectors } from '@/components/onboarding/fields';
 import { HowItWorks, HubArt, LocationCard, PoolDemo, ProtectionArt, ReadyArt, RetailArt, SavingsDemo, WelcomeArt } from '@/components/onboarding/scenes';
 import { Button, Field, Status, T } from '@/components/ui';
-import { api, saveSession, updateUser, type Session } from '@/lib/api';
+import { api, apiBase, saveSession, updateUser, type Session } from '@/lib/api';
 import { useAction, useResource } from '@/lib/resource';
-import { normalizePhone } from '@/lib/format';
+import { normalizeEmail } from '@/lib/format';
 import { locate } from '@/lib/location';
 import { steps, type Step, useByoo } from '@/lib/state';
 
 const content: Record<Step, { title: string; description: string; next: string }> = {
-  welcome: { title: 'Better prices.\nTogether.', description: 'Shop for everyday essentials with your neighbours in Islamabad and unlock wholesale prices together.', next: 'Show me how' },
-  retail: { title: 'Buying one bag adds up.', description: 'Buying rice at retail means paying the higher price. A neighbourhood pool combines orders to reach the wholesale minimum.', next: 'Start pooling' },
-  together: { title: 'Forty bags. One pool.', description: 'Each dot is a bag of rice. Add yours to see what happens when the order reaches 40.', next: 'See what I’d save' },
-  savings: { title: 'Keep more of your grocery budget.', description: 'Try the example below. There’s one flat platform fee for the whole order.', next: 'How do I join?' },
+  welcome: { title: 'Your street,\nwholesale.', description: 'Find the rice, atta and tea your neighbours are buying together in Islamabad.', next: 'Explore nearby pools' },
+  retail: { title: 'One bag of basmati.', description: 'Compare the retail price with the cost of the same bag in a neighbourhood pool.', next: 'Try a pledge' },
+  together: { title: 'Two bags to go.', description: 'Your neighbours have pledged 38 bags. Add the last two to open checkout in this example.', next: 'See the savings' },
+  savings: { title: 'What stays in your pocket?', description: 'Choose how many bags to buy. The Rs 40 fee applies once to the whole order.', next: 'How do I join?' },
   how: { title: 'From your street to your basket.', description: 'Each pool is for one product, with a minimum quantity and a collection hub.', next: 'How does checkout work?' },
   protection: { title: 'A hold until collection.', description: 'Byoo simulates holding your payment at checkout. The ledger records a release after verified collection or a refund when due.', next: 'See how collection works' },
   hub: { title: 'One hub. Four digits.', description: 'When your order is ready, show your private four-digit code to the hub operator to collect it.', next: 'Set up my neighbourhood' },
   preferences: { title: 'What goes in your basket?', description: 'Choose the categories you shop for. You can update your picks later.', next: 'Continue' },
   sector: { title: 'Where do you shop?', description: 'Choose your Islamabad sector to find pools and collection hubs nearby.', next: 'Use this sector' },
   location: { title: 'See what’s close by.', description: 'Share your location while using Byoo to centre the Discover map and find nearby pools. You can also continue with your sector.', next: 'Use my current location' },
-  phone: { title: 'Sign in with your phone.', description: 'Enter your Pakistan mobile number. We’ll send a six-digit verification code.', next: 'Send me a code' },
-  otp: { title: 'Check your phone.', description: 'Enter the six-digit verification code.', next: 'Verify my number' },
+  email: { title: 'Sign in with email.', description: 'Enter your email address to request a six-digit code.', next: 'Request a code' },
+  otp: { title: 'Verify your email.', description: 'Enter the six-digit verification code.', next: 'Verify my email' },
   profile: { title: 'Make it yours.', description: 'Add your name and confirm your shopping sector.', next: 'Save my profile' },
   ready: { title: 'You’re ready to pool.', description: 'Find the pools forming near you and track your pledges in My Pools.', next: 'Discover nearby pools' },
 };
 
-type Challenge = { phone: string; challengeId: string; expiry: number; resend: number };
-const challengeKey = 'byoo.otp.v1';
-const allowedReturn = /^(?:\/(?:pool|order)\/[\w-]+|\/create)$/;
+type Challenge = { email: string; challengeId: string; expiry: number; resend: number; endpoint: string | null };
+const challengeKey = 'byoo.email-otp.v1';
+const allowedReturn = /^(?:\/(?:pool|order)\/[\w-]+|\/create(?:\?productId=[\w-]+)?)$/;
 
 export default function Onboarding() {
   const { local, user, setLocal, event, colors, setCoords } = useByoo();
@@ -41,7 +41,7 @@ export default function Onboarding() {
   const index = steps.indexOf(step);
   const [quantity, setQuantity] = useState(1);
   const [contribution, setContribution] = useState(0);
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState(user?.name || '');
   const [challenge, setChallenge] = useState<Challenge | null>(null);
@@ -52,7 +52,7 @@ export default function Onboarding() {
   const categories = useResource<Category[]>(step === 'preferences' ? '/catalog/categories' : null);
   const sector = sectors.find(item => item.id === local.sector);
   const trackStep = useEffectEvent(() => event('step_viewed', step));
-  const signInStep = step === 'phone' || step === 'otp';
+  const signInStep = step === 'email' || step === 'otp';
   const hasCode = Boolean(challenge && challenge.expiry > now);
   const remainingSeconds = challenge ? Math.max(0, Math.ceil((challenge.expiry - now) / 1000)) : 0;
   const resendSeconds = challenge ? Math.max(0, Math.ceil((challenge.resend - now) / 1000)) : 0;
@@ -62,13 +62,14 @@ export default function Onboarding() {
   useEffect(() => {
     let active = true;
     void (async () => {
+      void SecureStore.deleteItemAsync('byoo.otp.v1').catch(() => {});
       try {
         const value = await SecureStore.getItemAsync(challengeKey);
         if (!active || !value) return;
         const saved: Challenge = JSON.parse(value);
-        if (typeof saved?.phone === 'string' && normalizePhone(saved.phone) === saved.phone && typeof saved.challengeId === 'string' && Number.isFinite(saved.expiry) && Number.isFinite(saved.resend)) {
+        if (saved?.endpoint === apiBase && typeof saved.email === 'string' && normalizeEmail(saved.email) === saved.email && typeof saved.challengeId === 'string' && Number.isFinite(saved.expiry) && Number.isFinite(saved.resend)) {
           setChallenge(saved);
-          setPhone(current => current || saved.phone.slice(3));
+          setEmail(current => current || saved.email);
         }
       } catch {
         // Start a fresh challenge if the stored challenge cannot be read.
@@ -80,6 +81,11 @@ export default function Onboarding() {
   }, []);
 
   useEffect(() => { trackStep(); }, [step]);
+
+  // A phone verification in progress before the upgrade needs a fresh email challenge.
+  useEffect(() => {
+    if (step === 'otp' && challengeReady && !challenge) setLocal({ step: 'email' });
+  }, [step, challengeReady, challenge, setLocal]);
 
   useEffect(() => {
     if (step !== 'otp') return;
@@ -95,7 +101,7 @@ export default function Onboarding() {
 
   function leave(guest = false) {
     event(guest ? 'guest_preview' : 'onboarding_completed', step);
-    setLocal({ finished: true, step: guest ? 'phone' : 'ready', sector: sector?.id || user?.sector || 'G-9' });
+    setLocal({ finished: true, step: guest ? 'email' : 'ready', sector: sector?.id || user?.sector || 'G-9' });
     const destination = !guest && typeof returnTo === 'string' && allowedReturn.test(returnTo) ? returnTo : '/discover';
     router.replace(destination as Href);
   }
@@ -112,10 +118,10 @@ export default function Onboarding() {
     if (step === 'profile' && !returning) return false;
     Keyboard.dismiss();
     setError('');
-    if ((returning && (step === 'phone' || step === 'profile' || step === 'ready')) || (revisiting && step === 'retail')) {
+    if ((returning && (step === 'email' || step === 'profile' || step === 'ready')) || (revisiting && step === 'retail')) {
       close();
     } else {
-      const target = step === 'phone' && (fromWelcome.current || !sector) ? 'welcome' : steps[index - 1];
+      const target = step === 'email' && (fromWelcome.current || !sector) ? 'welcome' : steps[index - 1];
       setLocal({ step: target });
     }
     return true;
@@ -133,9 +139,9 @@ export default function Onboarding() {
   }
 
   async function requestOtp(valid: string) {
-    const result = await api<{ challengeId: string; expiresIn: number; resendAfter: number }>('/auth/request-otp', { phone: valid });
+    const result = await api<{ challengeId: string; expiresIn: number; resendAfter: number }>('/auth/request-otp', { email: valid });
     const timestamp = Date.now();
-    const value = { phone: valid, challengeId: result.challengeId, expiry: timestamp + result.expiresIn * 1000, resend: timestamp + result.resendAfter * 1000 };
+    const value = { email: valid, endpoint: apiBase, challengeId: result.challengeId, expiry: timestamp + result.expiresIn * 1000, resend: timestamp + result.resendAfter * 1000 };
     await SecureStore.setItemAsync(challengeKey, JSON.stringify(value));
     setChallenge(value);
     setOtp('');
@@ -144,11 +150,11 @@ export default function Onboarding() {
 
   async function next() {
     switch (step) {
-      case 'phone': {
+      case 'email': {
         if (!challengeReady) return;
-        const valid = normalizePhone(phone);
-        if (!valid) throw new Error('Enter a Pakistan mobile number, for example 300 1234567.');
-        if (challenge?.phone !== valid || challenge.expiry <= Date.now() || challenge.resend <= Date.now()) await requestOtp(valid);
+        const valid = normalizeEmail(email);
+        if (!valid) throw new Error('Enter a valid email address.');
+        if (challenge?.email !== valid || challenge.expiry <= Date.now() || challenge.resend <= Date.now()) await requestOtp(valid);
         setNow(Date.now());
         Keyboard.dismiss();
         advance('otp');
@@ -158,7 +164,7 @@ export default function Onboarding() {
         if (!challengeReady) return;
         if (!challenge || challenge.expiry <= Date.now()) throw new Error('Request a new verification code.');
         if (!/^\d{6}$/.test(otp)) throw new Error('Enter all six digits.');
-        const session = await api<Session>('/auth/verify-otp', { phone: challenge.phone, challengeId: challenge.challengeId, otp, client: 'mobile' });
+        const session = await api<Session>('/auth/verify-otp', { email: challenge.email, challengeId: challenge.challengeId, otp, client: 'mobile' });
         await saveSession(session);
         void SecureStore.deleteItemAsync(challengeKey).catch(() => {});
         setChallenge(null);
@@ -190,7 +196,7 @@ export default function Onboarding() {
         const found = await locate();
         setCoords(found.coords);
         event('location_granted', step);
-        advance('phone', { sector: found.sector });
+        advance('email', { sector: found.sector });
         return;
       }
       case 'hub':
@@ -207,10 +213,10 @@ export default function Onboarding() {
     }
   }
 
-  function showPhone() {
+  function showEmail() {
     fromWelcome.current = true;
     if (user?.name && user.sector) leave();
-    else advance(user ? 'profile' : 'phone');
+    else advance(user ? 'profile' : 'email');
   }
 
   function skipIntro() {
@@ -221,7 +227,7 @@ export default function Onboarding() {
   function skipLocation() {
     setCoords(null);
     event('location_skipped', step);
-    advance('phone');
+    advance('email');
   }
 
   function togglePreference(id: string) {
@@ -234,14 +240,15 @@ export default function Onboarding() {
 
   const region = sector?.label || 'Islamabad';
   const title = step === 'ready' && user?.name ? `Welcome, ${user.name.trim().split(/\s+/)[0]}.` : content[step].title;
-  const description = step === 'otp' && challenge ? `Enter the six-digit code sent to ${challenge.phone}.` : content[step].description;
+  const description = step === 'otp' && challenge ? `Enter the six-digit verification code for ${challenge.email}.` : content[step].description;
   const educationStep = index > 0 && index < steps.indexOf('preferences');
-  const activePrimary = step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
-  const primary = { label: activePrimary, onPress: submit };
-  const topAction = step === 'welcome' ? (revisiting ? { label: 'Close', onPress: close } : { label: 'Sign in', onPress: showPhone }) : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
+  const activePrimary = step === 'welcome' && revisiting ? 'Try a rice pool' : step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
+  const primary = { label: activePrimary, onPress: step === 'welcome' && !revisiting ? () => leave(!user) : submit };
+  const topAction = step === 'welcome' ? (revisiting ? { label: 'Close', onPress: close } : { label: 'Sign in', onPress: showEmail }) : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
   const secondary = step === 'location' ? { label: 'Continue with my sector', onPress: skipLocation }
     : step === 'preferences' ? { label: 'Skip preferences', onPress: () => advance('sector') }
-      : (!revisiting && (step === 'welcome' || (step === 'phone' && !returning))) ? { label: 'Explore as a guest', onPress: () => leave(true) } : undefined;
+      : step === 'welcome' && !revisiting ? { label: 'Try a rice pool first', onPress: submit }
+        : step === 'email' && !user ? { label: 'Explore as a guest', onPress: () => leave(true) } : undefined;
 
   return <OnboardingFrame step={step} title={title} description={description} primary={primary} secondary={secondary} topAction={topAction}
     onBack={step === 'welcome' || (step === 'profile' && !returning) ? undefined : back}
@@ -261,9 +268,8 @@ export default function Onboarding() {
     </>}
     {step === 'sector' && <Sectors value={local.sector} onChange={chooseSector}/>}
     {step === 'location' && <LocationCard sector={sector?.label ?? 'G-9'}/>}
-    {step === 'phone' && <PhoneNumber value={phone} editable={!busy} onSubmit={submit} onChange={value => {
-      const normalized = normalizePhone(value);
-      setPhone(normalized ? normalized.slice(3) : value);
+    {step === 'email' && <EmailAddress value={email} editable={!busy} onSubmit={submit} onChange={value => {
+      setEmail(value);
       setError('');
     }}/>}
     {step === 'otp' && <View style={{ gap: 13 }}>
@@ -271,8 +277,8 @@ export default function Onboarding() {
       {challengeReady && <T kind="small" color={colors.muted}>{hasCode ? `Code expires in ${remainingSeconds}s` : 'Request a fresh code to continue.'}</T>}
       <Button secondary label={resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'} disabled={!challengeReady || resendSeconds > 0 || busy}
         onPress={() => void run(async () => {
-          if (challenge) await requestOtp(challenge.phone);
-          else { setOtp(''); setLocal({ step: 'phone' }); }
+          if (challenge) await requestOtp(challenge.email);
+          else { setOtp(''); setLocal({ step: 'email' }); }
         })}/>
     </View>}
     {step === 'profile' && <View style={{ gap: 14 }}>

@@ -7,8 +7,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Byoo | Better buying, together.",
-  description: "Discover neighborhood buying pools across Islamabad.",
+  title: "Byoo | The Islamabad neighborhood market",
+  description: "Pool your grocery order with Islamabad neighbors. Compare wholesale prices, pledge your packs and collect from your local hub.",
 };
 export default function Layout({children}: {children: React.ReactNode}) {
   return <html lang="en" suppressHydrationWarning>

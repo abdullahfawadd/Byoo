@@ -9,6 +9,7 @@ allowBuilds:
   unrs-resolver: true
   '@swc/core': true
   msgpackr-extract: false
+  '@astryxdesign/core': false
 minimumReleaseAgeExclude:
   - lucide-react-native@1.78.0
 overrides:

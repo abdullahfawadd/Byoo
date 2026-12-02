@@ -4,9 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { light, dark } from '@byoo/design';
 import type { User } from '@byoo/contracts';
 import { api, hydrateSession, onSession, requestKey } from './api';
+import { restoreStep, type Step } from './onboarding-steps';
 
-export const steps = ['welcome','retail','together','savings','how','protection','hub','preferences','sector','location','phone','otp','profile','ready'] as const;
-export type Step = typeof steps[number];
+export { steps, type Step } from './onboarding-steps';
 type Mode = 'system' | 'light' | 'dark';
 export type Local = {
   step: Step; finished: boolean; sector: string; preferences: string[]; mode: Mode;
@@ -39,8 +39,8 @@ export function Provider({ children }: React.PropsWithChildren) {
       let saved: Partial<Local> = {};
       try { saved = raw ? JSON.parse(raw) : {}; } catch { /* Reset unreadable preferences. */ }
       const next = { ...initial, ...saved, onboardingId: saved.onboardingId || requestKey() };
-      if (!steps.includes(next.step)) next.step = 'welcome';
-      if (!session && ['profile','ready'].includes(next.step)) next.step = 'phone';
+      next.step = restoreStep(next.step);
+      if (!session && ['profile','ready'].includes(next.step)) next.step = 'email';
       if (session && !session.user.name) next.step = 'profile';
       set(next); setUser(session?.user ?? null);
     }).catch(() => { if (active) set({ ...initial, onboardingId: requestKey() }); })

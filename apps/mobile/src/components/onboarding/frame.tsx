@@ -12,7 +12,7 @@ const chapters: { name: string; steps: readonly Step[] }[] = [
   { name: 'The idea', steps: ['welcome', 'retail', 'together', 'savings'] },
   { name: 'How it works', steps: ['how', 'protection', 'hub'] },
   { name: 'Your neighbourhood', steps: ['preferences', 'sector', 'location'] },
-  { name: 'Your account', steps: ['phone', 'otp', 'profile', 'ready'] },
+  { name: 'Your account', steps: ['email', 'otp', 'profile', 'ready'] },
 ];
 
 type Action = { label: string; onPress: () => void };
@@ -70,6 +70,7 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
       <Animated.View entering={reduced ? undefined : reveal} style={[styles.content, first && styles.welcomeContent]}>
         {lead}
         <View style={styles.intro}>
+          {first && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>Islamabad neighbourhood market</T>}
           {!first && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>{chapters[chapter].name}</T>}
           <T accessibilityRole="header" kind="hero" style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12), letterSpacing: first ? -3 : -2 }}>{title}</T>
           <T color={colors.muted} style={styles.description}>{description}</T>
@@ -82,7 +83,7 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
       {error ? <T accessibilityRole="alert" accessibilityLiveRegion="polite" color={colors.error} kind="small">{error}</T> : null}
       <Pressable testID={`onboarding-${step}`} accessibilityRole="button" accessibilityLabel={primary.label}
         accessibilityState={{ busy, disabled: Boolean(busy || disabled) }} disabled={busy || disabled} onPress={primary.onPress}
-        style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, opacity: disabled ? .46 : pressed ? .83 : 1 }]}>
+        style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, opacity: disabled ? .46 : pressed ? .83 : 1, transform: [{ scale: pressed && !reduced ? .98 : 1 }] }]}>
         <T kind="label" color={colors.onPrimary} style={styles.primaryLabel}>{primary.label}</T>
         <View style={[styles.arrow, { backgroundColor: colors.onPrimary + '24' }]}>
           {busy ? <ActivityIndicator size="small" color={colors.onPrimary}/> : <ArrowRight size={20} color={colors.onPrimary}/>}
@@ -109,12 +110,12 @@ const styles = StyleSheet.create({
   fill: { height: '100%', borderRadius: 4 },
   body: { flexGrow: 1, paddingTop: 15, paddingBottom: 18 },
   content: { gap: 20 },
-  welcomeContent: { flexGrow: 1, justifyContent: 'center', gap: 25 },
+  welcomeContent: { flexGrow: 1, justifyContent: 'center', gap: 18 },
   intro: { gap: 9, alignItems: 'flex-start' },
   chapter: { textTransform: 'uppercase', letterSpacing: 1.05, fontSize: 11 },
   description: { fontSize: 15, maxWidth: 420 },
   footer: { paddingTop: 6, gap: 2 },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 57, borderRadius: 30, paddingVertical: 7, paddingLeft: 20, paddingRight: 9, gap: 12 },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 55, borderRadius: 13, paddingVertical: 7, paddingLeft: 18, paddingRight: 9, gap: 12 },
   primaryLabel: { flex: 1, fontSize: 15 },
   arrow: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   secondary: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 15 },

@@ -5,15 +5,15 @@ import type { Dispute, Order, Pool } from "@byoo/contracts";
 const api = "http://localhost:4000/v1";
 const operations = "http://localhost:3001";
 const otpCode = process.env.OTP_DEMO_CODE ?? "123456";
-const lbiPhone = process.env.LBI_DEMO_PHONE ?? "+923000000002";
-const platformPhone = process.env.ADMIN_DEMO_PHONE ?? "+923000000003";
+const lbiEmail = process.env.LBI_DEMO_EMAIL ?? "lbi@byoo.test";
+const platformEmail = process.env.ADMIN_DEMO_EMAIL ?? "platform@byoo.test";
 const uid = () => randomUUID();
 
-async function signIn(request: APIRequestContext, phone: string): Promise<string> {
-  const requestOtp = await request.post(api + "/auth/request-otp", {data: {phone}});
+async function signIn(request: APIRequestContext, email: string): Promise<string> {
+  const requestOtp = await request.post(api + "/auth/request-otp", {data: {email}});
   expect(requestOtp.ok(), await requestOtp.text()).toBeTruthy();
   const {challengeId} = await requestOtp.json();
-  const verify = await request.post(api + "/auth/verify-otp", {data:{phone, challengeId, otp:otpCode, client:"mobile"}});
+  const verify = await request.post(api + "/auth/verify-otp", {data:{email, challengeId, otp:otpCode, client:"mobile"}});
   expect(verify.ok(),await verify.text()).toBeTruthy();
   return (await verify.json()).accessToken;
 }
@@ -27,8 +27,8 @@ async function call<T>(request: APIRequestContext, path: string, token: string, 
   return result.json() as Promise<T>;
 }
 
-async function browserSignIn(page: Page, phone: string) {
-  await page.getByLabel("Phone number").fill(phone);
+async function browserSignIn(page: Page, email: string) {
+  await page.getByLabel("Email address").fill(email);
   await page.getByRole("button",{name:"Send code"}).click();
   await page.getByLabel("Verification code").fill(otpCode);
   await page.getByRole("button",{name:"Verify code"}).click();
@@ -36,7 +36,7 @@ async function browserSignIn(page: Page, phone: string) {
 
 test("landing, catalog and the Islamabad map stay usable across desktop and mobile", async ({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:/better buying,/i})).toBeVisible();
+  await expect(page.getByRole("heading",{name:/basmati,\s*by the bag/i})).toBeVisible();
   await expect(page.getByText("Rs 680 saved",{exact:true})).toBeVisible();
   await expect(page.getByText("Loading neighborhood pools…")).toHaveCount(0);
   await page.screenshot({path:"artifacts/qa/web-landing-desktop.png",fullPage:true});
@@ -62,9 +62,9 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   const pool = (await publicPools.json() as Pool[]).find(item=>item.sector==="G-9" && item.currentQuantity===38);
   expect(pool,"Use a fresh seeded database for the end-to-end rice fixture.").toBeDefined();
   const poolId=pool!.id;
-  const phone = "+92319" + randomInt(1_000_000, 10_000_000);
+  const email = "shopper-" + randomInt(1_000_000, 10_000_000) + "@byoo.test";
   await page.goto("/sign-in?next=" + encodeURIComponent("/pool/" + poolId));
-  await browserSignIn(page,phone);
+  await browserSignIn(page,email);
   await page.getByLabel("Full name").fill("Playwright household");
   await page.getByRole("button",{name:"Save profile"}).click();
   await expect(page.getByRole("heading",{name:"Super Kernel Basmati Rice",exact:true})).toBeVisible();
@@ -76,7 +76,7 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   await page.screenshot({path:"artifacts/qa/web-checkout.png",fullPage:true});
   const orderId=page.url().split("/").pop()!;
 
-  const households = [await signIn(request,"+923000000101"), await signIn(request,"+923000000102")];
+  const households = [await signIn(request,"household-101@byoo.test"), await signIn(request,"household-102@byoo.test")];
   const householdOrders = [];
   for (const token of households) {
     const history=await call<Order[]>(request,"/pools/mine",token);
@@ -88,7 +88,7 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   const lbiContext=await browser.newContext();
   const lbiPage=await lbiContext.newPage();
   await lbiPage.goto(operations);
-  await browserSignIn(lbiPage,lbiPhone);
+  await browserSignIn(lbiPage,lbiEmail);
   const review=lbiPage.locator(`.queue-record[data-pool-id="${poolId}"]`);
   await expect(review).toBeVisible();
   await lbiPage.screenshot({path:"artifacts/qa/lbi-approval.png",fullPage:true});
@@ -119,7 +119,7 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   const platformContext=await browser.newContext();
   const platformPage=await platformContext.newPage();
   await platformPage.goto(operations);
-  await browserSignIn(platformPage,platformPhone);
+  await browserSignIn(platformPage,platformEmail);
   await expect(platformPage.getByRole("button",{name:"Dispute queue"})).toBeVisible();
   await platformPage.screenshot({path:"artifacts/qa/admin-dashboard.png",fullPage:true});
   await platformPage.getByRole("button",{name:"Dispute queue"}).click();

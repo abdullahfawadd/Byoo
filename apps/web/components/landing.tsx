@@ -2,125 +2,125 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, CircleCheck, MapPin, PackageCheck, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, MapPin, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { estimateOrder, formatPkr, type Category, type Pool, type Product } from "@byoo/contracts";
+import { estimateOrder, formatPkr, type Pool, type Product } from "@byoo/contracts";
 import { api } from "../lib/api";
+import { useSector } from "../lib/preferences";
 import { ProductArt } from "./product-art";
-import { Matrix } from "./matrix";
 import { Nav, SiteFooter } from "./nav";
 
-const steps = [
-  { icon: MapPin, title: "Find your pool", description: "Explore essentials your Islamabad neighborhood is already pooling." },
-  { icon: UsersRound, title: "Pledge your units", description: "Choose what you need and help the group reach the wholesale minimum." },
-  { icon: PackageCheck, title: "Collect nearby", description: "Use your four-digit pass at the neighborhood hub after inspection." },
+const shelves = [
+  { title: "Staples", slug: "staples", photo: "atta", caption: "Rice & wheat flour" },
+  { title: "Oils & ghee", slug: "oils", photo: "oil", caption: "For everyday cooking" },
+  { title: "Beverages", slug: "beverages", photo: "tea", caption: "Tea for the pantry" },
+  { title: "Pulses", slug: "pulses", photo: "daal", caption: "Chickpeas & daal" },
 ];
 
+// The published seed catalog gives the price example its offline baseline.
+const riceExample = { sku: "RICE-5KG", name: "Super Kernel Basmati Rice", unit: "5 kg pack", retailPrice: 245000, wholesalePrice: 209000 };
+
 export function Landing() {
+  const sector = useSector();
   const [quantity, setQuantity] = useState(2);
-  const [sku, setSku] = useState("RICE-5KG");
-  const pools = useQuery({ queryKey: ["landing-pools"], queryFn: () => api<Pool[]>("/pools/nearby?sector=G-9") });
-  const categories = useQuery({ queryKey: ["categories"], queryFn: () => api<Category[]>("/catalog/categories") });
+  const [sku, setSku] = useState(riceExample.sku);
+  const pools = useQuery({ queryKey: ["landing-pools", sector], queryFn: () => api<Pool[]>(`/pools/nearby?sector=${sector}`) });
   const products = useQuery({ queryKey: ["products"], queryFn: () => api<Product[]>("/catalog/products") });
-  const item = products.data?.find(product => product.sku === sku);
-  const quote = estimateOrder(quantity, item?.retailPrice ?? 245000, item?.wholesalePrice ?? 209000);
-  const sampleQuote = estimateOrder(2, 245000, 209000);
+  const rice = products.data?.find(product => product.sku === riceExample.sku) ?? riceExample;
+  const choices = products.data?.length ? products.data : [riceExample];
+  const item = choices.find(product => product.sku === sku) ?? choices[0]!;
+  const quote = estimateOrder(quantity, item.retailPrice, item.wholesalePrice);
 
   return <>
     <Nav />
-    <main id="content">
-      <section className="hero container">
-        <div className="hero-copy">
-          <span className="location-label"><MapPin size={15} aria-hidden="true" /> Islamabad <span aria-hidden="true">/</span> Academic demo</span>
-          <h1>Better buying,<br /><em>together.</em></h1>
-          <p>Bring your neighborhood together to buy everyday essentials at wholesale prices.</p>
+    <main id="content" className="storefront">
+      <section className="front-spread" aria-labelledby="front-title">
+        <div className="front-story">
+          <p className="market-kicker"><span /> The neighborhood market</p>
+          <h1 id="front-title">Basmati,<br /><em>by the bag.</em></h1>
+          <p className="front-deck">Pool your grocery order with Islamabad neighbors and buy everyday essentials at wholesale prices.</p>
           <div className="actions">
-            <Link href="/discover" className="button">Discover nearby pools <ArrowRight size={18} aria-hidden="true" /></Link>
-            <a href="#how" className="text-link">How it works <ArrowDown size={16} aria-hidden="true" /></a>
+            <Link href="/discover" className="button">Discover nearby pools <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <a href="#how" className="text-link">How it works <ArrowDownRight size={15} aria-hidden="true" /></a>
           </div>
+          <div className="front-edition"><MapPin size={14} aria-hidden="true" /> Islamabad, Pakistan <span aria-hidden="true">/</span> Demo market</div>
         </div>
-        <figure className="hero-visual">
-          <Image src="/market/basmati-market.webp" alt="" fill loading="eager" fetchPriority="high" sizes="(max-width: 740px) 100vw, 52vw" />
-          <figcaption className="hero-example">
-            <div className="hero-example-top"><span className="eyebrow">Example rice pool</span><span className="example-location"><MapPin size={13} aria-hidden="true" /> G-9</span></div>
-            <div className="hero-example-content">
-              <div><strong>32 / 40</strong><span>units pledged</span></div>
-              <Matrix quantity={32} target={40} own={2} />
-            </div>
-            <div className="hero-example-bottom"><span>Two 5 kg packs</span><strong>{formatPkr(sampleQuote.netSavings)} saved</strong></div>
+        <figure className="front-photo">
+          <Image src="/market/basmati-market.webp" alt="Long-grain basmati spilling from an indigo sack beside a metal scoop." fill preload sizes="(max-width: 760px) 100vw, 56vw" />
+          <figcaption>
+            <div><span className="tag-eyebrow">Featured staple</span><strong>Super Kernel Basmati</strong></div>
+            <div className="photo-price"><strong>{formatPkr(rice.wholesalePrice)}</strong><span>per 5 kg pack{!products.data && " · sample"}</span></div>
           </figcaption>
         </figure>
       </section>
 
-      <section className="container section nearby-section">
-        <div className="heading-row">
-          <div><p className="section-label"><span className="status-dot" /> Islamabad demo</p><h2>Near G-9 right now</h2></div>
-          <Link className="text-link" href="/discover">Open explorer <ArrowUpRight size={18} aria-hidden="true" /></Link>
+      <section className="container pantry-shelves">
+        <div className="spread-heading">
+          <div><p className="market-kicker"><span /> Shop by category</p><h2>The pantry shelves<span>.</span></h2></div>
+          <Link href="/catalog" className="text-link">Browse catalog <ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
-        {pools.isPending ? <p className="surface-message" role="status">Loading neighborhood pools…</p> :
-          pools.isError ? <p className="surface-message" role="status">Nearby pools are temporarily unavailable.</p> :
-          pools.data.length === 0 ? <p className="surface-message">No forming pools near G-9. Explore another supported sector.</p> :
-          <div className="preview-rail">{pools.data.slice(0, 3).map(pool => (
-            <Link key={pool.id} href={`/pool/${pool.id}`} className="preview-pool">
-              <ProductArt product={pool.product} decorative />
-              <div className="preview-copy">
-                <div className="preview-meta"><span><MapPin size={13} aria-hidden="true" /> {pool.sector} · {pool.product.unit}</span><ArrowUpRight size={19} aria-hidden="true" /></div>
-                <h3>{pool.product.name}</h3>
-                <progress value={pool.currentQuantity} max={pool.targetMoq} aria-label="Pool progress" />
-                <div className="preview-price"><p>{pool.currentQuantity} of {pool.targetMoq} units pledged</p><strong>{formatPkr(pool.wholesalePrice)}</strong></div>
-              </div>
-            </Link>
-          ))}</div>}
-        {categories.data?.length ? <div className="category-row">{categories.data.map(category =>
-          <Link key={category.id} href={`/catalog?category=${category.slug}`}>{category.name} <ArrowUpRight size={13} aria-hidden="true" /></Link>
-        )}</div> : null}
+        <div className="shelf-grid">{shelves.map(shelf =>
+          <Link key={shelf.slug} href={`/catalog?category=${shelf.slug}`} className="shelf">
+            <div className="shelf-photo"><Image src={`/market/${shelf.photo}.webp`} alt="" width={508} height={508} sizes="(max-width: 620px) 47vw, 24vw" /></div>
+            <div className="shelf-label"><div><h3>{shelf.title}</h3><p>{shelf.caption}</p></div><ArrowUpRight size={18} aria-hidden="true" /></div>
+          </Link>
+        )}</div>
       </section>
 
-      <section id="how" className="how-section">
-        <div className="container section">
-          <div className="heading-row">
-            <div><p className="section-label">How it works</p><h2>Small pledges. A bigger order.</h2></div>
-            <Link className="text-link" href="/onboarding">Try the walkthrough <ArrowRight size={17} aria-hidden="true" /></Link>
+      <section className="board-section">
+        <div className="container board-layout">
+          <div className="board-intro"><p className="market-kicker"><span /> Pool board</p><h2>Pooling near<br /><em>{sector.replace("_", " ")}.</em></h2>
+            <Link href="/discover" className="text-link">Open explorer <ArrowRight size={17} aria-hidden="true" /></Link></div>
+          <div className="board-offers">
+            {pools.isPending ? <p className="surface-message" role="status">Loading neighborhood pools…</p> :
+              pools.isError ? <div className="surface-message"><p role="status">Nearby pools are temporarily unavailable.</p><button type="button" className="text-link" onClick={() => void pools.refetch()}>Try again <ArrowRight size={15} /></button></div> :
+              pools.data.length === 0 ? <div className="surface-message"><p>No forming pools near {sector.replace("_", " ")}.</p><Link href="/create" className="text-link">Start a pool <ArrowRight size={16} /></Link></div> :
+              <ul className="offer-list">{pools.data.slice(0, 4).map(pool =>
+                <li key={pool.id}><Link href={`/pool/${pool.id}`} className="offer"><ProductArt product={pool.product} decorative />
+                  <div className="offer-product"><span>{pool.sector} · {pool.product.unit}</span><h3>{pool.product.name}</h3><p>{pool.currentQuantity} of {pool.targetMoq} units pledged</p></div>
+                  <div className="offer-price"><strong>{formatPkr(pool.wholesalePrice)}</strong><span>Wholesale</span></div><ArrowUpRight size={19} aria-hidden="true" />
+                </Link></li>)}</ul>}
           </div>
-          <ol className="steps">{steps.map(({ icon: Icon, title, description }) => (
-            <li key={title}><div className="step-icon"><Icon size={25} aria-hidden="true" /></div><h3>{title}</h3><p>{description}</p></li>
-          ))}</ol>
         </div>
       </section>
 
-      <section className="container section calculator">
-        <div>
-          <p className="section-label">Savings calculator</p>
-          <h2>See exactly what you save.</h2>
-          <p>Compare the demo retail benchmark with the wholesale subtotal and the flat {formatPkr(quote.platformFee)} order fee.</p>
-          <label>Product<select value={sku} onChange={event => setSku(event.target.value)}>
-            {products.data?.some(product => product.sku === sku) ? null : <option value={sku}>Super Kernel Basmati Rice · 5 kg</option>}
-            {products.data?.map(product => <option key={product.sku} value={product.sku}>{product.name} · {product.unit}</option>)}
+      <section id="compare" className="container price-counter">
+        <div className="counter-form"><p className="market-kicker"><span /> The price counter</p><h2>Price out<br /><em>your share.</em></h2>
+          <p>Compare a household order at retail and wholesale, including Byoo’s flat {formatPkr(quote.platformFee)} fee.</p>
+          <label>Choose a product<select value={item.sku} onChange={event => setSku(event.target.value)}>
+            {choices.map(product => <option key={product.sku} value={product.sku}>{product.name} · {product.unit}</option>)}
           </select></label>
-          <label className="range-control"><span>Quantity <output>{quantity}</output></span><input aria-label="Quantity" min={1} max={10} type="range" value={quantity} onChange={event => setQuantity(event.target.valueAsNumber)} /></label>
+          <div className="counter-quantity"><span id="packs-label">Packs</span><div className="stepper" role="group" aria-labelledby="packs-label">
+            <button type="button" aria-label="Remove one pack" disabled={quantity === 1} onClick={() => setQuantity(value => value - 1)}><Minus size={16}/></button>
+            <output aria-label="Pack quantity" aria-live="polite">{quantity}</output>
+            <button type="button" aria-label="Add one pack" disabled={quantity === 10} onClick={() => setQuantity(value => value + 1)}><Plus size={16}/></button>
+          </div></div>
         </div>
-        <dl className="quote calculator-quote">
-          <div><dt>Retail benchmark</dt><dd>{formatPkr(quote.retailTotal)}</dd></div>
-          <div><dt>Wholesale subtotal</dt><dd>{formatPkr(quote.wholesaleSubtotal)}</dd></div>
-          <div><dt>Platform fee</dt><dd>{formatPkr(quote.platformFee)}</dd></div>
-          <div><dt>Total payable</dt><dd>{formatPkr(quote.totalPayable)}</dd></div>
-          <div className="saving" aria-live="polite"><dt>Net savings</dt><dd>{formatPkr(quote.netSavings)}</dd></div>
-        </dl>
+        <div className="counter-receipt"><header><span>Byoo market</span><span>{products.data?.length ? "Demo estimate" : "Sample estimate"}</span></header>
+          <h3>{item.name}</h3><p>{quantity} × {item.unit}</p>
+          <dl><div><dt>Retail benchmark</dt><dd>{formatPkr(quote.retailTotal)}</dd></div>
+            <div><dt>Wholesale subtotal</dt><dd>{formatPkr(quote.wholesaleSubtotal)}</dd></div>
+            <div><dt>Platform fee</dt><dd>{formatPkr(quote.platformFee)}</dd></div>
+            <div className="receipt-total"><dt>Total payable</dt><dd>{formatPkr(quote.totalPayable)}</dd></div></dl>
+          <output className="receipt-saving" aria-live="polite">{formatPkr(quote.netSavings)} saved</output>
+        </div>
       </section>
 
-      <section className="container section trust">
-        <article><ShieldCheck size={30} aria-hidden="true" /><div><h3>Payment protection</h3><p>Authorize a simulated payment after the minimum is reached. The mock hold releases after inspection and verified collection when settlement is eligible.</p></div></article>
-        <article><CircleCheck size={30} aria-hidden="true" /><div><h3>Neighborhood pickup</h3><p>Follow the pool from approval to hub arrival. Your four-digit handover pass appears after inspection succeeds.</p></div></article>
-      </section>
-      <section className="container section faq">
-        <h2>Frequently asked questions</h2>
-        <div>
-          <details><summary>When do I check out?</summary><p>Your pool opens checkout after it reaches the wholesale minimum. Check the pool tracker for the authorization deadline.</p></details>
-          <details><summary>Can I pay real money?</summary><p>Byoo demonstrates JazzCash and Easypaisa authorization using a simulated ledger. No real funds move.</p></details>
-          <details><summary>Which neighborhoods can join?</summary><p>Discovery covers selected Islamabad sectors. Each pool has a geographic participation radius of up to 10 km.</p></details>
-        </div>
-      </section>
+      <section id="how" className="how-market"><div className="container board-layout">
+        <div><p className="market-kicker"><span /> How it works</p><h2>From pledge<br /><em>to pickup.</em></h2>
+          <Link href="/onboarding" className="text-link">Try the walkthrough <ArrowRight size={16}/></Link></div>
+        <ol className="how-list">
+          <li><h3>Find a neighborhood pool</h3><p>Choose a product and check the sector, pickup hub and closing time.</p></li>
+          <li><h3>Pledge your packs</h3><p>Choose the quantity your household needs. Simulated checkout opens when the group reaches the wholesale minimum.</p></li>
+          <li><h3>Collect at your hub</h3><p>Follow the tracker to inspection. Once your order is ready, open My pools for your four-digit collection code.</p></li>
+        </ol>
+      </div></section>
+      <section className="container market-faq"><h2>Market questions<span>.</span></h2><div>
+        <details><summary>When do I check out?</summary><p>Your pool opens checkout after it reaches the wholesale minimum. The pool tracker shows the authorization deadline.</p></details>
+        <details><summary>How are payments handled?</summary><p>Byoo demonstrates JazzCash and Easypaisa authorization with a simulated ledger. No real funds move.</p></details>
+        <details><summary>Which neighborhoods can join?</summary><p>The explorer lists supported Islamabad sectors. A pool’s participation radius can extend up to 10 km.</p></details>
+      </div></section>
     </main>
     <SiteFooter />
   </>;

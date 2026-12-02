@@ -120,7 +120,7 @@ The Test column names intended evidence. Refer to the executed test ledger for r
 | FR-02 | Pool detail and savings | UC-02 | Pool detail | GET /pools/:id | views + quote | Pool, Product, Hub | Appendix D unit tests, browser purchase |
 | FR-03 | Web map-based pool explorer | UC-01 | Web explorer | GET /pools/nearby | web Leaflet + consumer | Pool | browser map sync and responsive layout |
 | FR-04 | Category and SKU filtering | UC-01 | Catalog, Discover | GET /catalog/products | consumer | Category, Product | browser catalog |
-| FR-05 | Registration via phone OTP | UC-01 | Sign-in | POST /auth/request-otp, /auth/verify-otp | auth + OTP provider | User, Session, Redis challenge | API integration, browser registration |
+| FR-05 | Registration via email OTP (approved change) | UC-01 | Sign-in | POST /auth/request-otp, /auth/verify-otp | auth + OTP provider | User, Session, Redis challenge | API integration, browser registration |
 | FR-06 | Profile and sector association | UC-01 | Onboarding, Profile | POST /auth/profile | auth | User, Sector | API integration, browser registration |
 | FR-07 | Pool initiation | UC-04 | Start a pool | POST /pools/seed | consumer | Pool, Order, Product | API integration |
 | FR-08 | Atomic progress aggregation | UC-02 | Pledge and pool progress | POST /pools/join | consumer + transactional row lock | Pool, Order, Idempotency | API concurrent join, browser purchase |
@@ -142,3 +142,7 @@ The Test column names intended evidence. Refer to the executed test ledger for r
 | FR-24 | Sector analytics | UC-11 | Sector analytics | GET /admin/analytics, /admin/heatmap | analytics | Sector, Pool, Order | browser operations overview |
 | FR-25 | Pool and mock transaction history | UC-02, UC-07 | My Pools, Transactions | GET /pools/mine, /escrow/transactions | consumer + views | Order, Pool, LedgerEntry | browser purchase and history |
 | FR-26 | Audit trail | All | Audit log | GET /admin/audit-logs | transactional audit | Audit | API assertions, browser operations |
+
+### Email sign-in revision, 2 December 2026
+
+The project owner approved replacing phone verification with a six-digit email code across all three clients. Resend handles hosted delivery. A two-minute challenge, resend cooldown, attempt limits and verification precede session creation. Operator roles are assigned to configured individual addresses. Existing user identifiers, order history and sessions survive the additive migration. A legacy account without an assigned email requires verified account recovery before its records can be linked to an email identity.

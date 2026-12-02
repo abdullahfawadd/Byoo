@@ -1,50 +1,173 @@
 import React, { useDeferredValue, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowUpRight, ChevronDown, Grid2X2, List, Map, MapPin, Package, Search, ShoppingBasket, X } from 'lucide-react-native';
+import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, MapPin, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { sectors, type Category, type Pool, type Product } from '@byoo/contracts';
-import { Brand, Button, Card, Chip, Page, Status, T, between, face, row } from '@/components/ui';
+import { Brand, Chip, Status, T, between, face, row } from '@/components/ui';
 import { DiscoveryHero } from '@/components/discovery-hero';
-import { Pack, PoolCard, sectorLabel } from '@/components/market';
+import { PoolCard, sectorLabel } from '@/components/market';
+import { ProductPhoto } from '@/components/product-photo';
 import { PoolMap } from '@/components/pool-map';
 import { useByoo } from '@/lib/state';
 import { query } from '@/lib/api';
 import { useResource } from '@/lib/resource';
 import { money } from '@/lib/format';
 
-const discoveryModes = [{ label: 'List', Icon: List }, { label: 'Map', Icon: Map }, { label: 'Sectors', Icon: Grid2X2 }, { label: 'Catalog', Icon: Package }] as const;
+const modes = ['Nearby', 'Map', 'Sectors', 'Catalog'] as const;
+type Mode = typeof modes[number];
+type Item = { kind: 'pool'; entry: Pool } | { kind: 'product'; entry: Product };
 
-export default function Discover(){
-  const {local,colors,user,setLocal,coords,setCoords}=useByoo();const sector=local.sector||user?.sector||'G-9';
-  const [search,setSearch]=useState(''), [category,setCategory]=useState(''), [mode,setMode]=useState('List'), [radius,setRadius]=useState(2.5), [sectorOpen,setSectorOpen]=useState(false);
-  const term=useDeferredValue(search.trim()); const [selected,setSelected]=useState<Pool|null>(null);
-  const nearby=useResource<Pool[]>(query('/pools/nearby',{sector,...coords,q:term,category,radiusKm:radius}),30000);
-  const catalog=useResource<Product[]>(mode==='Catalog'?query('/catalog/products',{q:term,category}):null);
-  const cats=useResource<Category[]>('/catalog/categories');
-  const center=coords||sectors.find(s=>s.id===sector)||sectors[0],hero=nearby.data?.[0];
-  const changeSector=(id:string)=>{setLocal({sector:id});setCoords(null);setSelected(null);setSectorOpen(false);};
-  return <Page refresh={()=>{void nearby.refresh();void cats.refresh();if(mode==='Catalog')void catalog.refresh();}} refreshing={Boolean(nearby.loading&&nearby.data)}>
-    <View style={between}><Brand/><Pressable accessibilityRole="button" accessibilityLabel={`Choose sector, ${sectorLabel(sector)}`} accessibilityState={{ expanded: sectorOpen }} onPress={()=>setSectorOpen(!sectorOpen)} style={[row,{minHeight:44,gap:6,borderRadius:24,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,paddingHorizontal:12}]}><MapPin size={16} color={colors.primary}/><T kind="label">{sectorLabel(sector)}</T><ChevronDown size={15} color={colors.muted}/></Pressable></View>
-    {sectorOpen&&<Card><T kind="label">Browse a sector</T><View style={{...row,flexWrap:'wrap'}}>{sectors.map(s=><Chip key={s.id} label={s.label} active={s.id===sector} onPress={()=>changeSector(s.id)}/>)}</View></Card>}
-    <View style={{gap:6}}><T kind="mono" color={colors.primary}>{user?.name ? `HELLO, ${user.name.trim().split(' ')[0]!.toUpperCase()}` : 'ISLAMABAD MARKET'}</T><T kind="hero" accessibilityRole="header">The neighbourhood market.</T><T color={colors.muted}>Join nearby households for wholesale prices on everyday essentials.</T></View>
-    <View style={[row,{minHeight:54,borderWidth:1,borderColor:colors.border,borderRadius:16,paddingLeft:15,gap:10,backgroundColor:colors.surface}]}>
-      <Search size={20} color={colors.primary}/><TextInput accessibilityLabel="Search the market" value={search} onChangeText={setSearch} placeholder="Search rice, atta, tea and more" returnKeyType="search" placeholderTextColor={colors.muted} selectionColor={colors.primary} style={{flex:1,minHeight:52,fontFamily:face.body,fontSize:16,color:colors.text,paddingRight:12}}/>
-      {search.length>0&&<Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={()=>setSearch('')} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><X size={18} color={colors.muted}/></Pressable>}
-    </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}><Chip label="All essentials" active={!category} onPress={()=>setCategory('')}/>{cats.data?.map(c=><Chip key={c.id} label={c.name} active={category===c.id} onPress={()=>setCategory(c.id)}/>)}</ScrollView>
-    {cats.error&&<Status error={cats.error} refresh={cats.refresh}/>}
-    <View accessibilityRole="tablist" style={[row,{gap:4,borderWidth:1,borderColor:colors.border,padding:4,borderRadius:16,backgroundColor:colors.elevated}]}>{discoveryModes.map(({label,Icon})=>{const active=mode===label;return <Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>{setMode(label);setSelected(null);}} style={{flex:1,minHeight:51,alignItems:'center',justifyContent:'center',gap:2,borderRadius:12,backgroundColor:active?colors.surface:'transparent'}}><Icon size={17} color={active?colors.primary:colors.muted}/><T kind="small" color={active?colors.text:colors.muted}>{label}</T></Pressable>;})}</View>
-    {mode==='List' && !term && !category && hero && <DiscoveryHero pool={hero} open={()=>router.push({pathname:'/pool/[id]',params:{id:hero.id}})}/>}
-    {mode==='Sectors'?<Card><T kind="subhead">Islamabad sectors</T>{sectors.map(s=><Pressable accessibilityRole="button" key={s.id} onPress={()=>{changeSector(s.id);setMode('List');}} style={[between,{minHeight:44,borderBottomWidth:1,borderColor:colors.border}]}><T kind="label">{s.label}</T><T kind="mono" color={colors.muted}>{s.lat.toFixed(3)}° N · {s.lng.toFixed(3)}° E</T></Pressable>)}</Card>:mode==='Catalog'?<>
-      <T kind="subhead">Product catalog</T><Status loading={catalog.loading&&!catalog.data} error={catalog.error} refresh={catalog.refresh} empty={catalog.data?.length===0?'No products match your search.':undefined}/>
-      {catalog.data?.map(p=><Card key={p.id}><View style={row}><Pack product={p}/><View style={{flex:1}}><T kind="subhead">{p.name}</T><T kind="small" color={colors.muted}>{p.unit} · {money(p.wholesalePrice)} wholesale</T></View></View><Button label="Start a pool with this product" secondary onPress={()=>router.push({pathname:'/create',params:{productId:p.id}})}/></Card>)}
-    </>:<>
-      <View style={between}><T kind="subhead" accessibilityRole="header">Nearby pools</T><T kind="mono" color={colors.muted}>{nearby.data ? `${nearby.data.length} FOUND` : `${radius} KM`}</T></View>
-      <View style={{...row,flexWrap:'wrap'}}>{[2.5,5,10].map(k=><Chip label={k+' km'} key={k} active={radius===k} onPress={()=>{setRadius(k);setSelected(null);}}/>)}</View>
-      {mode==='Map'&&<><PoolMap center={center} pools={nearby.data||[]} radius={radius} onSelect={setSelected}/>{selected && nearby.data?.some(p=>p.id===selected.id)&&<PoolCard pool={selected}/>}</>}
-      <Status loading={nearby.loading&&!nearby.data} error={nearby.error} refresh={nearby.refresh} empty={nearby.data?.length===0?'No forming pools match this area and search. Change the radius or create a pool.':undefined}/>
-      {mode==='List'&&nearby.data?.map(p=><PoolCard key={p.id} pool={p}/>)}
-    </>}
-    <Card style={{backgroundColor:colors.lavender,borderColor:colors.lavender}}><View style={between}><View style={{width:43,height:43,borderRadius:14,backgroundColor:colors.surface,alignItems:'center',justifyContent:'center'}}><ShoppingBasket size={24} color={colors.primary}/></View><ArrowUpRight size={21} color={colors.primary}/></View><T kind="subhead">Start a neighbourhood pool</T><T kind="small" color={colors.muted}>Choose a product and a local collection hub.</T><Button label="Create a pool" arrow onPress={()=>router.push('/create')}/></Card>
-  </Page>;
+function openProduct(product: Product) {
+  router.push({ pathname: '/product/[id]', params: { id: product.id } });
 }
+
+export default function Discover() {
+  const { local, colors, user, setLocal, coords, setCoords } = useByoo();
+  const insets = useSafeAreaInsets();
+  const sector = local.sector || user?.sector || 'G-9';
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [mode, setMode] = useState<Mode>('Nearby');
+  const [radius, setRadius] = useState(2.5);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [selected, setSelected] = useState<Pool | null>(null);
+  const term = useDeferredValue(search.trim());
+  const nearby = useResource<Pool[]>(query('/pools/nearby', { sector, ...coords, q: term, category, radiusKm: radius }), 30000);
+  const catalog = useResource<Product[]>(mode === 'Catalog' || mode === 'Nearby' ? query('/catalog/products', { q: term, category }) : null);
+  const categories = useResource<Category[]>(filterOpen ? '/catalog/categories' : null);
+  const center = coords || sectors.find(s => s.id === sector) || sectors[0];
+  const unfiltered = !term && !category;
+  const feature = mode === 'Nearby' && unfiltered ? nearby.data?.[0] : undefined;
+  const catalogFeature = mode === 'Nearby' && unfiltered && nearby.data?.length === 0
+    ? catalog.data?.find(p => p.sku.startsWith('RICE-')) ?? catalog.data?.[0] : undefined;
+  const pools = feature ? nearby.data?.slice(1) : nearby.data;
+  const active = mode === 'Catalog' ? catalog : nearby;
+  const items: Item[] = mode === 'Catalog' ? (catalog.data ?? []).map(entry => ({ kind: 'product', entry }))
+    : mode === 'Nearby' ? (pools ?? []).map(entry => ({ kind: 'pool', entry })) : [];
+
+  function changeMode(target: Mode) {
+    setMode(target);
+    setSelected(null);
+  }
+
+  function changeSector(id: string) {
+    setLocal({ sector: id });
+    setCoords(null);
+    changeMode('Nearby');
+  }
+
+  function refresh() {
+    void nearby.refresh();
+    void catalog.refresh();
+    if (filterOpen) void categories.refresh();
+  }
+
+  const section = mode === 'Catalog' ? 'Product catalog' : mode === 'Map' ? 'Pool map'
+    : feature ? 'More neighbourhood pools' : 'Nearby pools';
+
+  const header = <View style={styles.header}>
+    <View style={between}><Brand/>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Choose sector, ${sectorLabel(sector)}`} onPress={() => changeMode(mode === 'Sectors' ? 'Nearby' : 'Sectors')}
+        style={({ pressed }) => [styles.sector, { backgroundColor: colors.elevated, opacity: pressed ? .72 : 1 }]}>
+        <MapPin size={15} color={colors.primary}/><T kind="label">{sectorLabel(sector)}</T><ChevronDown size={15} color={colors.muted}/>
+      </Pressable>
+    </View>
+    <View style={[between, { alignItems: 'flex-end' }]}><View style={{ flex: 1, gap: 1 }}>
+      <T kind="small" color={colors.muted}>Islamabad</T><T kind="hero" accessibilityRole="header" style={{ fontSize: 41, lineHeight: 49 }}>Discover</T>
+    </View><View style={[row, { gap: 4 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Search the market" accessibilityState={{ expanded: searchOpen }}
+        onPress={() => { if (searchOpen) setSearch(''); setSearchOpen(!searchOpen); }}
+        style={({ pressed }) => [styles.circle, { backgroundColor: searchOpen || pressed ? colors.lavender : colors.surface, borderColor: colors.border }]}>
+        {searchOpen ? <X color={colors.text} size={19}/> : <Search color={colors.text} size={20}/>}
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Filter by category and radius" accessibilityState={{ expanded: filterOpen }} onPress={() => setFilterOpen(!filterOpen)}
+        style={({ pressed }) => [styles.circle, { backgroundColor: filterOpen || pressed || category || radius !== 2.5 ? colors.lavender : colors.surface, borderColor: colors.border }]}>
+        <SlidersHorizontal color={colors.text} size={19}/>
+      </Pressable>
+    </View></View>
+    {searchOpen && <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.primary }]}><Search size={17} color={colors.muted}/>
+      <TextInput autoFocus accessibilityLabel="Search products and pools" value={search} onChangeText={setSearch} placeholder="Rice, atta, tea…" returnKeyType="search" placeholderTextColor={colors.muted} selectionColor={colors.primary}
+        style={{ flex: 1, minHeight: 48, color: colors.text, fontFamily: face.body, fontSize: 16 }}/></View>}
+    {filterOpen && <View style={[styles.filters, { borderColor: colors.border }]}>
+      <T kind="label">Category</T><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap: 6}}>
+        <Chip label="All essentials" active={!category} onPress={() => setCategory('')}/>
+        {categories.data?.map(c => <Chip key={c.id} label={c.name} active={category === c.id} onPress={() => setCategory(c.id)}/>)}
+      </ScrollView><Status loading={categories.loading && !categories.data} error={categories.error} refresh={categories.refresh}/>
+      {mode !== 'Catalog' && <><T kind="label">Distance</T><View style={row}>{[2.5, 5, 10].map(k => <Chip key={k} label={k + ' km'} active={radius === k} onPress={() => { setRadius(k); setSelected(null); }}/>)}</View></>}
+    </View>}
+    <View accessibilityRole="tablist" style={[styles.tabs, { borderColor: colors.border }]}>{modes.map(item => {
+      const chosen = mode === item;
+      return <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: chosen }} onPress={() => changeMode(item)}
+        style={({ pressed }) => [styles.tab, { borderBottomColor: chosen ? colors.primary : 'transparent', opacity: pressed ? .68 : 1 }]}>
+        <T kind="label" color={chosen ? colors.primaryDeep : colors.muted}>{item}</T>
+      </Pressable>;
+    })}</View>
+    {feature && <DiscoveryHero product={feature.product} pool={feature} open={() => router.push({ pathname: '/pool/[id]', params: { id: feature.id } })}/>}
+    {catalogFeature && <DiscoveryHero product={catalogFeature} open={() => openProduct(catalogFeature)}/>}
+    {mode === 'Sectors' ? <View style={styles.sectorList}><T kind="title">Choose a sector</T>{sectors.map(s =>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: s.id === sector }} key={s.id} onPress={() => changeSector(s.id)}
+        style={({ pressed }) => [styles.sectorRow, { borderColor: colors.border, opacity: pressed ? .65 : 1 }]}>
+        <MapPin size={18} color={s.id === sector ? colors.primary : colors.muted}/><T kind="subhead" style={{ flex: 1 }}>{s.label}</T>
+        {s.id === sector && <T kind="small" color={colors.primaryDeep}>Selected</T>}<ChevronRight size={17} color={colors.muted}/>
+      </Pressable>)}</View> : <>
+      {(!feature || Boolean(pools?.length)) && <View style={between}><T kind="subhead" accessibilityRole="header">{section}</T>
+        <T kind="small" color={colors.muted}>{mode === 'Catalog' ? catalog.data?.length : radius + ' km'}</T></View>}
+      {mode === 'Map' && <><PoolMap center={center} pools={nearby.data || []} radius={radius} onSelect={setSelected}/>
+        {selected && nearby.data?.some(p => p.id === selected.id) && <PoolCard pool={selected}/>}</>}
+      <Status loading={active.loading && !active.data} error={active.error} refresh={active.refresh}
+        empty={active.data?.length === 0 ? mode === 'Catalog' ? 'No products match these filters.' : `No open pools within ${radius} km of ${sector}. Try a wider radius or start a pool.` : undefined}/>
+    </>}
+  </View>;
+
+  return <FlatList<Item> data={items} keyExtractor={item => item.entry.id}
+    style={{ backgroundColor: colors.background }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+    contentContainerStyle={[styles.page, { paddingTop: insets.top + 8, paddingBottom: 24 + insets.bottom }]}
+    onRefresh={refresh} refreshing={Boolean(active.loading && active.data)}
+    ListHeaderComponent={header}
+    renderItem={({ item }) => item.kind === 'pool' ? <PoolCard pool={item.entry}/> : <ProductRow product={item.entry}/>}
+    ListFooterComponent={<View style={styles.footer}>
+      {mode === 'Nearby' && unfiltered && Boolean(catalog.data?.length) && <View style={{ gap: 10 }}>
+        <View style={between}><T kind="subhead">Market shelves</T><Pressable accessibilityRole="button" onPress={() => changeMode('Catalog')} style={styles.link}><T kind="label" color={colors.primaryDeep}>See all</T><ArrowRight size={15} color={colors.primaryDeep}/></Pressable></View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          {catalog.data!.slice(0, 8).map(p => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name + ', view product'} onPress={() => openProduct(p)} style={({ pressed }) => [styles.shelf, { opacity: pressed ? .78 : 1 }]}>
+            <ProductPhoto product={p} style={styles.shelfPhoto}/><T numberOfLines={2} kind="label">{p.name}</T><T kind="small" color={colors.muted}>{money(p.wholesalePrice)}</T>
+          </Pressable>)}
+        </ScrollView>
+      </View>}
+      <Pressable accessibilityRole="button" accessibilityLabel="Start a neighbourhood pool" onPress={() => router.push('/create')}
+        style={({ pressed }) => [styles.start, { borderColor: colors.border, opacity: pressed ? .75 : 1 }]}>
+        <View style={{ flex: 1 }}><T kind="subhead">Start a pool</T><T kind="small" color={colors.muted}>Choose an essential for your sector.</T></View><ArrowUpRight color={colors.primaryDeep} size={24}/>
+      </Pressable>
+    </View>}/>;
+}
+
+function ProductRow({ product }: { product: Product }) {
+  const { colors } = useByoo();
+  return <Pressable accessibilityRole="button" onPress={() => openProduct(product)} style={({ pressed }) => [styles.product, { borderColor: colors.border, opacity: pressed ? .74 : 1 }]}>
+    <ProductPhoto product={product} style={styles.thumb}/><View style={{ flex: 1, gap: 3 }}>
+      <T kind="subhead">{product.name}</T><T kind="small" color={colors.muted}>{product.unit}</T><T kind="label">{money(product.wholesalePrice)}</T>
+    </View><ChevronRight size={18} color={colors.muted}/>
+  </Pressable>;
+}
+
+const styles = StyleSheet.create({
+  page: { width: '100%', maxWidth: 740, alignSelf: 'center', paddingHorizontal: 20 },
+  header: { gap: 14, marginBottom: 4 },
+  sector: { ...row, minHeight: 44, gap: 5, paddingHorizontal: 12, borderRadius: 22 },
+  circle: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, borderWidth: 1 },
+  search: { ...row, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
+  filters: { gap: 8, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
+  sectorList: { gap: 5 },
+  sectorRow: { ...row, minHeight: 57, borderBottomWidth: StyleSheet.hairlineWidth },
+  product: { ...row, gap: 14, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  thumb: { width: 77, height: 82, borderRadius: 10 },
+  footer: { gap: 20, marginTop: 14 },
+  link: { ...row, minHeight: 44, gap: 4 },
+  shelf: { width: 126, gap: 4 },
+  shelfPhoto: { width: 126, height: 119, borderRadius: 11, marginBottom: 3 },
+  start: { ...between, paddingVertical: 18, borderTopWidth: 1 },
+});

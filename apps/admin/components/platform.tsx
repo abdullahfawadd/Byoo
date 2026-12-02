@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, BarChart3, CircleCheck, ClipboardCheck, Download, FileCheck2, HandCoins, Layers3, MapPin, Wallet } from "lucide-react";
-import type { Analytics, Dashboard, LedgerOverview, Sector } from "@byoo/contracts";
+import { ArrowRight, BarChart3, CircleCheck, ClipboardCheck, Download, HandCoins, Layers3, MapPin, RefreshCw, Search, Wallet } from "lucide-react";
+import type { Analytics, Dashboard, Dispute, LedgerOverview, Sector } from "@byoo/contracts";
 import { formatPkr, sectors } from "@byoo/contracts";
 import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, Table } from "./ui";
 import { downloadCsv, sectorName, shortId, useRecords } from "../lib/operations";
@@ -18,18 +18,37 @@ function Fills({ rows, unit = "units" }: { rows: { label: string; value: number 
   </div>)}</div>;
 }
 
-export function DashboardView({ navigate }: { navigate: (destination: "analytics" | "disputes") => void }) {
+export function DashboardView({ navigate }: { navigate: (destination: string) => void }) {
   const dashboard = useRecords<Dashboard>("/admin/dashboard");
+  const disputes = useRecords<Dispute[]>("/admin/disputes");
+  const refreshing = dashboard.isFetching || disputes.isFetching;
   return <>
-    <Heading className="dashboard-hero" title="Operations overview" description="Track buying pools, neighborhood demand and simulated consumer savings."
-      actions={<div className="hero-location"><MapPin size={17} aria-hidden="true"/><span>Islamabad pilot</span></div>}/>
+    <Heading title="Operations overview" description="Buying activity and consumer cases across Islamabad."
+      actions={<button className="action secondary compact" disabled={refreshing} onClick={() => {
+        void dashboard.refetch(); void disputes.refetch();
+      }}><RefreshCw className={refreshing ? "spinner" : undefined} size={15} aria-hidden="true"/>Refresh</button>}/>
     <Data query={dashboard}>{d => <>
       <div className="metrics">
         <Metric label="Active pools" value={d.activePools} icon={<Layers3 size={19}/>} tone="accent"/>
-        <Metric label="Pending approvals" value={d.pendingApprovals} icon={<ClipboardCheck size={19}/>} tone={d.pendingApprovals > 0 ? "attention" : undefined}/>
+        <Metric label="Awaiting LBI approval" value={d.pendingApprovals} icon={<ClipboardCheck size={19}/>} tone={d.pendingApprovals > 0 ? "attention" : undefined}/>
         <Metric label="Completed pools" value={d.completedPools} icon={<CircleCheck size={19}/>}/>
-        <Metric label="Simulated consumer savings" value={formatPkr(d.consumerSavings)} icon={<HandCoins size={19}/>}/>
+        <Metric label="Simulated savings" value={formatPkr(d.consumerSavings)} icon={<HandCoins size={19}/>}/>
       </div>
+    </>}</Data>
+    <Panel title="Cases needing attention" detail="Unresolved consumer reports, oldest first." actions={
+      <button className="action secondary compact" onClick={() => navigate("disputes")}>Open dispute queue <ArrowRight size={15} aria-hidden="true"/></button>}>
+      <Data query={disputes}>{records => {
+        const cases = records.filter(item => item.status !== "RESOLVED").sort((a,b) => a.createdAt.localeCompare(b.createdAt));
+        return cases.length ? <div className="priority-list">{cases.slice(0, 4).map(item =>
+          <button className="priority-row" key={item.id} onClick={() => navigate("disputes/" + encodeURIComponent(item.id))}>
+            <span className="priority-identity"><span className="eyebrow">Order {shortId(item.orderId)}</span>
+              <strong>{item.category.toLowerCase().replaceAll("_", " ")}</strong></span>
+            <span className="priority-age"><LocalTime value={item.createdAt}/></span>
+            <Badge value={item.status}/><ArrowRight size={16} aria-hidden="true"/>
+          </button>)}</div> : <div className="queue-clear"><CircleCheck size={21} aria-hidden="true"/><p>No consumer cases are waiting for review.</p></div>;
+      }}</Data>
+    </Panel>
+    <Data query={dashboard}>{d => <>
       <div className="report-grid overview-grid">
         <Panel title="Demand by sector" detail="Pledged units, ranked by sector" actions={<button className="action secondary compact" onClick={() => navigate("analytics")}>Explore demand <ArrowRight size={15} aria-hidden="true"/></button>}>
           <Fills rows={[...d.sectorDemand].sort((a,b) => b.quantity - a.quantity).map(s => ({ label: sectorName(s.sector), value: s.quantity }))}/>
@@ -43,11 +62,6 @@ export function DashboardView({ navigate }: { navigate: (destination: "analytics
           ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         </Panel>
       </div>
-      <button className="overview-link" onClick={() => navigate("disputes")}>
-        <span className="metric-icon"><FileCheck2 size={20} aria-hidden="true"/></span>
-        <span><strong>Review consumer reports</strong><small>Open disputes and simulated refunds.</small></span>
-        <ArrowRight size={19} aria-hidden="true"/>
-      </button>
     </>}</Data></>;
 }
 
@@ -126,10 +140,13 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
   const [sector, setSector] = useState<Sector | "">("");
   const [product, setProduct] = useState("");
   const [stage, setStage] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const products = [...new Map(data.orders.map(o => [o.pool.product.id, o.pool.product.name])).entries()];
   const states = [...new Set(data.orders.map(o => o.ledgerState))].sort();
-  const rows = data.orders.filter(o => (!sector || o.pool.sector === sector) && (!product || o.pool.product.id === product) && (!stage || o.ledgerState === stage));
+  const needle = search.trim().toLowerCase();
+  const rows = data.orders.filter(o => (!sector || o.pool.sector === sector) && (!product || o.pool.product.id === product) && (!stage || o.ledgerState === stage)
+    && (!needle || [o.id, o.pool.id, o.paymentReference].some(ref => ref?.toLowerCase().includes(needle))));
   const currentPage = Math.min(page, Math.max(0, Math.ceil(rows.length / 20) - 1));
   function exportRows() {
     downloadCsv("byoo-filtered-ledger.csv", [
@@ -139,6 +156,7 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
   }
   return <Panel title="Order ledger" actions={<button className="action secondary compact" onClick={exportRows}><Download size={15}/> Export filtered CSV</button>}>
     <div className="filters">
+      <label className="ledger-lookup">Reference<span><Search size={15} aria-hidden="true"/><input type="search" value={search} placeholder="Order, pool or payment ref" onChange={e => { setSearch(e.target.value); setPage(0); }}/></span></label>
       <label>Sector<select value={sector} onChange={e => { setSector(e.target.value as Sector | ""); setPage(0); }}><option value="">All sectors</option>
         {sectors.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
       <label>Product<select value={product} onChange={e => { setProduct(e.target.value); setPage(0); }}><option value="">All products</option>
@@ -155,7 +173,9 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
       <button className="action secondary compact" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
       <button className="action secondary compact" disabled={(currentPage + 1) * 20 >= rows.length} onClick={() => setPage(currentPage + 1)}>Next</button></div>
       <p className="footnote">¹ Retail benchmark less the original order total, before refunds. All amounts are simulated.</p></> :
-      <Empty>No orders match these filters.</Empty>}
+      <Empty>No orders match these filters.{(sector || product || stage || search) && <button className="action secondary compact" onClick={() => {
+        setSector(""); setProduct(""); setStage(""); setSearch(""); setPage(0);
+      }}>Clear filters</button>}</Empty>}
   </Panel>;
 }
 
@@ -167,9 +187,9 @@ export function LedgerView() {
         <Metric label="Released" value={formatPkr(d.totals.released)} icon={<CircleCheck size={19}/>}/>
         <Metric label="Refunded" value={formatPkr(d.totals.refunded)} icon={<HandCoins size={19}/>}/>
         <Metric label="Ledger residual" value={formatPkr(d.totals.residual)} icon={<BarChart3 size={19}/>} tone={d.totals.residual !== 0 ? "attention" : undefined}/></div>
+      <OrderLedger data={d}/>
       <Panel title="Simulated account balances"><dl className="facts money-facts">
         {([["Supplier", d.totals.supplier], ["LBI margin", d.totals.lbi], ["Platform fees", d.totals.platform]] as const)
           .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatPkr(value)}</dd></div>)}</dl></Panel>
-      <OrderLedger data={d}/>
     </>}</Data></>;
 }

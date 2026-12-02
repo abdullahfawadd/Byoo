@@ -8,6 +8,7 @@ import { useLivePool } from '@/lib/live';
 import type {Order, PaymentMethod,Tracker} from '@byoo/contracts';
 import { Badge,Back,Button,Card,Chip,ErrorLine,Page,Pair,Status,T,row } from '@/components/ui';
 import { AuthGate,QuoteRows } from '@/components/market';
+import { ProductPhoto } from '@/components/product-photo';
 import { useByoo } from '@/lib/state';
 import { api,requestKey } from '@/lib/api';
 import { useAction,useResource } from '@/lib/resource';
@@ -34,7 +35,11 @@ export default function OrderScreen(){
   }
   return <Page refresh={resource.refresh}><Back label="My Pools"/><T kind="hero">Order tracker</T>{!user?<AuthGate description="Sign in to see this private order." returnTo={'/order/'+id}/>:<>
     <Status loading={resource.loading&&!o} error={resource.error} refresh={resource.refresh}/>
-    {o&&<><Card><Badge>{readable(o.status)}</Badge><T kind="title">{o.pool.product.name}</T><T color={colors.muted}>{o.quantity} × {o.pool.product.unit} · {o.pool.sector}</T><Pair label="Pool status" value={readable(o.pool.status)}/><Pair label="Ledger" value={readable(o.ledgerState)}/></Card>
+    {o&&<><View style={{ gap: 13 }}><View style={[row,{alignItems:'center',gap:14}]}>
+      <ProductPhoto product={o.pool.product} style={{width:85,height:100,borderRadius:11}}/>
+      <View style={{flex:1,gap:4}}><Badge>{readable(o.status)}</Badge><T kind="subhead">{o.pool.product.name}</T>
+        <T kind="small" color={colors.muted}>{o.quantity} × {o.pool.product.unit} · {o.pool.sector}</T></View></View>
+      <Pair label="Pool status" value={readable(o.pool.status)}/><Pair label="Ledger" value={readable(o.ledgerState)}/></View>
       {joined==='1'&&!local.pushEnabled&&!dismiss&&<Card><T kind="subhead">Get pool updates</T><T color={colors.muted}>Receive a notification when checkout or hub collection needs your attention.</T><ErrorLine message={push.error}/><Button label="Enable notifications" busy={push.busy} onPress={()=>void push.run(async()=>{await enablePush();setLocal({pushEnabled:true});})}/><Button secondary label="Maybe later" onPress={()=>setDismiss(true)}/></Card>}
       <Card><T kind="subhead">Your order</T><QuoteRows quote={o}/>{o.refundedAmount>0&&<Pair label="Simulated refund" value={money(o.refundedAmount)}/>}</Card>
       {o.status==='PLEDGED'&&o.pool.status==='FORMING'&&<Card><T kind="subhead">Waiting for the group</T><T color={colors.muted}>Checkout opens when the minimum order quantity is reached.</T></Card>}

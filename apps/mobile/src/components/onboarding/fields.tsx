@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import { Check, MapPin, Plus } from 'lucide-react-native';
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Check, Mail, MapPin, Plus } from 'lucide-react-native';
 import { sectors, type Category } from '@byoo/contracts';
 import { face, T } from '@/components/ui';
 import { useByoo } from '@/lib/state';
@@ -38,17 +38,17 @@ export function PreferenceChoices({ categories, selected, onToggle }: { categori
   </View>;
 }
 
-export function PhoneNumber({ value, onChange, onSubmit, editable }: { value: string; onChange: (phone: string) => void; onSubmit: () => void; editable: boolean }) {
+export function EmailAddress({ value, onChange, onSubmit, editable }: { value: string; onChange: (email: string) => void; onSubmit: () => void; editable: boolean }) {
   const { colors } = useByoo();
   const [focused, setFocused] = useState(false);
   return <View style={styles.form}>
-    <T kind="label">Pakistan mobile number</T>
-    <View style={[styles.phone, { borderColor: focused ? colors.primary : colors.border, backgroundColor: colors.surface }]}>
-      <T kind="mono" color={colors.primaryDeep} style={[styles.prefix, { borderColor: colors.border }]}>+92</T>
-      <TextInput accessibilityLabel="Pakistan mobile number, country code plus 92" autoComplete="tel-national" keyboardType="phone-pad"
-        maxLength={20} value={value} onChangeText={onChange} placeholder="300 1234567" placeholderTextColor={colors.muted}
+    <T kind="label">Email address</T>
+    <View style={[styles.email, { borderColor: focused ? colors.primary : colors.border, backgroundColor: colors.surface }]}>
+      <Mail color={colors.primaryDeep} size={19}/>
+      <TextInput accessibilityLabel="Email address" autoComplete="email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+        maxLength={254} value={value} onChangeText={onChange} placeholder="you@example.com" placeholderTextColor={colors.muted}
         selectionColor={colors.primary} editable={editable} onSubmitEditing={onSubmit} returnKeyType="go"
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={[styles.phoneInput, { color: colors.text }]}/>
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={[styles.emailInput, { color: colors.text }]}/>
     </View>
   </View>;
 }
@@ -67,7 +67,7 @@ export function OtpCode({ value, onChange, onSubmit, editable }: { value: string
           </View>;
         })}
       </View>
-      <TextInput accessibilityLabel="Six-digit verification code" autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+      <TextInput accessibilityLabel="Six-digit verification code" autoComplete="one-time-code"
         importantForAutofill="yes" keyboardType="number-pad" returnKeyType="done" maxLength={6} value={value}
         onChangeText={text => onChange(text.replace(/\D/g, '').slice(0, 6))} onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)} onSubmitEditing={onSubmit} editable={editable} caretHidden selectionColor="transparent"
@@ -82,9 +82,8 @@ const styles = StyleSheet.create({
   sectorLabel: { textAlign: 'center' },
   preference: { flexDirection: 'row', minHeight: 48, alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 25, borderWidth: 1, maxWidth: '100%' },
   form: { gap: 8 },
-  phone: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 1, borderRadius: 16 },
-  prefix: { paddingHorizontal: 14, borderRightWidth: 1, fontSize: 15, lineHeight: 23 },
-  phoneInput: { flex: 1, minHeight: 58, paddingHorizontal: 11, paddingVertical: 10, fontFamily: face.body, fontSize: 17 },
+  email: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, gap: 3, borderWidth: 1, borderRadius: 13 },
+  emailInput: { flex: 1, minHeight: 56, paddingHorizontal: 11, paddingVertical: 10, fontFamily: face.body, fontSize: 17 },
   codeEntry: { position: 'relative' },
   codeSlots: { flexDirection: 'row', gap: 6 },
   codeSlot: { flex: 1, minHeight: 55, borderRadius: 12, borderWidth: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 9 },

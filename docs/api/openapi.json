@@ -48,7 +48,7 @@
     },
     "/auth/request-otp": {
       "post": {
-        "summary": "Request phone challenge",
+        "summary": "Request email challenge",
         "description": "Access public.",
         "security": [],
         "requestBody": {
@@ -58,11 +58,13 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "phone"
+                  "email"
                 ],
                 "properties": {
-                  "phone": {
-                    "type": "string"
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   }
                 }
               }
@@ -81,7 +83,7 @@
     },
     "/auth/verify-otp": {
       "post": {
-        "summary": "Verify phone challenge",
+        "summary": "Verify email challenge",
         "description": "Access public.",
         "security": [],
         "requestBody": {
@@ -91,14 +93,11 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "phone",
+                  "email",
                   "challengeId",
                   "otp"
                 ],
                 "properties": {
-                  "phone": {
-                    "type": "string"
-                  },
                   "challengeId": {
                     "type": "string"
                   },
@@ -107,6 +106,11 @@
                   },
                   "client": {
                     "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   }
                 }
               }

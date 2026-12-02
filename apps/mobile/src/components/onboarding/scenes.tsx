@@ -1,44 +1,42 @@
-import React from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { ArrowDown, ArrowUpRight, Check, CheckCheck, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store, Wheat } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { Mark, T, between, row } from '@/components/ui';
+import { T, between, row } from '@/components/ui';
+import { marketPhoto, ProductPhoto } from '@/components/product-photo';
 import { money, riceExample } from '@/lib/format';
 import { useByoo } from '@/lib/state';
 
 const enterDot = FadeIn.duration(135);
 const enterValue = FadeInDown.duration(170).withInitialValues({ opacity: 0, transform: [{ translateY: 4 }] });
 const goal = 40;
-const neighbours = 26;
+const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  const { colors } = useByoo();
   const { height } = useWindowDimensions();
-  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.stage, { height: height < 720 ? 214 : 282 }]}>
-    <View style={styles.blueGrid}>
-      {[-72, -24, 24, 72, 120, 168, 216, 264, 312, 360, 408, 456].map(left => <View key={left} style={[styles.gridRule, { left }]} />)}
-      {[4, 52, 100, 148, 196, 244, 292].map(top => <View key={top} style={[styles.gridRule, styles.horizontalRule, { top }]} />)}
-    </View>
-    <View style={[styles.orbit, { borderColor: '#A69CFF80', transform: [{ rotate: '-32deg' }] }]}/>
-    <View style={[styles.orbit, { borderColor: '#A69CFF80', transform: [{ rotate: '32deg' }] }]}/>
-    <View style={[styles.cornerGlyph, styles.storeGlyph, { backgroundColor: colors.citrus }]}><Store color={colors.accentInk} size={31} strokeWidth={1.7}/></View>
-    <View style={styles.centerGlyph}><ShoppingBasket color="#F4F3FF" size={75} strokeWidth={1.5}/><View style={[styles.basketSpark, { backgroundColor: colors.citrus }]}/></View>
-    <View style={[styles.cornerGlyph, styles.bagGlyph, { backgroundColor: colors.coral }]}><ShoppingBag color={colors.accentInk} size={29} strokeWidth={1.8}/></View>
-    <View style={styles.stageMark}><Mark color="#F4F3FF" size={25}/></View>
+  return <View style={[styles.stage, { height: Math.max(170, Math.min(385, height * .39)) }]}>
+    <Image source={marketPhoto} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }}/>
+    <View style={styles.photoLabel}><View style={styles.photoDot}/><T kind="mono" color="#FFFFFF" style={{ fontSize: 10, letterSpacing: .8 }}>BASMATI RICE · 5 KG</T></View>
   </View>;
 }
 
 export function RetailArt() {
-  const { colors, darkMode } = useByoo();
+  const { colors } = useByoo();
+  const [pooled, setPooled] = useState(false);
   const unit = riceExample(1);
-  return <View style={[styles.receiptStage, { backgroundColor: darkMode ? '#3a292c' : '#fde6de' }]}>
-    <View style={[styles.priceBacking, { backgroundColor: colors.coral }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Wheat size={80} color={colors.accentInk} strokeWidth={1.3}/></View>
-    <View style={[styles.priceTicket, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={[row, { gap: 8 }]}><ShoppingBag size={16} color={colors.primaryDeep}/><T kind="mono" color={colors.muted}>BASMATI RICE · 5 KG</T></View>
-      <View style={[styles.ticketRule, { borderColor: colors.border }]}/>
-      <T kind="small" color={colors.muted}>Retail, one bag</T>
-      <T kind="hero" style={styles.priceAmount}>{money(unit.retailTotal)}</T>
+  return <View style={[styles.quote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <ProductPhoto product={{ sku: 'RICE-5KG' }} style={{ width: '100%', aspectRatio: 2.3 }}/>
+    <View style={styles.quoteBody}>
+      <View style={[row, { gap: 8 }]}><ShoppingBag size={16} color={colors.primaryDeep}/><T kind="mono" color={colors.muted}>ONE 5 KG BAG · EXAMPLE</T></View>
+      <T accessibilityLiveRegion="polite" kind="hero" style={styles.priceAmount}>{money(pooled ? unit.totalPayable : unit.retailTotal)}</T>
+      <T kind="small" color={colors.muted}>{pooled ? 'Wholesale price plus the Rs 40 order fee.' : 'The price of buying the bag at retail.'}</T>
+      <View accessibilityRole="tablist" style={[row, { gap: 6 }]}>{['Retail', 'In a pool'].map((label, index) => {
+        const selected = pooled === Boolean(index);
+        return <Pressable accessibilityRole="tab" accessibilityState={{ selected }} key={label} onPress={() => setPooled(Boolean(index))}
+          style={({ pressed }) => [styles.priceMode, { backgroundColor: selected ? colors.lavender : colors.elevated, borderColor: selected ? colors.primary : colors.elevated, opacity: pressed ? .75 : 1 }]}>
+          <T kind="label" color={selected ? colors.primaryDeep : colors.text}>{label}</T></Pressable>;
+      })}</View>
     </View>
   </View>;
 }
@@ -163,12 +161,17 @@ export function ProtectionArt() {
 
 export function HubArt() {
   const { colors } = useByoo();
+  const [revealed, setRevealed] = useState(false);
+  const Toggle = revealed ? EyeOff : Eye;
   return <View style={[styles.panel, { backgroundColor: colors.lavender }]}>
     <View style={between}><View style={[row, { flex: 1 }]}><Store size={24} color={colors.primaryDeep}/><T kind="label" style={{ flex: 1 }}>Your collection pass</T></View><LockKeyhole size={19} color={colors.primaryDeep}/></View>
     <View style={styles.passSlots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: 4 }, (_, index) => <View key={index} style={[styles.passSlot, { backgroundColor: colors.surface }]}><View style={[styles.passDot, { backgroundColor: colors.primary }]}/></View>)}
+      {'2746'.split('').map((digit, index) => <View key={index} style={[styles.passSlot, { backgroundColor: colors.surface }]}>
+        {revealed ? <T kind="value">{digit}</T> : <View style={[styles.passDot, { backgroundColor: colors.primary }]}/>}</View>)}
     </View>
-    <T kind="small" color={colors.muted}>Available after your order passes inspection at the hub.</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={revealed ? 'Hide practice code' : 'Reveal practice code'} onPress={() => setRevealed(!revealed)}
+      style={({ pressed }) => [row, { minHeight: 44, opacity: pressed ? .65 : 1 }]}><Toggle size={17} color={colors.primaryDeep}/><T kind="label" color={colors.primaryDeep}>{revealed ? 'Hide practice code' : 'Reveal practice code'}</T></Pressable>
+    <T accessibilityLiveRegion="polite" kind="small" color={colors.muted}>{revealed ? 'Practice code 2746. Your own code appears after hub inspection.' : 'Try a sample collection pass.'}</T>
   </View>;
 }
 
@@ -194,23 +197,12 @@ export function ReadyArt({ sector, hasProfile }: { sector: string; hasProfile: b
 }
 
 const styles = StyleSheet.create({
-  stage: { borderRadius: 30, backgroundColor: '#5144E8', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  blueGrid: { position: 'absolute', inset: 0, transform: [{ rotate: '-14deg' }, { scale: 1.2 }] },
-  gridRule: { position: 'absolute', top: -70, bottom: -70, width: 1, backgroundColor: '#A69CFF45' },
-  horizontalRule: { left: -70, right: -70, bottom: undefined, width: undefined, height: 1 },
-  orbit: { position: 'absolute', width: '85%', height: '45%', borderRadius: '50%', borderWidth: 1 },
-  cornerGlyph: { position: 'absolute', height: 63, width: 63, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
-  storeGlyph: { top: '14%', left: '11%', transform: [{ rotate: '-12deg' }] },
-  bagGlyph: { bottom: '15%', right: '11%', transform: [{ rotate: '12deg' }] },
-  centerGlyph: { width: 130, height: 130, borderRadius: 65, justifyContent: 'center', alignItems: 'center', backgroundColor: '#32249e', borderColor: '#B4ADFF', borderWidth: 1 },
-  basketSpark: { position: 'absolute', width: 9, height: 9, borderRadius: 5, top: 29, right: 35 },
-  stageMark: { position: 'absolute', right: 16, top: 16 },
-  receiptStage: { padding: 23, borderRadius: 25, overflow: 'hidden', minHeight: 208, alignItems: 'flex-end', justifyContent: 'center' },
-  priceBacking: { position: 'absolute', left: 22, top: 20, bottom: 20, width: 141, borderRadius: 20, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-9deg' }] },
-  priceTicket: { minWidth: '71%', maxWidth: '94%', padding: 16, borderRadius: 16, borderWidth: 1, gap: 4 },
-  ticketRule: { borderBottomWidth: 1, borderStyle: 'dashed', marginVertical: 8 },
+  stage: { borderRadius: 17, backgroundColor: '#B86B4F', overflow: 'hidden' },
+  photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: '#211A2BE8', borderRadius: 5, paddingHorizontal: 9, paddingVertical: 5 },
+  photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#DAF273' },
+  priceMode: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9 },
   priceAmount: { fontSize: 34, lineHeight: 42, letterSpacing: -1.7 },
-  panel: { borderRadius: 25, padding: 18, gap: 13 },
+  panel: { borderRadius: 16, padding: 18, gap: 13 },
   poolNumber: { marginTop: 3, fontSize: 36, lineHeight: 45 },
   achievement: { width: 45, height: 45, borderRadius: 23, justifyContent: 'center', alignItems: 'center' },
   dots: { gap: 6 },
@@ -222,7 +214,7 @@ const styles = StyleSheet.create({
   quantity: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   quantityValue: { minWidth: 34, textAlign: 'center', fontVariant: ['tabular-nums'] },
   quantityButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  quote: { borderWidth: 1, borderRadius: 25, overflow: 'hidden' },
+  quote: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   savings: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 19, paddingVertical: 14 },
   quoteBody: { padding: 17, gap: 10 },
   quoteLines: { paddingTop: 11, borderTopWidth: 1, gap: 9 },

@@ -21,7 +21,7 @@ export default function Create(){
     const pool=await api<Pool>('/pools/seed',body,key.current.id);
     router.replace({pathname:'/pool/[id]',params:{id:pool.id}});
   }
-  return <Page><Back/><T kind="hero">Create a pool</T>{!user?<AuthGate description="Sign in to create a single-product pool in an approved sector." returnTo="/create"/>:<>
+  return <Page><Back/><T kind="hero">Create a pool</T>{!user?<AuthGate description="Sign in to create a single-product pool in your sector." returnTo={productId ? '/create?productId='+encodeURIComponent(productId) : '/create'}/>:<>
     {!review?<><Field label="Find one product" value={search} onChangeText={setSearch} placeholder="Search the catalog"/><Status loading={catalog.loading&&!catalog.data} error={catalog.error} refresh={catalog.refresh} empty={catalog.data?.length===0?'No matching products. Try another search.':undefined}/>
       <View style={{...row,flexWrap:'wrap'}}>{catalog.data?.map(x=><Chip key={x.id} label={x.name+' · '+x.unit} active={selected===x.id} onPress={()=>{setSelected(x.id);setQuantity(1);}}/>)}</View>
       <T kind="subhead">Pool sector</T><View style={{...row,flexWrap:'wrap'}}>{sectors.map(s=><Chip key={s.id} label={s.label} active={sector===s.id} onPress={()=>setSector(s.id)}/>)}</View>

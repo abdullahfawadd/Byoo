@@ -157,7 +157,7 @@ export function Checkout({id}: {id:string}) {
   const value=order.data;
   const canCheckout=value.status==="PLEDGED"&&value.pool.status==="THRESHOLD_MET"&&beforeDeadline;
   return <><div className="page-head market-head"><div><p className="eyebrow">Simulated payment</p><h1>Checkout</h1></div></div>
-    <div className="content-grid"><section className="panel stack"><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p><PriceQuote quote={value}/></section>
+    <div className="content-grid"><section className="panel checkout-receipt"><div className="checkout-product"><ProductArt product={value.pool.product} decorative /><div><p className="eyebrow">Order summary · {value.pool.sector}</p><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p></div></div><PriceQuote quote={value}/></section>
     <section className="panel stack"><div className="protection"><LockKeyhole size={36}/></div><h2>Authorize mock escrow</h2><p>Escrow status: {statusLabel(value.ledgerState)}.</p>
     {value.pool.checkoutDeadline&&<p>Authorize by {dateLabel(value.pool.checkoutDeadline)}.</p>}
     {canCheckout?<>

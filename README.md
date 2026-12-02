@@ -2,6 +2,10 @@
 
 **Better buying, together.** Byoo is an Islamabad-based academic product for combining neighborhood orders to reach wholesale minimums. It models authorization, escrow, wholesale fulfillment, neighborhood collection and refunds in a simulated ledger.
 
+[Open the consumer market](https://byoo-market.vercel.app/) · [Open operations](https://byoo-operations.vercel.app/) · [Download the ARM64 Android APK](https://github.com/abdullahfawadd/Byoo/releases/download/byoo-latest/Byoo-latest.apk)
+
+The Android demo includes its application bundle, uses the Android debug signing certificate and connects directly to the hosted API. Build provenance and checksums accompany the APK on [GitHub Releases](https://github.com/abdullahfawadd/Byoo/releases/tag/byoo-latest).
+
 ## Workspace
 
 | Path | Purpose |

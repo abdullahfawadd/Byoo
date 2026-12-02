@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, ChevronDown, CircleCheck, ClipboardCheck, Database, ExternalLink, FileClock, FileText, Fingerprint, Plus, Search } from "lucide-react";
+import { ChevronDown, Database, ExternalLink, FileClock, FileText, Fingerprint, Search } from "lucide-react";
 import type { AIOverview, AuditRecord, Category, Dispute, DisputeResolution, ModelMetrics, Product, SupplierOffer } from "@byoo/contracts";
 import { formatPkr } from "@byoo/contracts";
-import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table } from "./ui";
+import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table, WorkspaceTabs } from "./ui";
 import { sectorName, shortId, useOperation, useRecords } from "../lib/operations";
 
 function NewProduct() {
@@ -43,8 +43,8 @@ export function SuppliersView() {
   const [active, setActive] = useState("offers");
   const [search, setSearch] = useState("");
   return <><Heading title="Supplier catalogue" description="Inspect simulated supplier stock and configure products for buying pools."/>
-    <div className="segments" role="group" aria-label="Catalogue sections">{[["offers", "Supplier stock"], ["products", "Product catalogue"], ["create", "Create product"]].map(([id, label]) =>
-      <button key={id} aria-pressed={active === id} onClick={() => setActive(id!)}>{id === "create" && <Plus size={16} aria-hidden="true"/>}{label}</button>)}</div>
+    <WorkspaceTabs name="catalogue" label="Catalogue sections" value={active} select={setActive}
+      options={[{ id: "offers", label: "Supplier stock" }, { id: "products", label: "Product catalogue" }, { id: "create", label: "Create product" }]}>
     {active === "create" ? <Panel title="Create catalogue product" detail="Enter prices as whole paisa. One rupee equals 100 paisa."><NewProduct/></Panel> :
       <Panel title={active === "offers" ? "Supplier stock" : "Product catalogue"} actions={<label className="filter search"><span className="sr-only">Search catalogue</span><Search size={16} aria-hidden="true"/><input type="search" placeholder="Search catalogue" value={search} onChange={e => setSearch(e.target.value)}/></label>}>
         {active === "offers" ? <Data query={offers}>{items => {
@@ -59,16 +59,16 @@ export function SuppliersView() {
             <tr key={p.id}><th scope="row">{p.name}<small>{p.sku}</small></th><td>{p.category.name}</td><td>{p.unit}</td><td>{p.targetMoq}</td>
               <td>{formatPkr(p.retailPrice)}</td><td>{formatPkr(p.wholesalePrice)}</td></tr>)}</Table> : <Empty>No products match your search.</Empty>;
         }}</Data>}
-      </Panel>}
+      </Panel>}</WorkspaceTabs>
   </>;
 }
 
-function Case({ item }: { item: Dispute }) {
+function Case({ item, expanded }: { item: Dispute; expanded: boolean }) {
   const action = useOperation();
   const [resolution, setResolution] = useState<DisputeResolution>("NO_REFUND");
   const open = item.status === "OPEN";
   const evidence = item.evidenceUrl && /^https?:\/\//i.test(item.evidenceUrl) ? item.evidenceUrl : null;
-  return <details className="case" data-dispute-id={item.id} data-order-id={item.orderId}>
+  return <details className="case" open={expanded || undefined} data-dispute-id={item.id} data-order-id={item.orderId}>
     <summary><span className="record-identity"><span className="record-icon"><FileText size={21} aria-hidden="true"/></span>
       <span><span className="eyebrow">Order {shortId(item.orderId)}</span><strong>{item.category.toLowerCase().replaceAll("_", " ")}</strong>
         <small>{item.consumer?.name || "Consumer"} · <LocalTime value={item.createdAt}/></small></span></span>
@@ -101,25 +101,23 @@ function Case({ item }: { item: Dispute }) {
   </details>;
 }
 
-export function DisputesView() {
+export function DisputesView({ selectedCase }: { selectedCase?: string } = {}) {
   const query = useRecords<Dispute[]>("/admin/disputes");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState("ALL");
   return <><Heading title="Dispute queue" description="Review consumer reports, record decisions and issue simulated refunds."/>
     <Data query={query}>{items => {
-      const rows = items.filter(item => !filter || item.status === filter);
-      const open = items.filter(item => item.status === "OPEN").length;
-      return <>
-        <div className="metrics three">
-          <Metric label="Open" value={open} icon={<AlertCircle size={19}/>} tone={open ? "attention" : undefined}/>
-          <Metric label="Under review" value={items.filter(item => item.status === "UNDER_REVIEW").length} icon={<ClipboardCheck size={19}/>}/>
-          <Metric label="Resolved" value={items.filter(item => item.status === "RESOLVED").length} icon={<CircleCheck size={19}/>}/>
-        </div>
-        <Panel title="Consumer disputes" detail={`${rows.length} ${rows.length === 1 ? "case" : "cases"}`} actions={<label className="filter">Status<select value={filter} onChange={e => setFilter(e.target.value)}>
-          <option value="">All statuses</option><option value="OPEN">Open</option><option value="UNDER_REVIEW">Under review</option>
-          <option value="RESOLVED">Resolved</option></select></label>}>
-          {rows.length ? rows.map(item => <Case item={item} key={item.id}/>) : <Empty>{filter ? "No disputes match this status." : "No disputes have been submitted."}</Empty>}
+      const rows = items.filter(item => filter === "ALL" || item.status === filter).sort((a,b) =>
+        Number(b.id === selectedCase) - Number(a.id === selectedCase)
+          || Number(a.status === "RESOLVED") - Number(b.status === "RESOLVED")
+          || a.createdAt.localeCompare(b.createdAt));
+      const options = [{ id: "ALL", label: "All cases" }, { id: "OPEN", label: "Open" },
+        { id: "UNDER_REVIEW", label: "Under review" }, { id: "RESOLVED", label: "Resolved" }]
+        .map(option => ({ ...option, count: option.id === "ALL" ? items.length : items.filter(item => item.status === option.id).length }));
+      return <WorkspaceTabs name="cases" label="Dispute status" value={filter} options={options} select={setFilter}>
+        <Panel title="Consumer disputes" detail={selectedCase && rows.some(item => item.id === selectedCase) ? "Selected case appears first." : "Unresolved cases appear first, ordered by submission time."}>
+          {rows.length ? rows.map(item => <Case item={item} expanded={item.id === selectedCase} key={item.id}/>) : <Empty>{filter === "ALL" ? "No disputes have been submitted." : "No disputes match this status."}</Empty>}
         </Panel>
-      </>;
+      </WorkspaceTabs>;
     }}</Data></>;
 }
 

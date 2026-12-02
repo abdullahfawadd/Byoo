@@ -17,32 +17,32 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
     const r=await fetch(origin+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(key?{"Idempotency-Key":key}:{})},body:body?JSON.stringify(body):undefined});
     return {status:r.status,headers:r.headers,json:await r.json()};
   }
-  async function otp(phone:string,client="mobile"){
-    const p=hmac(phone);await redis.del("byoo:resend:"+p,"byoo:lock:"+p,"byoo:tries:"+p);
-    const c=await call("/auth/request-otp",{phone});assert.equal(c.status,200,JSON.stringify(c.json));
-    const r=await call("/auth/verify-otp",{phone,challengeId:c.json.challengeId,otp:process.env.OTP_DEMO_CODE??"123456",client});
+  async function otp(email:string,client="mobile"){
+    const p=hmac(email);await redis.del("byoo:resend:"+p,"byoo:lock:"+p,"byoo:tries:"+p);
+    const c=await call("/auth/request-otp",{email});assert.equal(c.status,200,JSON.stringify(c.json));
+    const r=await call("/auth/verify-otp",{email,challengeId:c.json.challengeId,otp:process.env.OTP_DEMO_CODE??"123456",client});
     assert.equal(r.status,200,JSON.stringify(r.json));return r;
   }
   async function expect(path:string,body:object|undefined,token:string,code=200,key=randomUUID()){
     const r=await call(path,body,token,key);assert.equal(r.status,code,JSON.stringify(r.json));return r.json;
   }
-  const u=await otp("+923000000001"),a=await otp(process.env.LBI_DEMO_PHONE??"+923000000002"),g=await otp(process.env.ADMIN_DEMO_PHONE??"+923000000003");
-  const member=await otp("+923000000108");
+  const u=await otp("household-001@byoo.test"),a=await otp(process.env.LBI_DEMO_EMAIL??"lbi@byoo.test"),g=await otp(process.env.ADMIN_DEMO_EMAIL??"platform@byoo.test");
+  const member=await otp("household-108@byoo.test");
   const token=u.json.accessToken,lbi=a.json.accessToken,platform=g.json.accessToken,memberToken=member.json.accessToken;
   await expect("/auth/profile",{name:"Test consumer",sector:"G-9"},token);
   await expect("/auth/profile",{name:"Second test consumer",sector:"G-9"},memberToken);
   assert.equal((await call("/admin/ledger",undefined,token)).status,403);
   assert.equal((await call("/admin/ledger",undefined,lbi)).status,403);
-  const browser=await otp("+923000000104","web");
+  const browser=await otp("household-104@byoo.test","web");
   assert.equal(browser.json.accessToken,undefined);assert.match(browser.headers.get("set-cookie")??"",/HttpOnly/i);
-  const late=await otp("+923000000105");const rotating=await call("/auth/refresh",{refreshToken:late.json.refreshToken});
+  const late=await otp("household-105@byoo.test");const rotating=await call("/auth/refresh",{refreshToken:late.json.refreshToken});
   assert.equal(rotating.status,200);assert.equal((await call("/auth/refresh",{refreshToken:late.json.refreshToken})).status,401);
   await expect("/auth/logout",{},rotating.json.accessToken);
   assert.equal((await call("/auth/me",undefined,rotating.json.accessToken)).status,401);
-  const badPhone="+923000000106";await redis.del("byoo:resend:"+hmac(badPhone),"byoo:lock:"+hmac(badPhone),"byoo:tries:"+hmac(badPhone));
-  const ch=(await call("/auth/request-otp",{phone:badPhone})).json.challengeId;
-  for(const expected of [401,401,429])assert.equal((await call("/auth/verify-otp",{phone:badPhone,otp:"999998",challengeId:ch})).status,expected);
-  assert.equal((await call("/auth/request-otp",{phone:badPhone})).status,429);
+  const badEmail="household-106@byoo.test";await redis.del("byoo:resend:"+hmac(badEmail),"byoo:lock:"+hmac(badEmail),"byoo:tries:"+hmac(badEmail));
+  const ch=(await call("/auth/request-otp",{email:badEmail})).json.challengeId;
+  for(const expected of [401,401,429])assert.equal((await call("/auth/verify-otp",{email:badEmail,otp:"999998",challengeId:ch})).status,expected);
+  assert.equal((await call("/auth/request-otp",{email:badEmail})).status,429);
   const fixture=await db.product.findUniqueOrThrow({where:{id:"RICE-5KG"}});
   async function product(moq:number){
     const id="TEST-"+randomUUID();await db.product.create({data:{...fixture,id,sku:id,moq}});

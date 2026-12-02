@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gridCount, money, normalizePhone, remaining, riceExample } from '../src/lib/format';
+import { gridCount, money, normalizeEmail, remaining, riceExample } from '../src/lib/format';
 import { resolveApiBase } from '../src/lib/endpoint';
+import { restoreStep } from '../src/lib/onboarding-steps';
 
-test('normalizes local, pasted and prefixed Pakistan mobile numbers', () => {
-  for (const value of ['03001234567', '300 123 4567', '+92 300 1234567']) assert.equal(normalizePhone(value), '+923001234567');
-  assert.equal(normalizePhone('0511234567'), null);
+test('normalizes email identifiers and rejects invalid addresses before requesting a code', () => {
+  assert.equal(normalizeEmail('  Shopper+POOL@Example.PK  '), 'shopper+pool@example.pk');
+  for (const value of ['', 'no-domain', 'a@@sample.pk', 'buyer@sample', 'two people@example.pk', 'x'.repeat(250) + '@example.pk']) {
+    assert.equal(normalizeEmail(value), null);
+  }
+});
+test('restores earlier onboarding progress, including a saved phone sign-in', () => {
+  assert.equal(restoreStep('phone'), 'email');
+  for (const step of ['email', 'otp', 'hub', 'location', 'ready']) assert.equal(restoreStep(step), step);
+  assert.equal(restoreStep(undefined), 'welcome');
 });
 test('rice calculator charges the fee once per order', () => {
   assert.equal(riceExample(2).netSavings, 68000);

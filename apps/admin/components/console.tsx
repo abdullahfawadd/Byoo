@@ -6,6 +6,7 @@ import { partnerMarkPaths } from "@byoo/design";
 import { sectors } from "@byoo/contracts";
 import type { User } from "@byoo/contracts";
 import { useEffect, useRef, useSyncExternalStore, useState } from "react";
+import Link from "next/link";
 import { api, ApiError, errorText } from "../lib/api";
 import { sectorName } from "../lib/operations";
 import { AnalyticsView, AuditView, DashboardView, DisputesView, LedgerView, MLView, SuppliersView } from "./platform";
@@ -25,6 +26,11 @@ const lbi = [
   { id:"review", label:"Approval queue", icon:ClipboardCheck, page:LbiQueue },
   { id:"fulfillment", label:"Fulfillment", icon:PackageCheck, page:FulfillmentView },
 ] as const;
+function subscribeLocation(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+const currentLocation = () => window.location.hash.replace(/^#\/?/, "");
 function subscribe(callback: () => void) {
   const preference = matchMedia("(prefers-color-scheme: dark)");
   preference.addEventListener("change", callback);
@@ -42,15 +48,14 @@ function Brand() {
 
 function PilotMap() {
   return <svg className="pilot-map" aria-hidden="true" viewBox="0 0 500 240">
-    <defs><pattern id="districts" height="28" width="28" patternTransform="rotate(-32)" patternUnits="userSpaceOnUse">
-      <path d="M0 28V0h28" fill="none" stroke="currentColor" strokeOpacity=".19"/></pattern></defs>
+    <defs><pattern id="districts" height="36" width="44" patternUnits="userSpaceOnUse">
+      <path d="M0 36V0h44" fill="none" stroke="currentColor" strokeOpacity=".16"/></pattern></defs>
     <rect height="240" width="500" fill="url(#districts)"/>
-    <path d="M-20 184L117 98l88 12 129-74 53 11L510-24M10 234l157-94 92-2 106-65 161 33" stroke="currentColor" strokeOpacity=".38" fill="none"/>
     {sectors.map(s => {
       const x = 38 + (s.lng - 72.9757) * 3820;
       const y = 25 + (33.722 - s.lat) * 3370;
-      return <g key={s.id} transform={"translate(" + x + " " + y + ")"}><circle r="12" fill="none" stroke="currentColor" opacity=".42"/>
-        <circle r="3.5" fill="currentColor"/><text x="10" y="-10">{s.label}</text></g>;
+      return <g key={s.id} transform={"translate(" + x + " " + y + ")"}><circle r="9" fill="none" stroke="currentColor" opacity=".42"/>
+        <circle r="3" fill="currentColor"/><text x="9" y="-6">{s.label}</text></g>;
     })}
   </svg>;
 }
@@ -71,29 +76,31 @@ function ThemeSwitch() {
 
 function Login() {
   const client=useQueryClient();
-  const [phone,setPhone]=useState("");
+  const [email,setEmail]=useState("");
   const [otp,setOtp]=useState("");
-  const challenge=useMutation({mutationFn:()=>api<{challengeId:string}>("/auth/request-otp",{method:"POST",body:{phone:phone.trim()}})});
-  const signIn=useMutation({mutationFn:()=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{phone:phone.trim(),otp,challengeId:challenge.data?.challengeId,client:"web"}}),
+  const address = email.trim().toLowerCase();
+  const challenge=useMutation({mutationFn:()=>api<{challengeId:string}>("/auth/request-otp",{method:"POST",body:{email:address}})});
+  const signIn=useMutation({mutationFn:()=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{email:address,otp,challengeId:challenge.data?.challengeId,client:"web"}}),
   onSuccess:({user})=>client.setQueryData(["operations-user"],user)});
   return <main id="content" className="login-screen">
     <div className="login-poster"><Brand/>
-      <div className="poster-copy"><h1>Marketplace<br/>operations.</h1><p>Manage buying pools, neighborhood fulfillment and the simulated ledger.</p></div>
-      <PilotMap/><p className="poster-footer"><MapPin size={16}/> Islamabad pilot</p>
+      <div className="poster-copy"><h1>Marketplace<br/>operations.</h1><p>Sector approvals, purchase orders and consumer casework for the Islamabad pilot.</p></div>
+      <figure className="coverage"><PilotMap/><figcaption><span><MapPin size={15} aria-hidden="true"/>Islamabad pilot</span><span>{sectors.length} sectors</span></figcaption></figure>
     </div>
     <div className="login-content">
       <div className="login-theme"><ThemeSwitch/></div>
       <section className="login-card" aria-labelledby="sign-in-heading">
         <span className="login-icon"><LockKeyhole size={23} aria-hidden="true"/></span>
         <h2 id="sign-in-heading">Sign in to Byoo Operations</h2>
-        <p>{challenge.isSuccess ? <>Enter the six-digit code for <strong>{phone.trim()}</strong>.</> : "Use your assigned platform or simulated LBI phone number."}</p>
+        <p>{challenge.isSuccess ? <>Enter the six-digit code sent to <strong>{address}</strong>.</> : "Use the email address assigned to your platform or LBI account."}</p>
         <form onSubmit={event=>{event.preventDefault();if(challenge.isSuccess)signIn.mutate();else challenge.mutate();}}>
-          {!challenge.isSuccess?<label>Phone number<input value={phone} onChange={event=>setPhone(event.target.value)} autoComplete="tel" type="tel" placeholder="+92 300 0000000" required/></label>:
+          {!challenge.isSuccess?<label>Email address<input value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" type="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required disabled={challenge.isPending}/></label>:
           <label>Verification code<input value={otp} onChange={event=>setOtp(event.target.value.replace(/\D/g,""))} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>}
           <button className="action" disabled={challenge.isPending||signIn.isPending}>{challenge.isSuccess?"Verify code":"Send code"}<ArrowRight size={16} aria-hidden="true"/></button>
-          {challenge.isSuccess&&<button className="action secondary" type="button" onClick={()=>{challenge.reset();signIn.reset();setOtp("");}}>Change number</button>}
+          {challenge.isSuccess&&<button className="action secondary" type="button" disabled={signIn.isPending} onClick={()=>{challenge.reset();signIn.reset();setOtp("");}}>Change email</button>}
           <StatusMessage error={signIn.error ?? challenge.error}/>
         </form>
+        <Link className="tour-link" href="/tour">Preview the operations workspace <ArrowRight size={15} aria-hidden="true"/></Link>
       </section>
       <p className="login-environment"><FlaskConical size={15} aria-hidden="true"/> Academic simulation</p>
     </div>
@@ -102,7 +109,8 @@ function Login() {
 
 export function Console() {
   const client=useQueryClient();
-  const [selected,setSelected]=useState("");
+  const location = useSyncExternalStore(subscribeLocation, currentLocation, () => "");
+  const [selected, record] = location.split("/");
   const [menu,setMenu]=useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement>(null);
@@ -111,7 +119,7 @@ export function Console() {
     const ended = () => {
       client.removeQueries({ queryKey: ["operations"] });
       client.setQueryData(["operations-user"], null);
-      setSelected("");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setMenu(false);
     };
     window.addEventListener("byoo-session-ended", ended);
@@ -119,12 +127,15 @@ export function Console() {
   }, [client]);
   useEffect(() => {
     if (!menu) return;
+    const mobile = matchMedia("(max-width: 768px)");
+    const resize = () => { if (!mobile.matches) setMenu(false); };
+    mobile.addEventListener("change", resize);
     navigation.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
     function dismiss(event: KeyboardEvent) {
       if (event.key === "Escape") closeMenu();
     }
     window.addEventListener("keydown", dismiss);
-    return () => window.removeEventListener("keydown", dismiss);
+    return () => { window.removeEventListener("keydown", dismiss); mobile.removeEventListener("change", resize); };
   }, [menu]);
   const session=useQuery({queryKey:["operations-user"],queryFn:async()=>{
     try{return await api<User>("/auth/me");}catch(error){
@@ -132,15 +143,15 @@ export function Console() {
       throw error;
     }
   },retry:false});
-  const logout=useMutation({mutationFn:()=>api("/auth/logout",{method:"POST",body:{}}),onSuccess:()=>{client.clear();client.setQueryData(["operations-user"],null);setSelected("");setMenu(false);}});
+  const logout=useMutation({mutationFn:()=>api("/auth/logout",{method:"POST",body:{}}),onSuccess:()=>{client.clear();client.setQueryData(["operations-user"],null);window.history.replaceState(null, "", window.location.pathname + window.location.search);setMenu(false);}});
   function closeMenu() {
     setMenu(false);
     menuToggle.current?.focus();
   }
   function navigate(id: string) {
-    setSelected(id);
+    window.location.hash = "/" + id;
     setMenu(false);
-    content.current?.focus();
+    requestAnimationFrame(() => content.current?.focus());
     window.scrollTo({ top: 0 });
   }
   if(session.isPending) return <main id="content" className="surface status-page"><Brand/><p role="status">Checking your session…</p></main>;
@@ -152,6 +163,7 @@ export function Console() {
   const active=nav.find(item=>item.id===selected)??nav[0]!;
   let view;
   if (active.id === "overview") view = <DashboardView navigate={navigate}/>;
+  else if (active.id === "disputes") view = <DisputesView key={record} selectedCase={record}/>;
   else if (active.id === "review") view = <LbiQueue openFulfillment={() => navigate("fulfillment")}/>;
   else {
     const Page = active.page;
@@ -159,20 +171,36 @@ export function Console() {
   }
   return <div className="ops-shell">
     {menu && <button className="menu-scrim" type="button" onClick={closeMenu} tabIndex={-1} aria-label="Close navigation"/>}
-    <aside id="operations-navigation" className={`sidebar ${menu ? "open" : ""}`}>
+    <aside id="operations-navigation" className={`sidebar ${menu ? "open" : ""}`} role={menu ? "dialog" : undefined}
+      aria-modal={menu || undefined} aria-label={menu ? "Operations menu" : undefined}
+      onKeyDown={event => {
+        if (!menu || event.key !== "Tab") return;
+        const stops = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+        const first = stops[0], last = stops[stops.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }}>
       <div className="sidebar-brand"><Brand/><button type="button" className="icon menu-dismiss" onClick={closeMenu} aria-label="Close navigation"><X size={20}/></button></div>
       <div className="workspace-label"><span className="location-icon"><MapPin size={17} aria-hidden="true"/></span>
         <div><strong>{lbiRole && session.data.sector ? sectorName(session.data.sector) + ", Islamabad" : "Islamabad pilot"}</strong>
           <small>{lbiRole ? "Simulated LBI" : "Platform administrator"}</small></div>
       </div>
-      <nav aria-label="Operations navigation" ref={navigation}>{nav.map(({id,label,icon:Icon}) => (
+      <nav aria-label="Operations navigation" ref={navigation}>{(lbiRole ? [
+        { title: "Hub operations", ids: ["review", "fulfillment"] }
+      ] : [
+        { title: "Marketplace", ids: ["overview", "analytics", "suppliers"] },
+        { title: "Casework & finance", ids: ["disputes", "ledger"] },
+        { title: "Monitoring", ids: ["models", "audit"] },
+      ]).map(group => <div className="nav-group" key={group.title}><p>{group.title}</p>{group.ids.map(key => {
+        const { id, label, icon: Icon } = nav.find(item => item.id === key)!;
+        return (
         <button data-tab-id={id} aria-current={active.id === id ? "page" : undefined} key={id} onClick={() => navigate(id)}>
           <Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight className="nav-chevron" size={15} aria-hidden="true"/>
         </button>
-      ))}</nav>
+      );})}</div>)}</nav>
       <div className="sidebar-footer"><FlaskConical size={18} aria-hidden="true"/><div><strong>Simulation</strong><p>Financial and fulfillment activity is simulated.</p></div></div>
     </aside>
-    <div className="ops-body">
+    <div className="ops-body" inert={menu || undefined}>
       <header className="topbar">
         <div className="breadcrumb"><button ref={menuToggle} className="icon menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="operations-navigation" onClick={() => menu ? closeMenu() : setMenu(true)}><Menu size={20}/></button>
           <span>Operations</span><ChevronRight className="breadcrumb-divider" size={14} aria-hidden="true"/><strong>{active.label}</strong>

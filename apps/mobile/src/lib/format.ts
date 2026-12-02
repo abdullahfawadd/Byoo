@@ -3,10 +3,9 @@ import { estimateOrder, formatPkr } from '@byoo/contracts';
 export const money = formatPkr;
 export const readable = (s: string) => s.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 export const asError = (e: unknown) => e instanceof Error ? e.message : 'Something went wrong. Please try again.';
-export const normalizePhone = (s: string) => {
-  const digits = s.replace(/\D/g, '');
-  const local = digits.startsWith('92') ? digits.slice(2) : digits.replace(/^0/, '');
-  return /^3\d{9}$/.test(local) ? '+92' + local : null;
+export const normalizeEmail = (input: string) => {
+  const email = input.trim().toLowerCase();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 };
 export const remaining = (date: string, now = Date.now()) => {
   const minutes = Math.max(0, Math.ceil((Date.parse(date) - now) / 60000));

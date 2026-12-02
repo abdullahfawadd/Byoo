@@ -46,17 +46,17 @@ export function Back({ label = 'Back', onPress }: { label?: string; onPress?: ()
 }
 export function Card({ children, style }: React.PropsWithChildren<{style?: StyleProp<ViewStyle>}>) {
   const { colors } = useByoo();
-  return <View style={[{ padding: 18, gap: 12, borderRadius: 22, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth }, style]}>{children}</View>;
+  return <View style={[{ paddingTop: 16, paddingBottom: 6, gap: 11, borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, style]}>{children}</View>;
 }
 export function Button({ label, onPress, secondary, busy, disabled, arrow = false, testID }: { label: string; onPress: () => void; secondary?: boolean; busy?: boolean; disabled?: boolean; arrow?: boolean; testID?: string }) {
   const { colors } = useByoo(); const tint = secondary ? colors.text : colors.onPrimary;
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={({pressed}) => [row, { minHeight: 52, justifyContent: 'center', borderRadius: 15, paddingHorizontal: 15, paddingVertical: 11, backgroundColor: secondary ? colors.surface : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, opacity: disabled || busy ? .55 : pressed ? .82 : 1 }]}>
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={({pressed}) => [row, { minHeight: 52, justifyContent: 'center', borderRadius: 13, paddingHorizontal: 15, paddingVertical: 11, backgroundColor: secondary ? colors.surface : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, opacity: disabled || busy ? .55 : pressed ? .82 : 1 }]}>
     {busy ? <ActivityIndicator color={tint}/> : <><T kind="label" color={tint}>{label}</T>{arrow && <ArrowRight size={18} color={tint}/>}</>}
   </Pressable>;
 }
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   const { colors } = useByoo();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 15, paddingVertical: 10, justifyContent: 'center', backgroundColor: active ? colors.primary : colors.surface, borderRadius: 22, borderColor: active ? colors.primary : colors.border, borderWidth: 1 }}><T kind="label" color={active ? colors.onPrimary : colors.text}>{label}</T></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center', backgroundColor: active ? colors.lavender : colors.surface, borderRadius: 12, borderColor: active ? colors.primary : colors.border, borderWidth: 1, opacity: pressed ? .7 : 1 })}><T kind="label" color={active ? colors.primaryDeep : colors.text}>{label}</T></Pressable>;
 }
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const { colors } = useByoo();

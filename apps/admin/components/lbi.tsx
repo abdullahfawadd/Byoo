@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Boxes, ChevronDown, CircleCheck, ClipboardCheck, Clock3, FileCheck2, MapPin, Package, PackageCheck, Truck, Users } from "lucide-react";
 import type { Fulfillment, Pool } from "@byoo/contracts";
-import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table } from "./ui";
+import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, StatusMessage, Table, WorkspaceTabs } from "./ui";
 import { sectorName, shortId, useOperation, useRecords } from "../lib/operations";
 
 export function LbiQueue({ openFulfillment }: { openFulfillment: () => void }) {
@@ -12,6 +12,7 @@ export function LbiQueue({ openFulfillment }: { openFulfillment: () => void }) {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
+  const [sort, setSort] = useState("deadline");
   function submit(pool: Pool, approve: boolean) {
     setMessage("");
     action.mutate({
@@ -34,9 +35,11 @@ export function LbiQueue({ openFulfillment }: { openFulfillment: () => void }) {
         <Metric label="Pledged units" value={items.reduce((sum, pool) => sum + pool.currentQuantity, 0)} icon={<Boxes size={19}/>}/>
         <Metric label="Participants across pools" value={items.reduce((sum, pool) => sum + pool.participants, 0)} icon={<Users size={19}/>}/>
       </div>
-      <Panel title="Pools awaiting review">
+      <Panel title="Pools awaiting review" actions={<label className="filter">Sort by<select value={sort} onChange={event => setSort(event.target.value)}>
+        <option value="deadline">Earliest deadline</option><option value="quantity">Most pledged units</option></select></label>}>
         {!items.length && <Empty>No pools are waiting for approval.</Empty>}
-        {items.map(pool => <article className="queue-record" data-pool-id={pool.id} key={pool.id}>
+        {items.toSorted((a,b) => sort === "quantity" ? b.currentQuantity - a.currentQuantity :
+          (a.checkoutDeadline || "~").localeCompare(b.checkoutDeadline || "~")).map(pool => <article className="queue-record" data-pool-id={pool.id} key={pool.id}>
           <div className="record-title"><div className="record-identity"><span className="record-icon"><Package size={22} aria-hidden="true"/></span>
             <div><p className="eyebrow">{sectorName(pool.sector)} · {shortId(pool.id)}</p><h3>{pool.product.name}</h3></div>
           </div><Badge value={pool.status}/></div>
@@ -168,20 +171,17 @@ function Shipment({ item }: { item: Fulfillment }) {
 
 export function FulfillmentView() {
   const orders = useRecords<Fulfillment[]>("/lbi/orders");
-  const [stage, setStage] = useState("");
+  const [stage, setStage] = useState("ALL");
   return <><Heading title="Fulfillment" description="Advance simulated purchase orders from supplier confirmation through collection."/>
     <Data query={orders}>{items => {
-      const visible = items.filter(item => !stage || item.status === stage);
-      return <>
-        <div className="fulfillment-metrics">
-          {fulfillmentStages.map(({ id, label, icon: Icon }) => (
-            <Metric label={label} value={items.filter(item => item.status === id).length} icon={<Icon size={19}/>} key={id}/>
-          ))}
-        </div>
-        <Panel title="Purchase orders" detail={`${visible.length} ${visible.length === 1 ? "order" : "orders"}`} actions={<label className="filter">Stage<select value={stage} onChange={e => setStage(e.target.value)}>
-          <option value="">All stages</option>{fulfillmentStages.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></label>}>
-          {visible.length ? visible.map(item => <Shipment key={item.id} item={item}/>) : <Empty>{stage ? "No purchase orders match this stage." : "No purchase orders have been created."}</Empty>}
+      const visible = items.filter(item => stage === "ALL" || item.status === stage);
+      const options = [{ id: "ALL", label: "All orders", count: items.length }, ...fulfillmentStages.map(({ id, label }) => ({
+        id, label, count: items.filter(item => item.status === id).length,
+      }))];
+      return <WorkspaceTabs name="fulfillment" label="Fulfillment stage" value={stage} select={setStage} options={options}>
+        <Panel title="Purchase orders" detail={`${visible.length} ${visible.length === 1 ? "order" : "orders"}`}>
+          {visible.length ? visible.map(item => <Shipment key={item.id} item={item}/>) : <Empty>{stage !== "ALL" ? "No purchase orders match this stage." : "No purchase orders have been created."}</Empty>}
         </Panel>
-      </>;
+      </WorkspaceTabs>;
     }}</Data></>;
 }

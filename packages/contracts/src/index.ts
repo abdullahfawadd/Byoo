@@ -21,7 +21,8 @@ export type DisputeResolution = "NO_REFUND" | "FULL_REFUND" | "PARTIAL_REFUND";
 
 export interface User {
   id: string;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   role: Role;
   name: string | null;
   sector: Sector | null;

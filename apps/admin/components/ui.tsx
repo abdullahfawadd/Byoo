@@ -1,4 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { CircleAlert, CircleCheck, Inbox, LoaderCircle } from "lucide-react";
 import { formatPkr } from "@byoo/contracts";
 import { errorText } from "../lib/api";
@@ -37,6 +38,24 @@ export function Table({labels,children}: {labels:string[];children:React.ReactNo
   </table></div>;
 }
 export function Money({value}: {value:number}) {return <span className="money">{formatPkr(value)} <small>SIMULATED</small></span>;}
+export function WorkspaceTabs({ name, label, value, options, select, children }: {
+  name: string; label: string; value: string;
+  options: { id: string; label: string; count?: number }[];
+  select: (value: string) => void; children: React.ReactNode;
+}) {
+  return <div className="workspace-tabs">
+    <div className="workspace-tab-strip" data-astryx-theme="neutral">
+      <TabList role="tablist" aria-label={label} value={value} onChange={select} overflow="scroll" hasDivider>
+        {options.map(option => <Tab key={option.id} value={option.id} label={option.label}
+          endContent={option.count === undefined ? undefined : <span className="tab-count">{option.count}</span>}
+          id={name + "-tab-" + option.id} panelId={name + "-panel-" + option.id}/>)}
+      </TabList>
+    </div>
+    {options.map(option => <div key={option.id} id={name + "-panel-" + option.id}
+      aria-labelledby={name + "-tab-" + option.id} role="tabpanel" hidden={option.id !== value}
+      tabIndex={option.id === value ? 0 : -1}>{option.id === value && children}</div>)}
+  </div>;
+}
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="feedback empty"><span className="empty-icon"><Inbox size={23} aria-hidden="true"/></span><p>{children}</p></div>;
 }

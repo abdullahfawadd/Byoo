@@ -29,16 +29,16 @@ services:
           name: byoo-ml
           property: hostport
       - key: OTP_PROVIDER
-        value: twilio
-      - key: TWILIO_ACCOUNT_SID
+        value: resend
+      - key: RESEND_API_KEY
         sync: false
-      - key: TWILIO_AUTH_TOKEN
+      - key: BYOO_AUTH_FROM
+        value: signin@orbytelabs.tech
+      - key: BYOO_REFRESH_DEMO_POOLS
+        value: "1"
+      - key: LBI_DEMO_EMAIL
         sync: false
-      - key: TWILIO_VERIFY_SERVICE_SID
-        sync: false
-      - key: LBI_DEMO_PHONE
-        sync: false
-      - key: ADMIN_DEMO_PHONE
+      - key: ADMIN_DEMO_EMAIL
         sync: false
   - type: pserv
     name: byoo-ml

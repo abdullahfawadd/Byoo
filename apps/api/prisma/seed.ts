@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { emailSchema } from "../src/email-otp.js";
 import { sectors } from "@byoo/contracts";
 import { db,hours } from "../src/db.js";
 import { audit } from "../src/http.js";
@@ -36,17 +37,20 @@ async function seed(tx:Tx){
     }
   }
   const hosted=process.env.NODE_ENV==="production";
-  const lbiPhone=process.env.LBI_DEMO_PHONE??(hosted?"synthetic:lbi-01":"+923000000002");
-  const adminPhone=process.env.ADMIN_DEMO_PHONE??(hosted?"synthetic:platform-01":"+923000000003");
-  for(const phone of [process.env.LBI_DEMO_PHONE,process.env.ADMIN_DEMO_PHONE]){
-    if(phone && !/^\+923\d{9}$/.test(phone)) throw new Error("Operator phone must use the +923XXXXXXXXX format");
+  // Keep the legacy fixture IDs so existing orders and audit entries retain their owners.
+  const operatorEmail=(configured:string|undefined,local:string)=>configured?emailSchema.parse(configured):hosted?null:local;
+  const lbiEmail=operatorEmail(process.env.LBI_DEMO_EMAIL,"lbi@byoo.test");
+  const adminEmail=operatorEmail(process.env.ADMIN_DEMO_EMAIL,"platform@byoo.test");
+  if(lbiEmail && lbiEmail===adminEmail) throw new Error("Each operator role requires a separate email");
+  async function operator(phone:string,email:string|null,role:string,name:string) {
+    return tx.user.upsert({where:{phone},create:{phone,email,role,name,sector:"G-9"},update:{email}});
   }
-  if(lbiPhone===adminPhone) throw new Error("Demo admin phones must be distinct");
-  const lbi=await tx.user.upsert({where:{phone:lbiPhone},create:{phone:lbiPhone,role:"LBI_ADMIN",name:"SYNTH-LBI-01",sector:"G-9"},update:{}});
-  await tx.user.upsert({where:{phone:adminPhone},create:{phone:adminPhone,role:"PLATFORM_ADMIN",name:"Synthetic platform operator",sector:"G-9"},update:{}});
+  const lbi=await operator(hosted?"synthetic:lbi-01":"+923000000002",lbiEmail,"LBI_ADMIN","SYNTH-LBI-01");
+  await operator(hosted?"synthetic:platform-01":"+923000000003",adminEmail,"PLATFORM_ADMIN","Synthetic platform operator");
   const users=await Promise.all([101,102].map(n=>{
     const phone=hosted?"synthetic:household-"+n:"+923000000"+n;
-    return tx.user.upsert({where:{phone},create:{phone,name:"Synthetic household "+n,sector:"G-9"},update:{}});
+    const email=hosted?null:"household-"+n+"@byoo.test";
+    return tx.user.upsert({where:{phone},create:{phone,email,name:"Synthetic household "+n,sector:"G-9"},update:{email}});
   }));
   const scenario=[
     ["G-9",0,38,"FORMING"],["G-9",1,34,"FORMING"],["G-9",2,20,"FORMING"],["G-9",3,35,"FORMING"],["G-9",4,12,"FORMING"],["G-9",5,18,"FORMING"],
@@ -55,7 +59,14 @@ async function seed(tx:Tx){
   ] as const;
   for(const [sector,index,quantity,status] of scenario){
     const [productId,,,,retail,wholesale,moq]=catalog[index];
-    const pid=stableId([sector,productId,status].join("."));
+    const key=[sector,productId,status].join(".");
+    let pid=stableId(key);
+    if(process.env.BYOO_REFRESH_DEMO_POOLS==="1" && status==="FORMING"){
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${sector+"/"+productId},0))`;
+      const live=await tx.pool.findFirst({where:{sector,productId,status:{in:["FORMING","THRESHOLD_MET"]},expiresAt:{gt:new Date()}},select:{id:true}});
+      if(live) continue;
+      pid=stableId(key+"."+new Date().toISOString().slice(0,10));
+    }
     if(await tx.pool.findUnique({where:{id:pid}})) continue;
     const hub=sectors.find(s=>s.id===sector)!;
     const age=status==="FORMING"?6:16;

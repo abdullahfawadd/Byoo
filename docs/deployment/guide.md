@@ -46,7 +46,7 @@ pnpm --filter @byoo/admin dev
 pnpm --filter @byoo/mobile start
 ```
 
-The API uses port 4000, inference 8000, consumer web 3000 and operations 3001. The two Next.js apps support `BYOO_API_URL` as their backend origin. Set `NEXT_PUBLIC_BYOO_SOCKET_URL` to the browser-accessible API origin for pool updates. Android emulator networking defaults to `http://10.0.2.2:4000`. Use the local LAN address or an approved HTTPS deployment for a physical phone. The local OTP simulator must be explicitly enabled and use the configured code. LBI and platform fixture numbers come from `LBI_DEMO_PHONE` and `ADMIN_DEMO_PHONE`. The seeded G-9 rice pool begins at 38 units. The two synthetic contributor accounts ending in 0101 and 0102 each own 19 of those units. All three orders need checkout before approval.
+The API uses port 4000, inference 8000, consumer web 3000 and operations 3001. The two Next.js apps support `BYOO_API_URL` as their backend origin. Set `NEXT_PUBLIC_BYOO_SOCKET_URL` to the browser-accessible API origin for pool updates. Android emulator networking defaults to `http://10.0.2.2:4000`. Use the local LAN address or an approved HTTPS deployment for a physical phone. The local OTP simulator must be explicitly enabled and use the configured code. LBI and platform staff addresses come from `LBI_DEMO_EMAIL` and `ADMIN_DEMO_EMAIL`. Local defaults are lbi@byoo.test and platform@byoo.test. The seeded G-9 rice pool begins at 38 units. The two synthetic contributor accounts household-101@byoo.test and household-102@byoo.test each own 19 of those units. All three orders need checkout before approval.
 
 ### Android
 
@@ -68,7 +68,7 @@ Native Google map tiles require the Android-restricted `EXPO_PUBLIC_GOOGLE_MAPS_
 2. Create an Upstash Redis endpoint that supports BullMQ commands and supports no-eviction behavior for job keys. Provide its TLS Redis URL through `REDIS_URL`.
 3. Configure the Render API and private inference service from the deployment configuration. Use the same random `INTERNAL_API_TOKEN` on both. Run migrations before traffic. Keep the inference service private and supply its URL via `ML_URL`.
 4. Create two Vercel projects connected to this monorepo with roots `apps/web` and `apps/admin`. Enable access to shared workspace packages at build time. Both use a server-only `BYOO_API_URL` pointing at the API. On the API, set `TRUSTED_ORIGINS` to the exact HTTPS web origins.
-5. Configure phone verification, administrative phone assignments and Firebase before inviting hosted users. Run public deployment smoke checks against actual hosts and verify role-based access independently.
+5. Configure email verification, administrative email assignments and Firebase before inviting hosted users. Run public deployment smoke checks against actual hosts and verify role-based access independently.
 
 API readiness checks both the PostGIS extension and Redis. Inference readiness requires valid model metadata and a loadable classifier. API HTTP paths are under `/v1`. Mobile EAS preview uses the hosted HTTPS API URL configured at build time.
 
@@ -78,7 +78,7 @@ Link the Expo project and configure Android credentials for the EAS `preview` pr
 
 The `byoo-review-vX.Y.Z` tag workflow builds an Android 10+ ARM64 APK with embedded JavaScript and the Android debug signing certificate. It requires the repository variable `EXPO_PUBLIC_API_URL` to point to a deployed HTTPS Byoo API and checks service identity, PostGIS, Redis, and catalog health before compiling. It publishes `Byoo-review.apk` to the tagged GitHub prerelease with its checksum, source commit and API origin. The connected app uses the packaged HTTPS endpoint automatically. EAS preview and production builds use the corresponding EAS environment and Android signing credentials.
 
-Local Expo development can use the emulator host at `http://10.0.2.2:4000` or a local development `EXPO_PUBLIC_API_URL`. The released app uses HTTPS and protects saved sessions by binding them to that API origin. Simulator OTP is restricted to non-production API environments. Configure a real Twilio Verify service and explicitly authorized operator phone numbers on the hosted API before testing sign-in.
+Local Expo development can use the emulator host at `http://10.0.2.2:4000` or a local development `EXPO_PUBLIC_API_URL`. The released app uses HTTPS and protects saved sessions by binding them to that API origin. Simulator OTP is restricted to non-production API environments. Set `OTP_PROVIDER=resend`, a domain-scoped `RESEND_API_KEY`, and `BYOO_AUTH_FROM=signin@orbytelabs.tech` on the API. Configure the two authorized operator addresses separately. Each operator must verify possession of their mailbox. Never expose the sending key to either frontend.
 
 ## Backups and rollback
 
