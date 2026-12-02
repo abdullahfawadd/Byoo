@@ -3,26 +3,36 @@ import { openAsBlob } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sha256, versionTag } from './apk.mjs';
+import { checkPreviewApi, sha256, versionTag } from './apk.mjs';
 
 export async function releaseFiles(dir, tag, commit) {
   assert.ok(versionTag.test(tag) || tag === 'byoo-latest', 'Invalid release tag');
   const file = tag === 'byoo-latest' ? 'Byoo-latest.apk' : `Byoo-${tag}.apk`;
   const info = JSON.parse(await readFile(join(dir, 'build-info.json'), 'utf8'));
-  assert.equal(info.profile, 'preview');
+  if (info.profile === 'gradle-standalone') {
+    assert.equal(tag, 'byoo-latest', 'Versioned EAS releases require the preview profile');
+    assert.equal(info.signing, 'Android debug certificate');
+    assert.equal(info.embeddedBundle, 'Hermes');
+    assert.deepEqual(info.architectures, ['arm64-v8a']);
+    assert.equal(info.easBuildId, null);
+    checkPreviewApi(info.apiOrigin);
+  } else {
+    assert.equal(info.profile, 'preview');
+    assert.match(info.easBuildId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i);
+  }
   assert.equal(info.packageName, 'pk.byoo.mobile');
   assert.equal(info.commit, commit);
   assert.equal(info.ref, tag === 'byoo-latest' ? 'main' : tag);
-  assert.match(info.easBuildId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i);
   assert.equal(info.file, file);
   const files = [];
-  for (const name of [file, file + '.sha256', 'build-info.json']) {
+  for (const name of [file, file + '.sha256', 'build-info.json', 'SHA256SUMS.txt']) {
     const path = join(dir, name);
     files.push({ name, path, size: (await stat(path)).size, digest: 'sha256:' + await sha256(path) });
   }
   assert.equal(files[0].digest, 'sha256:' + info.sha256);
   assert.equal(files[0].size, info.sizeBytes);
   assert.equal(await readFile(files[1].path, 'utf8'), `${info.sha256}  ${file}\n`);
+  assert.equal(await readFile(files[3].path, 'utf8'), `${info.sha256}  ${file}\n${files[2].digest.slice(7)}  build-info.json\n`);
   return { info, files };
 }
 
@@ -131,10 +141,13 @@ export async function promote(gh, tag, info, files) {
       await gh.moveTag(tag, info.commit);
       rollback.push(() => gh.moveTag(tag, originalSha));
     }
+    const buildDescription = info.profile === 'gradle-standalone'
+      ? `Standalone ARM64 demonstration for Android 10+. Signed with the Android debug certificate. Connects to ${info.apiOrigin} automatically. Payments and fulfillment are simulated.`
+      : `EAS build \`${info.easBuildId}\`.`;
     await gh.edit(release.id, {
       draft: false, prerelease: rolling, make_latest: rolling ? 'false' : 'true',
       target_commitish: info.commit, name: rolling ? 'Byoo latest Android preview' : 'Byoo ' + tag,
-      body: `Internal Android preview for commit \`${info.commit}\`.\n\nEAS build \`${info.easBuildId}\`.\n\nAPK SHA-256 \`${info.sha256}\`.\n\n[Build run](${info.runUrl})`
+      body: `[Download the Android APK](https://github.com/abdullahfawadd/Byoo/releases/download/${tag}/${info.file})\n\n${buildDescription}\n\nCommit \`${info.commit}\`\n\nAPK SHA-256 \`${info.sha256}\`\n\n[Build run](${info.runUrl})`
     });
   } catch (error) {
     for (const undo of rollback.reverse()) {
@@ -144,7 +157,7 @@ export async function promote(gh, tag, info, files) {
   }
   assert.equal(await gh.tagCommit(tag), info.commit, 'Published Git tag does not match the verified build');
   for (const asset of await gh.assets(release.id)) {
-    if (/^(?:prior-\d+|staged-[a-f\d]{64})-(?:Byoo-[\w.-]+\.apk(?:\.sha256)?|build-info\.json)$/.test(asset.name)) await gh.remove(asset.id);
+    if (/^(?:prior-\d+|staged-[a-f\d]{64})-(?:Byoo-[\w.-]+\.apk(?:\.sha256)?|build-info\.json|SHA256SUMS\.txt)$/.test(asset.name)) await gh.remove(asset.id);
   }
   console.log(`Published ${tag} at ${info.commit}`);
 }

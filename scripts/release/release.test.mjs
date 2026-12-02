@@ -43,12 +43,23 @@ test('refuses altered workflow artifacts, incorrect commit, and debug provenance
   await writeFile(join(dir, file.name), bytes);
   await writeFile(join(dir, file.name + '.sha256'), digest + '  ' + file.name + '\n');
   const metadata = join(dir, 'build-info.json');
-  await writeFile(metadata, JSON.stringify(data));
-  assert.equal((await releaseFiles(dir, tag, commit)).files.length, 3);
+  async function writeManifest(record) {
+    const json = JSON.stringify(record);
+    await writeFile(metadata, json);
+    const hash = createHash('sha256').update(json).digest('hex');
+    await writeFile(join(dir, 'SHA256SUMS.txt'), `${digest}  ${file.name}\n${hash}  build-info.json\n`);
+  }
+  await writeManifest(data);
+  assert.equal((await releaseFiles(dir, tag, commit)).files.length, 4);
   await assert.rejects(releaseFiles(dir, tag, previous));
   await writeFile(metadata, JSON.stringify({ ...data, profile: 'gradle-debug' }));
   await assert.rejects(releaseFiles(dir, tag, commit));
-  await writeFile(metadata, JSON.stringify(data));
+  const standalone = { ...data, profile: 'gradle-standalone', easBuildId: null, embeddedBundle: 'Hermes',
+    architectures: ['arm64-v8a'], signing: 'Android debug certificate', apiOrigin: 'https://api.example.org' };
+  await writeManifest(standalone);
+  assert.equal((await releaseFiles(dir, tag, commit)).info.profile, 'gradle-standalone');
+  await assert.rejects(releaseFiles(dir, 'v1.0.0', commit));
+  await writeManifest(data);
   await writeFile(join(dir, file.name), 'different bytes');
   await assert.rejects(releaseFiles(dir, tag, commit));
 });

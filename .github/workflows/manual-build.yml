@@ -7,7 +7,7 @@ on:
         required: true
         type: choice
         default: gradle-debug
-        options: [gradle-debug, eas-preview]
+        options: [gradle-debug, gradle-standalone, eas-preview]
   workflow_call:
     inputs:
       mode:
@@ -36,6 +36,7 @@ jobs:
     env:
       EXPO_NO_TELEMETRY: '1'
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +78,23 @@ jobs:
           cd android
           bash gradlew --no-daemon --max-workers=2 :app:assembleDebug
           cp -- app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/candidate.apk"
+      - name: Build the standalone demonstration with the Android debug certificate
+        if: inputs.mode == 'gradle-standalone'
+        working-directory: apps/mobile
+        env:
+          NODE_ENV: production
+          BYOO_REQUIRE_HOSTED_API: '1'
+        run: |
+          node ../../scripts/release/apk.mjs hosted-api
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
+          cp -- app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/candidate.apk"
+          keytool -exportcert -keystore app/debug.keystore -alias androiddebugkey -storepass android \
+            -file "$RUNNER_TEMP/standalone-cert.der"
+          echo "EXPECTED_CERT_SHA256=$(sha256sum "$RUNNER_TEMP/standalone-cert.der" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
+          python3 ../../../scripts/release/check-standalone.py "$RUNNER_TEMP/candidate.apk"
       - name: Verify Android package, signature, SHA-256 and provenance
         env:
           BUILD_MODE: ${{ inputs.mode }}

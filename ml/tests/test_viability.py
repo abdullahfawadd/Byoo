@@ -23,8 +23,14 @@ def snapshot():
 
 
 @pytest.fixture
-def client():
-    with TestClient(main.app) as c:
+def service_headers(monkeypatch):
+    monkeypatch.setenv("INTERNAL_API_TOKEN", "byoo-pytest-service")
+    return {"Authorization": "Bearer byoo-pytest-service"}
+
+
+@pytest.fixture
+def client(service_headers):
+    with TestClient(main.app, headers=service_headers) as c:
         yield c
 
 
@@ -121,12 +127,12 @@ def test_opportunities_from_candidates(client, snapshot, monkeypatch):
     rows = response.json()
     assert [r["poolId"] for r in rows] == ["p1", "p2"]
     assert client.get("/v1/ai/hot-opportunities?sector=E-11", headers=authorization).json() == []
-    assert len(client.get("/v1/ai/hot-opportunities?limit=1").json()) == 1
+    assert len(client.get("/v1/ai/hot-opportunities?limit=1", headers=authorization).json()) == 1
 
 
-def test_unavailable_model(monkeypatch, tmp_path, snapshot):
+def test_unavailable_model(monkeypatch, tmp_path, snapshot, service_headers):
     monkeypatch.setenv("BYOO_MODEL_DIR", str(tmp_path))
-    with TestClient(main.app) as c:
+    with TestClient(main.app, headers=service_headers) as c:
         assert c.get("/health").status_code == 200
         assert c.get("/health/ready").status_code == 503
         first = c.post("/v1/ai/predict-viability", json=snapshot)

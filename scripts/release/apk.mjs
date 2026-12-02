@@ -102,10 +102,13 @@ export async function inspectApk(path) {
 
 async function verify(source, destination, env) {
   const { BUILD_MODE: mode, GITHUB_REF_NAME: ref, GITHUB_SHA: commit } = env;
-  assert.ok(['eas-preview', 'gradle-debug'].includes(mode), 'Unknown build mode');
+  assert.ok(['eas-preview', 'gradle-standalone', 'gradle-debug'].includes(mode), 'Unknown build mode');
   assert.match(commit, /^[a-f\d]{40}$/);
   if (mode === 'eas-preview') assert.match(env.EAS_BUILD_ID, uuid);
   const metadata = await inspectApk(source);
+  if (mode === 'gradle-standalone') {
+    assert.equal(metadata.signingCertificateSha256, env.EXPECTED_CERT_SHA256, 'Unexpected demonstration APK signer');
+  }
   const file = mode === 'gradle-debug' ? 'Byoo-debug.apk' : versionTag.test(ref) ? `Byoo-${ref}.apk` : 'Byoo-latest.apk';
   await mkdir(destination, { recursive: true });
   const target = join(destination, file);
@@ -113,13 +116,19 @@ async function verify(source, destination, env) {
   const digest = await sha256(target);
   const info = {
     file, sha256: digest, sizeBytes: (await stat(target)).size, ...metadata,
-    profile: mode === 'eas-preview' ? 'preview' : 'gradle-debug',
+    profile: mode === 'eas-preview' ? 'preview' : mode,
+    ...(mode === 'gradle-standalone' ? {
+      signing: 'Android debug certificate', embeddedBundle: 'Hermes', architectures: ['arm64-v8a'],
+      apiOrigin: new URL(checkPreviewApi(env.EXPO_PUBLIC_API_URL)).origin,
+    } : {}),
     easBuildId: env.EAS_BUILD_ID ?? null, commit, ref,
     runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
     runAttempt: Number(env.GITHUB_RUN_ATTEMPT), verifiedAt: new Date().toISOString()
   };
   await writeFile(join(destination, file + '.sha256'), `${digest}  ${file}\n`);
   await writeFile(join(destination, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+  const infoDigest = await sha256(join(destination, 'build-info.json'));
+  await writeFile(join(destination, 'SHA256SUMS.txt'), `${digest}  ${file}\n${infoDigest}  build-info.json\n`);
   console.log(`Verified ${file} (${metadata.packageName}, ${metadata.versionName}, SHA-256 ${digest})`);
 }
 

@@ -12,7 +12,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/manual-build.yml
     with:
-      mode: eas-preview
+      mode: ${{ vars.EAS_PROJECT_ID && 'eas-preview' || 'gradle-standalone' }}
     secrets:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
   publish:
