@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { check } from "./http.js";
+import { signInEmail } from "./sign-in-email.js";
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
@@ -30,9 +31,7 @@ export async function sendEmailCode(email: string, code: string, challengeId: st
       "Content-Type": "application/json", "Idempotency-Key": "byoo-login/" + challengeId,
     },
     body: JSON.stringify({
-      from: "Byoo <" + process.env.BYOO_AUTH_FROM + ">", to: [email], subject: "Your Byoo sign-in code",
-      text: `Your Byoo sign-in code is ${code}. It expires in two minutes. If you did not request this code, you can ignore this email.`,
-      html: `<!doctype html><html lang="en"><head><title>Your Byoo sign-in code</title></head><body style="font:16px/1.5 Arial,sans-serif;color:#171821"><main style="max-width:440px;margin:40px auto;padding:24px"><strong style="font-size:30px;color:#5144e8">byoo.</strong><h1 style="font-size:24px">Your sign-in code</h1><p>Enter this code in Byoo within two minutes.</p><p style="font:36px monospace;letter-spacing:5px">${code}</p><p>If you did not request this code, you can ignore this email.</p></main></body></html>`,
+      from: "Byoo <" + process.env.BYOO_AUTH_FROM + ">", to: [email], ...signInEmail(code),
     }),
   }).catch(() => null);
   check(response?.ok, 503, "OTP_DELIVERY_UNAVAILABLE", "We couldn’t send the email. Please try again shortly.");

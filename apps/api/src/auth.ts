@@ -7,6 +7,7 @@ import { check, actor, audit, digest } from "./http.js";
 import type { Session, User } from "./generated/prisma/client.js";
 
 import { emailSchema, issueCode, otpProvider, sendEmailCode } from "./email-otp.js";
+import { otpLifetimeSeconds } from "./sign-in-email.js";
 
 export const publicUser=(u:User)=>({id:u.id,phone:u.phone,email:u.email,name:u.name,sector:u.sector,role:u.role,preferences:u.preferences,profileComplete:!!(u.name&&u.sector)});
 const key=()=>new TextEncoder().encode(secret());
@@ -50,8 +51,8 @@ if redis.call('EXISTS',KEYS[1])==1 then return 'LOCKED' end
 if redis.call('SET',KEYS[2],'1','EX',30,'NX')==false then return 'RESEND' end
 local previous=redis.call('GET',KEYS[3])
 if previous then redis.call('DEL','byoo:challenge:'..previous) end
-redis.call('SET',KEYS[3],ARGV[1],'EX',120)
-redis.call('SET',KEYS[4],ARGV[2],'EX',120)
+redis.call('SET',KEYS[3],ARGV[1],'EX',ARGV[3])
+redis.call('SET',KEYS[4],ARGV[2],'EX',ARGV[3])
 return 'OK'`;
 const verifyOtp=`
 if redis.call('EXISTS',KEYS[1])==1 then return 'LOCKED' end
@@ -75,7 +76,7 @@ authRoutes.post("/auth/request-otp",async(req,res)=>{
   const challengeKey="byoo:challenge:"+challengeId;
   const activeKey="byoo:active:"+p;
   const cooldownKey="byoo:resend:"+p;
-  const result=await redis.eval(issueOtp,4,"byoo:lock:"+p,cooldownKey,activeKey,challengeKey,challengeId,hmac(challengeId+email+code));
+  const result=await redis.eval(issueOtp,4,"byoo:lock:"+p,cooldownKey,activeKey,challengeKey,challengeId,hmac(challengeId+email+code),otpLifetimeSeconds);
   check(result==="OK",429,result==="RESEND"?"OTP_RESEND_LIMIT":"OTP_LOCKED","Please wait before requesting another code.");
   if (provider === "resend") {
     try { await sendEmailCode(email,code,challengeId); }
@@ -85,7 +86,7 @@ authRoutes.post("/auth/request-otp",async(req,res)=>{
       throw error;
     }
   }
-  res.json({challengeId,expiresIn:120,resendAfter:30});
+  res.json({challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30});
 });
 authRoutes.post("/auth/verify-otp",async(req,res)=>{
   const {email,otp,challengeId,client}=z.object({email:emailSchema,challengeId:uuid,otp:z.string().regex(/^\d{6}$/),client:z.enum(["mobile","web"]).default("web")}).parse(req.body);
