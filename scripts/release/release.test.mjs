@@ -55,7 +55,9 @@ test('refuses altered workflow artifacts, incorrect commit, and debug provenance
   await writeFile(metadata, JSON.stringify({ ...data, profile: 'gradle-debug' }));
   await assert.rejects(releaseFiles(dir, tag, commit));
   const standalone = { ...data, profile: 'gradle-standalone', easBuildId: null, embeddedBundle: 'Hermes',
-    architectures: ['arm64-v8a'], signing: 'Android debug certificate', apiOrigin: 'https://api.example.org' };
+    architectures: ['arm64-v8a', 'x86_64'], signing: 'Android debug certificate', apiOrigin: 'https://api.example.org' };
+  await writeManifest({ ...standalone, architectures: ['arm64-v8a'] });
+  await assert.rejects(releaseFiles(dir, tag, commit));
   await writeManifest(standalone);
   assert.equal((await releaseFiles(dir, tag, commit)).info.profile, 'gradle-standalone');
   await assert.rejects(releaseFiles(dir, 'v1.0.0', commit));

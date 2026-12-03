@@ -13,7 +13,7 @@ export async function releaseFiles(dir, tag, commit) {
     assert.equal(tag, 'byoo-latest', 'Versioned EAS releases require the preview profile');
     assert.equal(info.signing, 'Android debug certificate');
     assert.equal(info.embeddedBundle, 'Hermes');
-    assert.deepEqual(info.architectures, ['arm64-v8a']);
+    assert.deepEqual(info.architectures, ['arm64-v8a', 'x86_64']);
     assert.equal(info.easBuildId, null);
     checkPreviewApi(info.apiOrigin);
   } else {

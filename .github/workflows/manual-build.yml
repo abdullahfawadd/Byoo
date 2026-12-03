@@ -88,7 +88,7 @@ jobs:
           node ../../scripts/release/apk.mjs hosted-api
           pnpm exec expo prebuild --platform android --no-install
           cd android
-          bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a \
+          bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 \
             -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
           cp -- app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/candidate.apk"
           keytool -exportcert -keystore app/debug.keystore -alias androiddebugkey -storepass android \

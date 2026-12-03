@@ -97,7 +97,8 @@ export async function inspectApk(path) {
   const verifier = fileURLToPath(new URL('./VerifyApkSignature.java', import.meta.url));
   const signature = run('java', ['--class-path', join(directory, 'lib', 'apksigner.jar'), verifier, path]).trim();
   assert.match(signature, /^[\da-f]{64}$/, 'APK verifier returned an invalid certificate digest');
-  return { packageName: 'pk.byoo.mobile', versionName, versionCode, signingCertificateSha256: signature };
+  const architectures = [...new Set([...listing.matchAll(/^lib\/([^/]+)\/[^/\r\n]+\.so\r?$/gm)].map(match => match[1]))].sort();
+  return { packageName: 'pk.byoo.mobile', versionName, versionCode, signingCertificateSha256: signature, architectures };
 }
 
 async function verify(source, destination, env) {
@@ -118,7 +119,7 @@ async function verify(source, destination, env) {
     file, sha256: digest, sizeBytes: (await stat(target)).size, ...metadata,
     profile: mode === 'eas-preview' ? 'preview' : mode,
     ...(mode === 'gradle-standalone' ? {
-      signing: 'Android debug certificate', embeddedBundle: 'Hermes', architectures: ['arm64-v8a'],
+      signing: 'Android debug certificate', embeddedBundle: 'Hermes',
       apiOrigin: new URL(checkPreviewApi(env.EXPO_PUBLIC_API_URL)).origin,
     } : {}),
     easBuildId: env.EAS_BUILD_ID ?? null, commit, ref,
