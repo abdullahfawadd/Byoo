@@ -5,6 +5,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../src/app.js";
 import { db,redis,hours } from "../src/db.js";
+import { seed } from "../prisma/fixtures.js";
 import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
 import { nearbyCompetitors } from "../src/ai.js";
@@ -110,4 +111,16 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   await evaluate(expired.id);const refunded=await expect("/escrow/orders/"+o.id,undefined,token);
   assert.equal(refunded.ledgerState,"REFUNDED_SIMULATED");assert.equal(refunded.refundedAmount,213000);
   assert.equal((await expect("/admin/ledger",undefined,platform)).totals.residual,0);
+  // Render may restart after the wall-clock expiry but before the next lifecycle sweep.
+  const stale=await db.pool.findFirstOrThrow({where:{status:"FORMING",sector:"G-9",productId:"RICE-5KG"}});
+  const refresh=process.env.BYOO_REFRESH_DEMO_POOLS;
+  try {
+    await db.pool.update({where:{id:stale.id},data:{createdAt:new Date(Date.now()-hours(51)),expiresAt:new Date(Date.now()-hours(3))}});
+    process.env.BYOO_REFRESH_DEMO_POOLS="1";
+    await db.$transaction(seed,{timeout:120000});
+    assert.equal(await db.pool.count({where:{sector:stale.sector,productId:stale.productId,status:"FORMING"}}),1);
+  } finally {
+    await db.pool.update({where:{id:stale.id},data:{createdAt:stale.createdAt,expiresAt:stale.expiresAt}});
+    if(refresh===undefined) delete process.env.BYOO_REFRESH_DEMO_POOLS;else process.env.BYOO_REFRESH_DEMO_POOLS=refresh;
+  }
 });

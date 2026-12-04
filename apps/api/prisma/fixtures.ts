@@ -63,8 +63,12 @@ export async function seed(tx:Tx){
     let pid=stableId(key);
     if(process.env.BYOO_REFRESH_DEMO_POOLS==="1" && status==="FORMING"){
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${sector+"/"+productId},0))`;
-      const live=await tx.pool.findFirst({where:{sector,productId,status:{in:["FORMING","THRESHOLD_MET"]},expiresAt:{gt:new Date()}},select:{id:true}});
-      if(live) continue;
+      // A FORMING row reserves this slot until the lifecycle worker expires it and refunds any holds.
+      const occupied=await tx.pool.findFirst({where:{sector,productId,OR:[
+        {status:"FORMING"},
+        {status:"THRESHOLD_MET",expiresAt:{gt:new Date()}},
+      ]},select:{id:true}});
+      if(occupied) continue;
       pid=stableId(key+"."+new Date().toISOString().slice(0,10));
     }
     if(await tx.pool.findUnique({where:{id:pid}})) continue;
