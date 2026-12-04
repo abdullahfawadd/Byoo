@@ -115,12 +115,18 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   const stale=await db.pool.findFirstOrThrow({where:{status:"FORMING",sector:"G-9",productId:"RICE-5KG"}});
   const refresh=process.env.BYOO_REFRESH_DEMO_POOLS;
   try {
-    await db.pool.update({where:{id:stale.id},data:{createdAt:new Date(Date.now()-hours(51)),expiresAt:new Date(Date.now()-hours(3))}});
     process.env.BYOO_REFRESH_DEMO_POOLS="1";
-    await db.$transaction(seed,{timeout:120000});
-    assert.equal(await db.pool.count({where:{sector:stale.sector,productId:stale.productId,status:"FORMING"}}),1);
+    const rollback=new Error("Discard test fixtures");
+    await assert.rejects(db.$transaction(async tx=>{
+      await tx.pool.update({where:{id:stale.id},data:{status:"CANCELLED_EXPIRED"}});
+      const {id:_id,...original}=stale;
+      const expired=await tx.pool.create({data:{...original,createdAt:new Date(Date.now()-hours(51)),expiresAt:new Date(Date.now()-hours(3))}});
+      await seed(tx);
+      const occupying=await tx.pool.findMany({where:{sector:stale.sector,productId:stale.productId,status:"FORMING"},select:{id:true}});
+      assert.deepEqual(occupying,[{id:expired.id}]);
+      throw rollback;
+    },{timeout:120000}),error=>error===rollback);
   } finally {
-    await db.pool.update({where:{id:stale.id},data:{createdAt:stale.createdAt,expiresAt:stale.expiresAt}});
     if(refresh===undefined) delete process.env.BYOO_REFRESH_DEMO_POOLS;else process.env.BYOO_REFRESH_DEMO_POOLS=refresh;
   }
 });
