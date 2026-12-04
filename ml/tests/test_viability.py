@@ -1,6 +1,7 @@
 import hashlib
 import json
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -11,6 +12,7 @@ from pooling import DATA_DIR, DERIVED, FEATURES, INPUTS, ML_DIR, MODEL_VERSION, 
 from service import main
 from service.radius import Evaluation, evaluate
 from training.generate import validate
+from training.evaluation import cohort_reference
 from training.train import scores
 
 
@@ -59,6 +61,47 @@ def test_registry_reproduces_holdout(client):
         assert observed[key] == pytest.approx(expected["holdout"][key], abs=1e-7)
     assert observed["confusionMatrix"] == expected["holdout"]["confusionMatrix"]
     assert set(metadata["models"]) == {"logistic", "randomForest", "xgboost"}
+
+
+def test_saved_diagnostics_reconcile_to_serialized_models(client):
+    meta = client.get("/v1/ai/metrics").json()
+    directory = ML_DIR / "models" / MODEL_VERSION
+    audit = directory / "evaluation"
+    for file, digest in meta["evaluationSha256"].items():
+        assert hashlib.sha256((audit / file).read_bytes()).hexdigest() == digest
+    predictions = pd.read_csv(audit / "holdout_predictions.csv")
+    holdout = pd.read_csv(DATA_DIR / "processed" / "test.csv")
+    pd.testing.assert_series_equal(predictions.poolId, holdout.poolId)
+    inputs = features(holdout)
+    future = holdout.assign(reachedMoq=1 - holdout.reachedMoq, finalQuantity=-999, outcomeAt="ignored")
+    pd.testing.assert_frame_equal(inputs, features(future))
+    for key in ["logistic", "randomForest"]:
+        path = directory / f"{key}.joblib"
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == meta["artifactSha256"][path.name]
+        np.testing.assert_allclose(joblib.load(path).predict_proba(inputs)[:, 1], predictions[key])
+    actual = main.registry().model
+    assert actual.num_boosted_rounds() == meta["models"]["xgboost"]["selectedParameters"]["fittedRounds"]
+    groups = pd.read_csv(audit / "group_metrics.csv")
+    for key, card in meta["models"].items():
+        exported = groups.loc[groups.model == key].drop(columns="model").reset_index(drop=True)
+        served = pd.DataFrame(card["holdoutGroups"])
+        pd.testing.assert_frame_equal(served, exported, check_dtype=False, atol=1e-9)
+        for group in card["holdoutGroups"]:
+            tp, fp, fn = group["tp"], group["fp"], group["fn"]
+            assert group["recall"] == pytest.approx(tp / (tp + fn) if tp + fn else 0)
+            assert group["precision"] == pytest.approx(tp / (tp + fp) if tp + fp else 0)
+    for (key, _), group in groups.groupby(["model", "dimension"]):
+        assert group.n.sum() == len(holdout)
+        expected = meta["models"][key]["holdout"]["confusionMatrix"]
+        assert group[["tn", "fp", "fn", "tp"]].sum().tolist() == np.ravel(expected).tolist()
+
+
+def test_cohort_reference_does_not_read_evaluation_labels():
+    train = pd.DataFrame({"sector": ["G-9", "G-9", "I-8"], "productSku": ["rice"] * 3,
+                          "reachedMoq": [1, 1, 0]})
+    query = pd.DataFrame({"sector": ["G-9", "F-7"], "productSku": ["rice", "oil"]})
+    result = cohort_reference(train, query)
+    np.testing.assert_allclose(result, [(2 + 20 * (2 / 3)) / 22, 2 / 3])
 
 
 def test_api_and_validation(client, snapshot):

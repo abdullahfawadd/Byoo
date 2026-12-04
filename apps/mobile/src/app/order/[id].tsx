@@ -1,3 +1,4 @@
+import { ReviewSheet, Timeline } from '@/components/order-ledger';
 import React,{useEffect,useRef,useState} from 'react';
 import { AppState,View } from 'react-native';
 import { router,useLocalSearchParams } from 'expo-router';
@@ -44,9 +45,14 @@ export default function OrderScreen(){
       <Card><T kind="subhead">Your order</T><QuoteRows quote={o}/>{o.refundedAmount>0&&<Pair label="Simulated refund" value={money(o.refundedAmount)}/>}</Card>
       {o.status==='PLEDGED'&&o.pool.status==='FORMING'&&<Card><T kind="subhead">Waiting for the group</T><T color={colors.muted}>Checkout opens when the minimum order quantity is reached.</T></Card>}
       {o.status==='PLEDGED'&&o.pool.status==='THRESHOLD_MET'&&deadline&&Date.parse(deadline)>now&&<Card><T kind="subhead">Simulated checkout</T><T kind="small" color={colors.muted}>Choose a simulated wallet. No real money moves.</T><View style={row}>{(['JAZZCASH','EASYPAISA'] as const).map(v=><Chip key={v} active={method===v} label={v==='JAZZCASH'?'JazzCash':'Easypaisa'} onPress={()=>{setMethod(v);setReview(false);}}/>)}</View>
-      {showReview&&<Pair label="Place into simulated escrow" value={money(o.totalPayable)} primary/>}<ErrorLine message={checkout.error}/><Button label={showReview?'Confirm simulated payment':'Review checkout'} busy={checkout.busy} onPress={()=>showReview?void checkout.run(pay):setReview(true)}/></Card>}
+      <Button label="Review checkout" onPress={()=>setReview(true)}/>
+      <ReviewSheet title="Review checkout" visible={showReview} close={()=>setReview(false)} busy={checkout.busy}>
+        <T color={colors.muted}>{o.pool.product.name} · {o.quantity} × {o.pool.product.unit}</T><QuoteRows quote={o}/>
+        <Pair label="Simulated wallet" value={method==='JAZZCASH'?'JazzCash':'Easypaisa'}/>
+        <ErrorLine message={checkout.error}/><Button label="Confirm simulated payment" busy={checkout.busy} onPress={()=>void checkout.run(pay)}/>
+      </ReviewSheet></Card>}
       {o.paymentReference&&<Card><Reveal identity={o.ledgerState}><View style={row}><ShieldCheck color={colors.success}/><T kind="subhead">Payment receipt</T></View></Reveal><Pair label="Wallet" value={readable(o.method||'')}/><T selectable kind="mono">{o.paymentReference}</T></Card>}
-      <Card><T kind="subhead">Pool timeline</T><Status loading={tracker.loading&&!tracker.data} error={tracker.error} refresh={tracker.refresh} empty={tracker.data?.events.length===0?'Awaiting the first event.':undefined}/>{tracker.data?.events.map(e=><View key={e.id}><T kind="label">{readable(e.type)}</T><T kind="mono" color={colors.muted}>{new Date(e.timestamp).toLocaleString()}</T></View>)}</Card>
+      <Card><T kind="subhead">Pool timeline</T><Status loading={tracker.loading&&!tracker.data} error={tracker.error} refresh={tracker.refresh} empty={tracker.data?.events.length===0?'Awaiting the first event.':undefined}/>{tracker.data && <Timeline events={tracker.data.events}/>}</Card>
       <Card><T kind="subhead">Collection hub</T><T kind="label">{o.pool.hub.name}</T><T color={colors.muted}>{o.pool.hub.address}</T><T kind="small">{o.pool.hub.instructions}</T>
         {o.status==='READY_FOR_PICKUP'&&<><ErrorLine message={handover.error}/>{code?<><View style={{alignSelf:'center',padding:12,backgroundColor:'white'}}><QRCode value={JSON.stringify({orderId:id,code:code.code})} size={142}/></View><T accessibilityLiveRegion="polite" kind="title" style={{textAlign:'center',fontFamily:'DMMono',letterSpacing:9}}>{code.code}</T><T kind="small">{code.expiresAt ? 'Expires '+new Date(code.expiresAt).toLocaleTimeString()+'. ' : 'Valid until collection. '}Show only at the hub.</T><Button secondary label="Hide code" onPress={()=>setCode(null)}/></>:<Button label="Reveal collection code" busy={handover.busy} onPress={()=>void handover.run(async()=>setCode(await api('/orders/'+id+'/handover')))}/>}</>}
       </Card>

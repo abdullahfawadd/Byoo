@@ -143,7 +143,9 @@ export interface LedgerOverview {
 }
 export interface ModelMetrics {
   rocAuc: number; prAuc: number; precision: number; recall: number; f1: number;
-  accuracy: number; brierScore: number; threshold: number;
+  accuracy: number; brierScore: number; threshold: number | null;
+  rocAucInterval?: { lower: number; upper: number };
+  holdoutGroups?: {dimension:string; group:string; n:number; observedRate:number; brierScore:number; recall:number; f1:number}[];
   confusionMatrix: number[][]; featureImportance: Record<string, number>;
 }
 export interface AIOverview {

@@ -30,6 +30,10 @@ services:
           property: hostport
       - key: OTP_PROVIDER
         value: resend
+      - key: NEON_AUTH_BASE_URL
+        sync: false
+      - key: NEON_AUTH_TRUSTED_ORIGIN
+        value: https://byoo-market.vercel.app
       - key: RESEND_API_KEY
         sync: false
       - key: BYOO_AUTH_FROM

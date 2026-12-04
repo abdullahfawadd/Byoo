@@ -7,6 +7,7 @@ import { createApp } from "../src/app.js";
 import { db,redis,hours } from "../src/db.js";
 import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
+import { nearbyCompetitors } from "../src/ai.js";
 
 test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
   assert.match(new URL(process.env.DATABASE_URL??"").pathname,/_test$/,"Run migrations and seed against a dedicated *_test database.");
@@ -51,6 +52,10 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   }
   const newPool=async(moq:number,q=1)=>expect("/pools/seed",{sector:"G-9",productId:await product(moq),quantity:q,durationHours:48},token,201);
   const p=await newPool(3,2);
+  const reference=await db.pool.findUniqueOrThrow({where:{id:p.id}});
+  assert.equal(await nearbyCompetitors(reference.productId,reference.lat,reference.lng,p.id),0);
+  assert.equal(await nearbyCompetitors(reference.productId,reference.lat+.01,reference.lng),1);
+  assert.equal(await nearbyCompetitors(reference.productId,reference.lat+.2,reference.lng),0);
   const geo=await call("/pools/nearby?sector=G-9");assert.ok(geo.json.some((v:{id:string})=>v.id===p.id));
   assert.equal((await call("/pools/nearby?lat=999&lng=73")).status,400);
   assert.equal((await call("/pools/join",{poolId:p.id,quantity:1,lat:33.0,lng:72.0},token,randomUUID())).status,403);

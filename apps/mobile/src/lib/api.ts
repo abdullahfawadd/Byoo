@@ -80,7 +80,7 @@ async function refresh() {
 export async function api<T>(path: string, body?: unknown, key?: string): Promise<T> {
   const oldToken = session?.accessToken;
   let response = await send(path, body, oldToken, key);
-  if (response.status === 401 && oldToken && !['/auth/refresh','/auth/logout','/auth/verify-otp','/auth/request-otp'].includes(path)) {
+  if (response.status === 401 && oldToken && !['/auth/refresh','/auth/logout','/auth/verify-otp','/auth/request-otp','/auth/password/signup','/auth/password/signin'].includes(path)) {
     if (oldToken === session?.accessToken) { rotate ??= refresh().finally(() => { rotate = undefined; }); await rotate; }
     if (session) response = await send(path, body, session.accessToken, key);
   }

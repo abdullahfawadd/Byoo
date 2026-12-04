@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { T, between, row } from '@/components/ui';
-import { marketPhoto, ProductPhoto } from '@/components/product-photo';
+import { ProductPhoto } from '@/components/product-photo';
+import { Quarter } from './quarter';
 import { money, riceExample } from '@/lib/format';
 import { useByoo } from '@/lib/state';
 
@@ -14,13 +15,8 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  const { height } = useWindowDimensions();
-  return <View style={[styles.stage, { height: Math.max(170, Math.min(385, height * .39)) }]}>
-    <Image source={marketPhoto} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }}/>
-    <View style={styles.photoLabel}><View style={styles.photoDot}/><T kind="mono" color="#FFFFFF" style={{ fontSize: 10, letterSpacing: .8 }}>BASMATI RICE · 5 KG</T></View>
-  </View>;
+  return <Quarter/>;
 }
-
 export function RetailArt() {
   const { colors } = useByoo();
   const [pooled, setPooled] = useState(false);

@@ -35,7 +35,7 @@ function Layout() {
     void Notifications.getLastNotificationResponseAsync().then(response=>{if(response){navigate(response);void Notifications.clearLastNotificationResponseAsync();}});
     return ()=>subscription.remove();
   },[ready]);
-  if (!ready || (!fonts && !fontError)) return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#5144E8'}}><Animated.View style={{opacity}}><Mark color="#D9F36A" size={90}/></Animated.View></View>;
+  if (!ready || (!fonts && !fontError)) return <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#171918'}}><Animated.View style={{opacity}}><Mark color="#F6F5F1" size={90}/></Animated.View></View>;
   return <><StatusBar style={darkMode?'light':'dark'}/><Stack screenOptions={{headerShown:false, animation: reduced?'none':'slide_from_right',contentStyle:{backgroundColor:colors.background}}}/></>;
 }
 export default function Root() {return <Provider><Layout/></Provider>;}

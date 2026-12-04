@@ -1,25 +1,54 @@
-# Synthetic Islamabad buying pools
+# Synthetic Islamabad buying pools · release 2
 
-The `isb-pools-synthetic-v1` release contains 14,000 independent observations generated with NumPy seed 42. It supports offline comparisons of MOQ forecasts and a reproducible local demo. Every pool, household arrival, and pledge is simulated. The files contain no personally identifiable information.
+`isb-pools-synthetic-v2` contains **14,000 independent pool trajectories**. One snapshot per trajectory records the information available while a pool is forming. A second table records **758,427 pool-hour observations**, including the terminal event. The target is whether the pledged quantity reaches the supplier minimum by the inclusive cutoff known at the snapshot. Seed 42 controls simulation and sampling. The unit of analysis is a pool. No customer, address, payment or supplier transaction was observed.
 
-## Simulation
+## Choose a file
 
-The generator samples one of nine Islamabad sectors and one of six packaged grocery SKUs, then assigns a 48- or 72-hour initial deadline. Each pool receives a hidden demand level, day-specific variation and a number of competing pools. Hourly Poisson arrivals respond to those variables, sector density, SKU demand, evening and weekend peaks, and the current radius. Households pledge one, two or three units with probabilities 0.67, 0.26 and 0.07. Sector and SKU weights are scenario assumptions. They have no census, survey or sales-data provenance.
+| File | Grain and use |
+|---|---|
+| [Snapshot CSV](pool_lifecycle_14000.csv) / [Parquet](pool_lifecycle_14000.parquet) | Equivalent 46-column tables for descriptive analysis and compatibility with tabular tools. |
+| [Pool hours](pool_hours.parquet) | Each row is one elapsed-hour boundary. Reconstruct pledges, competitors, radius and the cutoff in force at that moment. |
+| [Training](../processed/train.csv), [validation](../processed/validation.csv), [test](../processed/test.csv) | Chronological partitions with distinct pool IDs. Use training for fitting, validation for model choice and thresholds, and test for final scoring. |
+| [Dictionary](data_dictionary.md), [quality report](quality_report.json), [manifest](manifest.json) | Column definitions, cohort coverage, missing values, actual split dates and file SHA-256 digests. |
 
-The observation schedule includes new and partially filled pools. The simulator discards trajectories already closed at observation. A historical operator can expand still-forming pools near a prior expiry, moving the deadline by up to four hours within the 72-hour cap. The simulator freezes radius and cutoff at observation, draws remaining arrivals, and records whether the pool reaches MOQ. This estimates success under the current conditions. The operational worker separately evaluates BR-05, which may intervene later. Completing checkout, settlement, handover, and dispute resolution are separate business outcomes.
+## Provenance and sampling
 
-## Splits and audit
+Six packaged FMCG products and their minimums, retail references, wholesale prices and flat Rs 40 fee come from the project catalog. The sector weights, density and demand indices, shopping hours, basket distributions and time variation are modeling assumptions. They represent a possible Islamabad demonstration market. The source implements those assumptions in [the simulator](../../ml/generation/simulator.py).
 
-| Partition | Observations | Observation window (PKT, end exclusive) | Purpose |
-|---|---:|---|---|
-| Training | 10,000 | 2024-01-08 to 2024-08-05 | Fit parameters and the logistic scaler |
-| Validation | 2,000 | 2024-08-12 to 2024-09-23 | Choose hyperparameters and classification thresholds |
-| Test | 2,000 | 2024-10-01 to 2024-11-12 | Score frozen models |
+A pool begins with one household pledging one to three units. An initial deadline is sampled from 48, 54, 60, 66 or 72 hours. Hourly household arrivals depend on the SKU, density, weekday, hour, radius and local competition. Synthetic calendar cycles, persistent pool affinity, daily variation and temporary demand shocks produce heterogeneous trajectories. Competition evolves in six-hour steps and represents other forming pools for the same SKU within 10 km. Each trajectory has its own simulated local market. Pledges stop at the supplier MOQ. Conditional on enough demand, the final household may take the remaining unit or units.
 
-Each pool occurs once. Embargo gaps ensure all outcomes in an earlier partition are known before any pool in the following partition is created. Identifiers, final outcomes, raw timestamps and split information are excluded from model inputs. The generator checks schema-derived features, timestamps, class presence, radius and lifetime limits, duplicate IDs and missing cells. The release manifest records actual split boundaries, label counts, missing-value counts and SHA-256 hashes of both full files and all three split CSVs. [Release manifest](manifest.json)
+Observation times are sampled within three fixed calendar windows. Pool age at observation lies halfway between hourly boundaries. The generator made 18,397 candidate draws to retain 14,000 still-forming pools. The omitted 4,397 had already reached MOQ or expired before their scheduled snapshot. This conditioning matters when estimating completion rates.
+
+Before observation an illustrative operator can widen discovery while a pool approaches expiry and extend by up to four hours within the 72-hour cap. After observation, the simulator holds the radius and cutoff fixed to define a consistent forecasting target. The deployed worker handles subsequent operational interventions separately.
+
+## Label maturity and coverage
+
+| Split | Rows | Reached MOQ | Below MOQ | Positive rate | Observation dates in Pakistan, 2024 |
+|---|---:|---:|---:|---:|---|
+| Train | 10,000 | 3,546 | 6,454 | 35.46% | Jan 8–Aug 4 |
+| Validation | 2,000 | 673 | 1,327 | 33.65% | Aug 12–Sep 22 |
+| Holdout | 2,000 | 703 | 1,297 | 35.15% | Oct 1–Nov 11 |
+
+Every earlier split's latest outcome predates the next split's earliest pool creation. Each split includes both outcomes. All nine sectors and all six SKUs appear in the release. [Coverage by sector, SKU, hour, age and expansion count](quality_report.json)
+
+## Read the data
+
+From the repository root, this example calculates holdout attainment by SKU and reconstructs the prefix visible to one household pool forecast.
+
+```python
+import pandas as pd
+
+snapshots = pd.read_parquet("data/synthetic/pool_lifecycle_14000.parquet")
+hours = pd.read_parquet("data/synthetic/pool_hours.parquet")
+holdout = snapshots.loc[snapshots["split"] == "test"]
+print(holdout.groupby("productSku")["moq_reached_before_expiry"].agg(["size", "mean"]))
+pool = holdout.iloc[0]
+history = hours.loc[(hours.poolId == pool.poolId) & (hours.hourIndex <= pool.elapsedHours)]
+assert history.iloc[-1].quantity == pool.currentQuantity
+```
+
+The online model uses an explicit input allowlist and recomputes derived features. Identifiers, split membership, terminal quantity, resolution timestamps, labels and pool hours after observation must stay out of training inputs. Joining the entire hour table before a forecast would leak the answer.
 
 ## Interpretation
 
-The simulator encodes assumed density and demand patterns, so held-out measurements establish performance only for this scenario. The generated population is conditional on a pool still forming. The generative process omits household correlations, changes in competition during a pool's life, late checkout reversals, and feedback from future expansion. It cannot estimate the causal effect of widening a radius. Collect timestamped production snapshots with their as-of covariates and resolved on-time MOQ labels before evaluating real-world validity or recalibrating probabilities.
-
-The generation, training, registry and test commands are in the ML service guide. [Service guide](../../ml/README.md)
+Use this release for reproducible pipeline tests, QA of pool arithmetic and comparisons under the stated simulation. The simulator does not model repeated households across pools, competing pools sharing a finite population, failed checkouts, refunds or actual purchases. The simulated cohort cannot establish Islamabad demand, real-world savings, the causal impact of expanding a radius, or forecast accuracy on live customers. Monetary columns describe hypothetical pledged savings before checkout. [Training and evaluation guide](../../ml/README.md)

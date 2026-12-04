@@ -122,10 +122,17 @@ export function DisputesView({ selectedCase }: { selectedCase?: string } = {}) {
 }
 
 function Model({ name, model }: { name: string; model: ModelMetrics }) {
+  const [dimension,setDimension]=useState("sector");
+  const groups=(model.holdoutGroups??[]).filter(row=>row.dimension===dimension);
   return <details className="model"><summary><span>{name} · holdout details</span><ChevronDown className="record-chevron" size={18} aria-hidden="true"/></summary><div className="model-detail">
     <h3>Confusion matrix</h3><Table labels={["Observed", "Predicted negative", "Predicted positive"]}>
       {model.confusionMatrix.map((row, i) => <tr key={i}><th scope="row">{i === 0 ? "Negative" : "Positive"}</th>{row.map((n,j) => <td key={j}>{n}</td>)}</tr>)}
     </Table>
+    {model.rocAucInterval && <p className="model-interval">ROC-AUC · 95% interval <strong>{model.rocAucInterval.lower.toFixed(3)} – {model.rocAucInterval.upper.toFixed(3)}</strong></p>}
+    {!!model.holdoutGroups?.length && <div className="cohort-block"><div><h3>Holdout cohorts</h3>
+      <label className="filter">Group by<select value={dimension} onChange={e=>setDimension(e.target.value)}><option value="sector">Sector</option><option value="product">Product</option></select></label></div>
+      <Table labels={["Cohort","Pools","MOQ reached","Recall","F1","Brier"]}>{groups.map(g=><tr key={g.group}><th scope="row">{g.group}</th><td>{g.n.toLocaleString("en-PK")}</td><td>{(g.observedRate*100).toFixed(1)}%</td><td>{g.recall.toFixed(3)}</td><td>{g.f1.toFixed(3)}</td><td>{g.brierScore.toFixed(3)}</td></tr>)}</Table>
+    </div>}
     <h3>Feature importance</h3><ol className="importance">{Object.entries(model.featureImportance).sort((a,b) => b[1] - a[1]).map(([key, weight]) =>
       <li key={key}><span>{key}</span><strong>{weight.toFixed(4)}</strong></li>)}</ol>
   </div></details>;
@@ -142,7 +149,7 @@ export function MLView() {
       <Panel title="Holdout model comparison" detail="Scores come from synthetic Islamabad pool data.">
         {Object.keys(data.models).length ? <><Table labels={["Model","ROC-AUC","PR-AUC","Precision","Recall","F1","Accuracy","Brier","Threshold"]}>
           {Object.entries(data.models).map(([name,m]) => <tr key={name}><th scope="row">{name}</th>
-            {[m.rocAuc,m.prAuc,m.precision,m.recall,m.f1,m.accuracy,m.brierScore,m.threshold].map((n,i) => <td key={i}>{Number.isFinite(n) ? n.toFixed(3) : "—"}</td>)}</tr>)}
+            {[m.rocAuc,m.prAuc,m.precision,m.recall,m.f1,m.accuracy,m.brierScore,m.threshold].map((n,i) => <td key={i}>{typeof n === "number" && Number.isFinite(n) ? n.toFixed(3) : "—"}</td>)}</tr>)}
         </Table>{Object.entries(data.models).map(([name,m]) => <Model key={name} name={name} model={m}/>)}</> : <Empty>Model metrics are currently unavailable.</Empty>}
       </Panel>
       <Panel title="Radius decisions">{data.decisions.length ? <Table labels={["Pool / time","Decision","Previous → proposed → final","Viability","Explanation"]}>

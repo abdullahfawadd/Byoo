@@ -1,11 +1,18 @@
 import type { Pool,Sector,Product } from "./generated/prisma/client.js";
-import { hours } from "./db.js";
+import { db,hours,Prisma } from "./db.js";
 const root=()=>process.env.ML_URL??process.env.AI_SERVICE_URL??"http://localhost:8000";
 export async function ml(path:string,body?:unknown) {
   const token=process.env.INTERNAL_API_TOKEN??process.env.INTERNAL_API_KEY;
   const response=await fetch(root()+"/v1/ai/"+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(1800)});
   if(!response.ok) throw new Error("ML service unavailable");
   return response.json();
+}
+export async function nearbyCompetitors(productId:string,lat:number,lng:number,poolId?:string) {
+  const [row]=await db.$queryRaw<{total:number}[]>`SELECT COUNT(*)::int AS total FROM "Pool"
+    WHERE "productId"=${productId} AND status='FORMING' AND "expiresAt">now()
+    ${poolId ? Prisma.sql`AND id<>${poolId}::uuid` : Prisma.empty}
+    AND ST_DWithin(center,ST_SetSRID(ST_MakePoint(${lng},${lat}),4326)::geography,10000,true)`;
+  return row.total;
 }
 export function features(pool:Pool,sector:Sector,product?:Product,participantCount=1,recentQuantity=pool.quantity,competitors=0) {
   const at=new Date();

@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ML_DIR = Path(__file__).resolve().parent
 DATA_DIR = ML_DIR.parent / "data"
-DATASET_VERSION = "isb-pools-synthetic-v1"
-MODEL_VERSION = "xgb-isb-v1"
+DATASET_VERSION = "isb-pools-synthetic-v2"
+MODEL_VERSION = "xgb-isb-v2"
 SEED = 42
 SPLITS = {"train": 10000, "validation": 2000, "test": 2000}
 
@@ -78,7 +78,8 @@ class Snapshot(BaseModel):
 INPUTS = list(Snapshot.model_fields)
 DERIVED = ["sectorDensity", "productDemand", "fillRatio", "averagePledge",
            "weekend", "evening", "lifecycleFraction"]
-NUMERIC = INPUTS[2:] + DERIVED
+PACE_FEATURES = ["remainingUnits", "requiredFillPerHour", "recentPaceSurplus", "hourSin", "hourCos"]
+NUMERIC = INPUTS[2:] + DERIVED + PACE_FEATURES
 FEATURES = NUMERIC + [f"sector_{key}" for key in DENSITY] + [f"sku_{key}" for key in DEMAND]
 
 
@@ -96,6 +97,11 @@ def features(frame: pd.DataFrame) -> pd.DataFrame:
     result["weekend"] = frame.weekday >= 5
     result["evening"] = frame.hourOfDay.between(17, 22)
     result["lifecycleFraction"] = elapsed / (elapsed + remaining).clip(lower=0.1)
+    result["remainingUnits"] = (frame.targetMoq - frame.currentQuantity).clip(lower=0)
+    result["requiredFillPerHour"] = result.remainingUnits / frame.targetMoq / remaining.clip(lower=1)
+    result["recentPaceSurplus"] = frame.recentJoinVelocity - result.requiredFillPerHour
+    angle = 2 * np.pi * frame.hourOfDay / 24
+    result["hourSin"], result["hourCos"] = np.sin(angle), np.cos(angle)
     for sector in DENSITY:
         result[f"sector_{sector}"] = frame.sector == sector
     for sku in DEMAND:

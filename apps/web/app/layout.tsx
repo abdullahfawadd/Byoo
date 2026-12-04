@@ -4,6 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/dm-mono/400.css";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
+import "./studio.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {

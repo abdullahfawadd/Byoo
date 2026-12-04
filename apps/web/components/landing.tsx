@@ -8,14 +8,15 @@ import { useQuery } from "@tanstack/react-query";
 import { estimateOrder, formatPkr, type Pool, type Product } from "@byoo/contracts";
 import { api } from "../lib/api";
 import { useSector } from "../lib/preferences";
-import { ProductArt } from "./product-art";
+import { ProductArt, pantryImage } from "./product-art";
+import { NeighborhoodModel } from "./neighborhood-model";
 import { Nav, SiteFooter } from "./nav";
 
 const shelves = [
-  { title: "Staples", slug: "staples", photo: "atta", caption: "Rice & wheat flour" },
-  { title: "Oils & ghee", slug: "oils", photo: "oil", caption: "For everyday cooking" },
-  { title: "Beverages", slug: "beverages", photo: "tea", caption: "Tea for the pantry" },
-  { title: "Pulses", slug: "pulses", photo: "daal", caption: "Chickpeas & daal" },
+  { title: "Staples", slug: "staples", photo: "ATTA-10KG", caption: "Rice & wheat flour" },
+  { title: "Oils & ghee", slug: "oils", photo: "OIL-5L", caption: "For everyday cooking" },
+  { title: "Beverages", slug: "beverages", photo: "TEA-900G", caption: "Tea for the pantry" },
+  { title: "Pulses", slug: "pulses", photo: "DAAL-5KG", caption: "Chickpeas & daal" },
 ];
 
 // The published seed catalog gives the price example its offline baseline.
@@ -35,34 +36,30 @@ export function Landing() {
   return <>
     <Nav />
     <main id="content" className="storefront">
-      <section className="front-spread" aria-labelledby="front-title">
-        <div className="front-story">
-          <p className="market-kicker"><span /> The neighborhood market</p>
-          <h1 id="front-title">Basmati,<br /><em>by the bag.</em></h1>
-          <p className="front-deck">Pool your grocery order with Islamabad neighbors and buy everyday essentials at wholesale prices.</p>
-          <div className="actions">
-            <Link href="/discover" className="button">Discover nearby pools <ArrowUpRight size={18} aria-hidden="true" /></Link>
-            <a href="#how" className="text-link">How it works <ArrowDownRight size={15} aria-hidden="true" /></a>
+      <section className="atlas-cover" aria-labelledby="front-title">
+        <div className="container atlas-cover-inner">
+          <div className="atlas-intro"><p className="place-line"><MapPin size={15} aria-hidden="true"/> Islamabad, Pakistan</p>
+            <h1 id="front-title">The shared<br/><em>pantry.</em></h1>
+            <p>Pool your grocery order with nearby households. Reach the wholesale price, then collect your share at a neighborhood hub.</p>
+            <div className="actions"><Link href="/discover" className="button">Discover nearby pools <ArrowUpRight size={18}/></Link>
+              <a href="#how" className="text-link">How it works <ArrowDownRight size={15}/></a></div>
           </div>
-          <div className="front-edition"><MapPin size={14} aria-hidden="true" /> Islamabad, Pakistan <span aria-hidden="true">/</span> Demo market</div>
+          <NeighborhoodModel scrollDriven/>
         </div>
-        <figure className="front-photo">
-          <Image src="/market/basmati-market.webp" alt="Long-grain basmati spilling from an indigo sack beside a metal scoop." fill preload sizes="(max-width: 760px) 100vw, 56vw" />
-          <figcaption>
-            <div><span className="tag-eyebrow">Featured staple</span><strong>Super Kernel Basmati</strong></div>
-            <div className="photo-price"><strong>{formatPkr(rice.wholesalePrice)}</strong><span>per 5 kg pack{!products.data && " · sample"}</span></div>
-          </figcaption>
-        </figure>
       </section>
-
+      <section className="container spotlight" aria-labelledby="feature-title">
+        <div><span className="market-kicker">Featured staple</span><h2 id="feature-title">Basmati, <em>by the bag.</em></h2></div>
+        <div className="spotlight-price"><p>Super Kernel Basmati · 5 kg</p><strong>{formatPkr(rice.wholesalePrice)}</strong><span>wholesale{!products.data && " · sample"}</span></div>
+        <Link href={products.data?.find(product=>product.sku==="RICE-5KG") ? "/product/"+products.data.find(product=>product.sku==="RICE-5KG")!.id : "/catalog"} className="text-link">View product <ArrowRight size={17}/></Link>
+      </section>
       <section className="container pantry-shelves">
         <div className="spread-heading">
-          <div><p className="market-kicker"><span /> Shop by category</p><h2>The pantry shelves<span>.</span></h2></div>
+          <div><p className="market-kicker"><span /> Shop by category</p><h2>Pantry essentials</h2></div>
           <Link href="/catalog" className="text-link">Browse catalog <ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
         <div className="shelf-grid">{shelves.map(shelf =>
           <Link key={shelf.slug} href={`/catalog?category=${shelf.slug}`} className="shelf">
-            <div className="shelf-photo"><Image src={`/market/${shelf.photo}.webp`} alt="" width={508} height={508} sizes="(max-width: 620px) 47vw, 24vw" /></div>
+            <div className="shelf-photo"><Image src={pantryImage(shelf.photo,2)!} alt="" width={508} height={508} sizes="(max-width: 620px) 47vw, 24vw" /></div>
             <div className="shelf-label"><div><h3>{shelf.title}</h3><p>{shelf.caption}</p></div><ArrowUpRight size={18} aria-hidden="true" /></div>
           </Link>
         )}</div>
@@ -70,7 +67,7 @@ export function Landing() {
 
       <section className="board-section">
         <div className="container board-layout">
-          <div className="board-intro"><p className="market-kicker"><span /> Pool board</p><h2>Pooling near<br /><em>{sector.replace("_", " ")}.</em></h2>
+          <div className="board-intro"><p className="market-kicker"><span /> Pool board</p><h2>Around <em>{sector.replace("_", " ")}.</em></h2>
             <Link href="/discover" className="text-link">Open explorer <ArrowRight size={17} aria-hidden="true" /></Link></div>
           <div className="board-offers">
             {pools.isPending ? <p className="surface-message" role="status">Loading neighborhood pools…</p> :
@@ -86,7 +83,7 @@ export function Landing() {
       </section>
 
       <section id="compare" className="container price-counter">
-        <div className="counter-form"><p className="market-kicker"><span /> The price counter</p><h2>Price out<br /><em>your share.</em></h2>
+        <div className="counter-form"><p className="market-kicker"><span /> The price counter</p><h2>What will <em>you save?</em></h2>
           <p>Compare a household order at retail and wholesale, including Byoo’s flat {formatPkr(quote.platformFee)} fee.</p>
           <label>Choose a product<select value={item.sku} onChange={event => setSku(event.target.value)}>
             {choices.map(product => <option key={product.sku} value={product.sku}>{product.name} · {product.unit}</option>)}
@@ -108,7 +105,7 @@ export function Landing() {
       </section>
 
       <section id="how" className="how-market"><div className="container board-layout">
-        <div><p className="market-kicker"><span /> How it works</p><h2>From pledge<br /><em>to pickup.</em></h2>
+        <div><p className="market-kicker"><span /> How it works</p><h2>Pledge to <em>pickup.</em></h2>
           <Link href="/onboarding" className="text-link">Try the walkthrough <ArrowRight size={16}/></Link></div>
         <ol className="how-list">
           <li><h3>Find a neighborhood pool</h3><p>Choose a product and check the sector, pickup hub and closing time.</p></li>
@@ -116,7 +113,7 @@ export function Landing() {
           <li><h3>Collect at your hub</h3><p>Follow the tracker to inspection. Once your order is ready, open My pools for your four-digit collection code.</p></li>
         </ol>
       </div></section>
-      <section className="container market-faq"><h2>Market questions<span>.</span></h2><div>
+      <section className="container market-faq"><h2>Common questions</h2><div>
         <details><summary>When do I check out?</summary><p>Your pool opens checkout after it reaches the wholesale minimum. The pool tracker shows the authorization deadline.</p></details>
         <details><summary>How are payments handled?</summary><p>Byoo demonstrates JazzCash and Easypaisa authorization with a simulated ledger. No real funds move.</p></details>
         <details><summary>Which neighborhoods can join?</summary><p>The explorer lists supported Islamabad sectors. A pool’s participation radius can extend up to 10 km.</p></details>

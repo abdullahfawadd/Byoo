@@ -30,6 +30,11 @@ def describe(feature: str, value: float):
         "sectorDensity": ("Sector density index", ""), "productDemand": ("Product demand index", ""),
         "averagePledge": ("Average pledge", "units"), "weekend": ("Weekend observation", ""),
         "evening": ("Evening observation", ""),
+        "remainingUnits": ("Units still needed", "units"),
+        "requiredFillPerHour": ("Fill rate needed before cutoff", "MOQ/hour"),
+        "recentPaceSurplus": ("Recent fill rate above the required pace", "MOQ/hour"),
+        "hourSin": ("Local hour on the 24-hour cycle (sine)", ""),
+        "hourCos": ("Local hour on the 24-hour cycle (cosine)", ""),
     }
     if feature in {"fillRatio", "lifecycleFraction"}:
         label = "Quantity already pledged" if feature == "fillRatio" else "Pool lifetime elapsed"

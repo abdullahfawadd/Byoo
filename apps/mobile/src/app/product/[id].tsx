@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { estimateOrder, type Pool, type Product } from '@byoo/contracts';
 import { Back, Button, Card, Page, Pair, Status, T } from '@/components/ui';
 import { PoolCard } from '@/components/market';
-import { ProductPhoto } from '@/components/product-photo';
+import { ProductGallery } from '@/components/product-photo';
 import { useByoo } from '@/lib/state';
 import { query } from '@/lib/api';
 import { money } from '@/lib/format';
@@ -20,7 +20,7 @@ export default function ProductDetails() {
   return <Page refresh={() => { void product.refresh(); void pools.refresh(); }}><Back label="Discover"/>
     <Status loading={product.loading && !p} error={product.error} refresh={product.refresh}/>
     {p && <>
-      <ProductPhoto product={p} landscape style={{ width: '100%', aspectRatio: 1.54, borderRadius: 17 }}/>
+      <ProductGallery key={p.id} product={p}/>
       <View style={{ gap: 5 }}><T kind="mono" color={colors.primaryDeep}>{p.category.name.toUpperCase()}</T>
         <T kind="hero" accessibilityRole="header">{p.name}</T><T color={colors.muted}>{p.unit}</T></View>
       <Card><Pair primary label="Wholesale price" value={money(p.wholesalePrice)}/><Pair label="Retail price" value={money(p.retailPrice)}/>

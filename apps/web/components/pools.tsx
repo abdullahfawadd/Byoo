@@ -10,7 +10,7 @@ import { estimateOrder, formatPkr, type DisputeCategory, type Order, type Paymen
 import { api, ApiError, errorText } from "../lib/api";
 import { RequireUser } from "./account";
 import { SectorSelect } from "./discovery";
-import { ProductArt } from "./product-art";
+import { ProductArt, ProductGallery } from "./product-art";
 import { Matrix } from "./matrix";
 import { useSharedPosition } from "../app/providers";
 
@@ -66,7 +66,7 @@ export function PoolDetail({ id }: {id:string}) {
     <Link className="text-link back-link" href="/discover"><ArrowLeft size={16} aria-hidden="true" /> Back to discovery</Link>
     <div className="page-head market-head"><div><p className="eyebrow"><MapPin size={15} aria-hidden="true" /> {pool.sector} · {pool.synthetic?"Demonstration pool":"Islamabad"}</p><h1>{pool.product.name}</h1><p className="pool-head-meta">{pool.product.unit} <span className="chip" data-status={pool.status}>{statusLabel(pool.status)}</span></p></div><Link className="button secondary" href={`/tracker/${pool.id}`}>Open tracker <ArrowRight size={16} aria-hidden="true" /></Link></div>
     <div className="content-grid pool-detail">
-      <section className="panel stack"><ProductArt product={pool.product} decorative />
+      <section className="panel stack"><ProductGallery product={pool.product} />
       <div className="collective-panel stack"><p className="eyebrow"><UsersRound size={15} aria-hidden="true" /> Collective pledge</p><h2>{pool.currentQuantity} of {pool.targetMoq} units</h2>
       <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={accepting&&validQuantity ? quantity : 0}/>
       <p>{available} units to reach the minimum · {pool.participants} participants</p>

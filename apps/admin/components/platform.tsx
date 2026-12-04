@@ -18,6 +18,22 @@ function Fills({ rows, unit = "units" }: { rows: { label: string; value: number 
   </div>)}</div>;
 }
 
+function PoolRegister({ dashboard }: { dashboard: Dashboard }) {
+  const groups=[
+    {label:"Active",value:dashboard.activePools,style:"open"},
+    {label:"Completed",value:dashboard.completedPools,style:"complete"},
+    {label:"Cancelled",value:dashboard.cancelledPools,style:"cancelled"}
+  ];
+  const total=groups.reduce((sum,g)=>sum+g.value,0);
+  return <section className="pool-register" aria-labelledby="pool-register-title">
+    <div className="register-title"><h2 id="pool-register-title">Pool register</h2><p>Islamabad · All sectors</p></div>
+    <div className="register-figure"><strong>{total.toLocaleString("en-PK")}</strong><span>recorded pools</span></div>
+    <div className="register-stages"><div className="register-track" aria-hidden="true">{groups.filter(g=>g.value>0).map(g=><i key={g.style} className={g.style} style={{flex:g.value}}/>)}</div>
+      <dl>{groups.map(g=><div key={g.style}><dt><i className={g.style}/>{g.label}</dt><dd>{g.value.toLocaleString("en-PK")}</dd></div>)}</dl>
+    </div>
+  </section>;
+}
+
 export function DashboardView({ navigate }: { navigate: (destination: string) => void }) {
   const dashboard = useRecords<Dashboard>("/admin/dashboard");
   const disputes = useRecords<Dispute[]>("/admin/disputes");
@@ -28,10 +44,11 @@ export function DashboardView({ navigate }: { navigate: (destination: string) =>
         void dashboard.refetch(); void disputes.refetch();
       }}><RefreshCw className={refreshing ? "spinner" : undefined} size={15} aria-hidden="true"/>Refresh</button>}/>
     <Data query={dashboard}>{d => <>
+      <PoolRegister dashboard={d}/>
       <div className="metrics">
-        <Metric label="Active pools" value={d.activePools} icon={<Layers3 size={19}/>} tone="accent"/>
+        <Metric label="Registered users" value={d.users} icon={<Layers3 size={19}/>} tone="accent"/>
         <Metric label="Awaiting LBI approval" value={d.pendingApprovals} icon={<ClipboardCheck size={19}/>} tone={d.pendingApprovals > 0 ? "attention" : undefined}/>
-        <Metric label="Completed pools" value={d.completedPools} icon={<CircleCheck size={19}/>}/>
+        <Metric label="Household orders" value={d.orders} icon={<CircleCheck size={19}/>}/>
         <Metric label="Simulated savings" value={formatPkr(d.consumerSavings)} icon={<HandCoins size={19}/>}/>
       </div>
     </>}</Data>

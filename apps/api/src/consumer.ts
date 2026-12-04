@@ -4,7 +4,7 @@ import { db,hours,Prisma,type Tx } from "./db.js";
 import { actor,check,lockPool,audit,mutate,milestone,scopeAdmin } from "./http.js";
 import { poolView,poolInclude,orderView,orderInclude,categoryView,productView,fetchOrder,fetchPool,notificationView,disputeView,disputeInclude } from "./views.js";
 import { hold,codeFor } from "./ledger.js";
-import { features,predict } from "./ai.js";
+import { features,predict,nearbyCompetitors } from "./ai.js";
 import type { Pool,Sector,User } from "./generated/prisma/client.js";
 
 export const consumer=Router();
@@ -66,7 +66,8 @@ consumer.post("/pools/seed",async(req,res)=>{
   if(a.role==="LBI_ADMIN") scopeAdmin(a,b.sector);
   const at=new Date(),expiresAt=new Date(at.getTime()+hours(b.durationHours));
   const skeleton={id:"",productId:product.id,sector:b.sector,quantity:b.quantity,moq:product.moq,wholesale:product.wholesale,retail:product.retail,radiusKm:2.5,createdAt:at,expiresAt,expansions:0} as Pool;
-  const prediction=await predict(features(skeleton,sector,product));
+  const competitors=await nearbyCompetitors(product.id,sector.lat,sector.lng);
+  const prediction=await predict(features(skeleton,sector,product,1,b.quantity,competitors));
   const result=await mutate(req,"seed",async tx=>{
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${b.sector+"/"+b.productId},0))`;
     const old=await tx.pool.findFirst({where:{sector:b.sector,productId:b.productId,OR:[{status:"FORMING"},{status:"THRESHOLD_MET",orders:{some:{status:"PLEDGED"}}}]}});

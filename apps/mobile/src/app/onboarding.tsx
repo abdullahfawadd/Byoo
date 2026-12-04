@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BackHandler, Keyboard, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, type TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { sectors, type Category, type User } from '@byoo/contracts';
@@ -14,7 +14,7 @@ import { locate } from '@/lib/location';
 import { steps, type Step, useByoo } from '@/lib/state';
 
 const content: Record<Step, { title: string; description: string; next: string }> = {
-  welcome: { title: 'Your street,\nwholesale.', description: 'Find the rice, atta and tea your neighbours are buying together in Islamabad.', next: 'Explore nearby pools' },
+  welcome: { title: 'A market on\nyour street.', description: 'Buy everyday essentials with nearby households and unlock the wholesale price together.', next: 'Explore the market' },
   retail: { title: 'One bag of basmati.', description: 'Compare the retail price with the cost of the same bag in a neighbourhood pool.', next: 'Try a pledge' },
   together: { title: 'Two bags to go.', description: 'Your neighbours have pledged 38 bags. Add the last two to open checkout in this example.', next: 'See the savings' },
   savings: { title: 'What stays in your pocket?', description: 'Choose how many bags to buy. The Rs 40 fee applies once to the whole order.', next: 'How do I join?' },
@@ -31,6 +31,8 @@ const content: Record<Step, { title: string; description: string; next: string }
 };
 
 type Challenge = { email: string; challengeId: string; expiry: number; resend: number; endpoint: string | null };
+type NewChallenge = {challengeId:string;expiresIn:number;resendAfter:number};
+type SignInMethod = 'code' | 'signin' | 'signup';
 const challengeKey = 'byoo.email-otp.v1';
 const allowedReturn = /^(?:\/(?:pool|order)\/[\w-]+|\/create(?:\?productId=[\w-]+)?)$/;
 
@@ -43,6 +45,10 @@ export default function Onboarding() {
   const [contribution, setContribution] = useState(0);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [method,setMethod] = useState<SignInMethod>('code');
+  const [password,setPassword] = useState('');
+  const passwordInput = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [verificationNote,setVerificationNote] = useState('');
   const [name, setName] = useState(user?.name || '');
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [challengeReady, setChallengeReady] = useState(false);
@@ -118,6 +124,10 @@ export default function Onboarding() {
     if (step === 'profile' && !returning) return false;
     Keyboard.dismiss();
     setError('');
+    if(step === 'email' && method !== 'code') {
+      chooseMethod('code');
+      return true;
+    }
     if ((returning && (step === 'email' || step === 'profile' || step === 'ready')) || (revisiting && step === 'retail')) {
       close();
     } else {
@@ -139,7 +149,11 @@ export default function Onboarding() {
   }
 
   async function requestOtp(valid: string) {
-    const result = await api<{ challengeId: string; expiresIn: number; resendAfter: number }>('/auth/request-otp', { email: valid });
+    const previousChallengeId=challenge?.email===valid?challenge.challengeId:undefined;
+    await rememberChallenge(valid,await api<NewChallenge>('/auth/request-otp', { email:valid,previousChallengeId }));
+  }
+
+  async function rememberChallenge(valid:string,result:NewChallenge) {
     const timestamp = Date.now();
     const value = { email: valid, endpoint: apiBase, challengeId: result.challengeId, expiry: timestamp + result.expiresIn * 1000, resend: timestamp + result.resendAfter * 1000 };
     await SecureStore.setItemAsync(challengeKey, JSON.stringify(value));
@@ -148,12 +162,53 @@ export default function Onboarding() {
     setNow(timestamp);
   }
 
+  function chooseMethod(nextMethod:SignInMethod) {
+    setMethod(nextMethod);
+    setPassword('');
+    setVerificationNote('');
+    setError('');
+  }
+
+  async function finishSignIn(session:Session) {
+    await saveSession(session);
+    void SecureStore.deleteItemAsync(challengeKey).catch(() => {});
+    setChallenge(null);
+    setOtp('');
+    setPassword('');
+    Keyboard.dismiss();
+    const account=session.user;
+    setName(account.name || '');
+    if(account.name && account.sector) {
+      if(local.sector !== account.sector) setCoords(null);
+      advance('ready', { sector: account.sector, preferences: account.preferences });
+    } else advance('profile');
+  }
+
   async function next() {
     switch (step) {
       case 'email': {
         if (!challengeReady) return;
         const valid = normalizeEmail(email);
         if (!valid) throw new Error('Enter a valid email address.');
+        if(method !== 'code') {
+          if(method==='signup' && name.trim().length<2) throw new Error('Enter your full name.');
+          if(!password || (method==='signup' && password.length<8)) throw new Error(method==='signup'?'Use at least 8 characters for your password.':'Enter your password.');
+          const result=await api<Session | ({verificationRequired:true} & Partial<NewChallenge>)>(`/auth/password/${method}`, {
+            email:valid,password,client:'mobile',...(method==='signup'&&{name:name.trim()}),
+          });
+          setPassword('');
+          if('verificationRequired' in result) {
+            if(result.challengeId && typeof result.expiresIn==='number' && typeof result.resendAfter==='number') {
+              await rememberChallenge(valid,{challengeId:result.challengeId,expiresIn:result.expiresIn,resendAfter:result.resendAfter});
+              chooseMethod('code');advance('otp');
+            } else {
+              setMethod('signin');
+              setVerificationNote('Check your inbox to verify your email, then sign in with your password.');
+            }
+            Keyboard.dismiss();
+          } else await finishSignIn(result);
+          return;
+        }
         if (challenge?.email !== valid || challenge.expiry <= Date.now() || challenge.resend <= Date.now()) await requestOtp(valid);
         setNow(Date.now());
         Keyboard.dismiss();
@@ -165,19 +220,7 @@ export default function Onboarding() {
         if (!challenge || challenge.expiry <= Date.now()) throw new Error('Request a new verification code.');
         if (!/^\d{6}$/.test(otp)) throw new Error('Enter all six digits.');
         const session = await api<Session>('/auth/verify-otp', { email: challenge.email, challengeId: challenge.challengeId, otp, client: 'mobile' });
-        await saveSession(session);
-        void SecureStore.deleteItemAsync(challengeKey).catch(() => {});
-        setChallenge(null);
-        setOtp('');
-        Keyboard.dismiss();
-        const account = session.user;
-        setName(account.name || '');
-        if (account.name && account.sector) {
-          if (local.sector !== account.sector) setCoords(null);
-          advance('ready', { sector: account.sector, preferences: account.preferences });
-        } else {
-          advance('profile');
-        }
+        await finishSignIn(session);
         return;
       }
       case 'profile': {
@@ -239,15 +282,15 @@ export default function Onboarding() {
   }
 
   const region = sector?.label || 'Islamabad';
-  const title = step === 'ready' && user?.name ? `Welcome, ${user.name.trim().split(/\s+/)[0]}.` : content[step].title;
-  const description = step === 'otp' && challenge ? `Enter the six-digit verification code for ${challenge.email}.` : content[step].description;
+  const title = step==='email'&&method==='signup'?'Create your account.':step === 'ready' && user?.name ? `Welcome, ${user.name.trim().split(/\s+/)[0]}.` : content[step].title;
+  const description = step==='email'&&method!=='code'?(method==='signup'?'Keep your pool pledges and pickup passes in one place.':'Enter your email and password to return to your pools.'):step === 'otp' && challenge ? `Enter the six-digit verification code for ${challenge.email}.` : content[step].description;
   const educationStep = index > 0 && index < steps.indexOf('preferences');
-  const activePrimary = step === 'welcome' && revisiting ? 'Try a rice pool' : step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
+  const activePrimary = step==='email'&&method!=='code'?(method==='signup'?'Create account':'Sign in with password'):step === 'welcome' && revisiting ? 'Try a rice pool' : step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
   const primary = { label: activePrimary, onPress: step === 'welcome' && !revisiting ? () => leave(!user) : submit };
   const topAction = step === 'welcome' ? (revisiting ? { label: 'Close', onPress: close } : { label: 'Sign in', onPress: showEmail }) : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
   const secondary = step === 'location' ? { label: 'Continue with my sector', onPress: skipLocation }
     : step === 'preferences' ? { label: 'Skip preferences', onPress: () => advance('sector') }
-      : step === 'welcome' && !revisiting ? { label: 'Try a rice pool first', onPress: submit }
+      : step === 'welcome' && !revisiting ? { label: 'Walk through a sample pool', onPress: submit }
         : step === 'email' && !user ? { label: 'Explore as a guest', onPress: () => leave(true) } : undefined;
 
   return <OnboardingFrame step={step} title={title} description={description} primary={primary} secondary={secondary} topAction={topAction}
@@ -268,10 +311,18 @@ export default function Onboarding() {
     </>}
     {step === 'sector' && <Sectors value={local.sector} onChange={chooseSector}/>}
     {step === 'location' && <LocationCard sector={sector?.label ?? 'G-9'}/>}
-    {step === 'email' && <EmailAddress value={email} editable={!busy} onSubmit={submit} onChange={value => {
-      setEmail(value);
-      setError('');
-    }}/>}
+    {step === 'email' && <View style={{gap:12}}>
+      {!!verificationNote&&<T accessibilityLiveRegion="polite" color={colors.primaryDeep}>{verificationNote}</T>}
+      {method==='signup'&&<Field label="Full name" value={name} onChangeText={setName} editable={!busy} autoComplete="name" autoCapitalize="words" maxLength={80}/>}
+      <EmailAddress value={email} editable={!busy} onSubmit={method==='code'?submit:()=>passwordInput.current?.focus()} onChange={value=>{setEmail(value);setError('');}}/>
+      {method!=='code'&&<Field ref={passwordInput} label="Password" value={password} onChangeText={setPassword} editable={!busy} secureTextEntry autoCorrect={false} autoCapitalize="none"
+        autoComplete={method==='signup'?'new-password':'current-password'} maxLength={128} returnKeyType="go" onSubmitEditing={submit} placeholder={method==='signup'?'At least 8 characters':undefined}/>}
+      <View style={{flexDirection:'row',flexWrap:'wrap',columnGap:18}}>
+        {(['signup','signin','code'] as const).filter(value=>value!==method).map(value=><Pressable key={value} accessibilityRole="button" disabled={busy} accessibilityState={{disabled:busy}}
+          onPress={()=>chooseMethod(value)} style={{minHeight:44,justifyContent:'center'}}><T kind="label" color={colors.primaryDeep}>
+          {value==='signup'?'Create an account':value==='signin'?'Use a password':'Use an email code'}</T></Pressable>)}
+      </View>
+    </View>}
     {step === 'otp' && <View style={{ gap: 13 }}>
       <OtpCode value={otp} editable={!busy && hasCode} onSubmit={submit} onChange={value => { setOtp(value); setError(''); }}/>
       {challengeReady && <T kind="small" color={colors.muted}>{hasCode ? `Code expires in ${remainingSeconds}s` : 'Request a fresh code to continue.'}</T>}

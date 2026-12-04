@@ -14,14 +14,18 @@ Set `API_URL` to the Node backend origin, which defaults to `http://localhost:40
 ```sh
 uv run --locked python -m training.generate --seed 42
 uv run --locked python -m training.train
-uv run --locked pytest -q
+uv run --locked pytest -q tests ../scripts/data-quality
 ```
 
-The generator writes CSV and Parquet, split files and a checksum manifest. Training verifies checksums, fits a standardized logistic regression, random forest and XGBoost on the training split, compares three configurations per model by validation ROC-AUC, then selects each classification threshold by validation F1. All models and thresholds are frozen before holdout scoring. XGBoost supplies the service probability. BR-05 uses the separate 0.35 and 0.85 policy boundaries. [Dataset card](../data/synthetic/data_card.md)
+Release `isb-pools-synthetic-v2` includes 14,000 labeled snapshots and 758,427 pool-hour observations. The generator writes CSV and Parquet snapshots, hourly Parquet, split CSVs, a cohort and quality report, and SHA-256 digests. Training verifies checksums, fits a standardized logistic regression, random forest and XGBoost on the training split, compares three configurations per model by validation ROC-AUC, then selects each classification threshold by validation F1. All models and thresholds are frozen before holdout scoring. XGBoost supplies the service probability. BR-05 uses the separate 0.35 and 0.85 policy boundaries. [Dataset card](../data/synthetic/data_card.md)
 
-The model directory holds XGBoost's portable UBJSON booster, the fitted logistic and random forest joblib files, ordered feature names, dependency versions, artifact hashes, class counts, validation trials, thresholds, synthetic validation and holdout results. Feature importance uses normalized absolute standardized coefficients for logistic, impurity reduction for forest, and gain for XGBoost. Prediction explanations use the three largest absolute local XGBoost log-odds contributions. These describe the fitted model's calculation and do not establish causation. [Model registry](models/xgb-isb-v1/metrics.json)
+The model directory holds XGBoost's portable UBJSON booster, the fitted logistic and random forest joblib files, ordered feature names, dependency versions, artifact hashes, class counts, validation trials, thresholds, synthetic validation and holdout results. Feature importance uses normalized absolute standardized coefficients for logistic, impurity reduction for forest, and gain for XGBoost. Prediction explanations use the three largest absolute local XGBoost log-odds contributions. These describe the fitted model's calculation and do not establish causation. [Model registry](models/xgb-isb-v2/metrics.json)
 
 For each model, PR-AUC is average precision. The confusion matrix is arranged as `[[TN, FP], [FN, TP]]`, and all reported precision, recall and F1 values treat attainment as positive. Calibration uses ten equal-width probability bins, reporting each bin's count, mean predicted probability and observed positive rate. Brier score is mean squared probability error. The tests also load the exported booster and independently reproduce its holdout scores.
+
+The 39 ordered features include remaining units, required pace, recent pace surplus and cyclic local clock encodings. The validation split selects the stopping round for XGBoost; the native export contains only the selected trees. Each holdout row has a stored prediction from all three estimators and a train-only sector/SKU reference. The registry includes bootstrap intervals and holdout results by sector, product, remaining time, observation month and probability band. [Training report](../docs/ml/evaluation-v2.md) · [Per-pool predictions](models/xgb-isb-v2/evaluation/holdout_predictions.csv) · [Cohort scores](models/xgb-isb-v2/evaluation/group_metrics.csv)
+
+Create a portable release archive with `uv run --locked python -m training.package ../artifacts/Byoo-Islamabad-Dataset-v2.zip`. The bundle includes source, lockfile, test suites, sanitized synthetic records, model binaries and evaluation. Its root README contains quick-start instructions.
 
 ## HTTP
 

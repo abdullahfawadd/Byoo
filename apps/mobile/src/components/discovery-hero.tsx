@@ -34,12 +34,12 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
 }
 
 const styles = StyleSheet.create({
-  surface: { borderRadius: 17, overflow: 'hidden' },
-  cover: { width: '100%', aspectRatio: 1.95, backgroundColor: '#B86B4F', justifyContent: 'flex-end', alignItems: 'flex-start', padding: 12 },
-  caption: { ...row, backgroundColor: '#211A2BE6', borderRadius: 6, paddingVertical: 5, paddingHorizontal: 8, gap: 6 },
+  surface: { borderRadius: 6, overflow: 'hidden' },
+  cover: { width: '100%', aspectRatio: 1.75, backgroundColor: '#DFDCD0', justifyContent: 'flex-end', alignItems: 'flex-start', padding: 12 },
+  caption: { ...row, backgroundColor: '#171918E6', borderRadius: 6, paddingVertical: 5, paddingHorizontal: 8, gap: 6 },
   captionType: { fontSize: 10, lineHeight: 15, letterSpacing: .7 },
   light: { width: 6, height: 6, borderRadius: 3 },
-  info: { gap: 8, paddingHorizontal: 16, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth, borderTopWidth: 0, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 },
+  info: { gap: 8, paddingHorizontal: 16, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth, borderTopWidth: 0, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
   title: { fontSize: 24, lineHeight: 29, letterSpacing: -1.15 },
   open: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   priceRow: { ...between, flexWrap: 'wrap', gap: 4, paddingTop: 9, borderTopWidth: StyleSheet.hairlineWidth },

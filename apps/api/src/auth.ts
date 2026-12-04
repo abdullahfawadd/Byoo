@@ -2,12 +2,13 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
-import { db, redis, secret, hours } from "./db.js";
+import { db, redis, secret, hours, type Tx } from "./db.js";
 import { check, actor, audit, digest } from "./http.js";
 import type { Session, User } from "./generated/prisma/client.js";
 
 import { emailSchema, issueCode, otpProvider, sendEmailCode } from "./email-otp.js";
 import { otpLifetimeSeconds } from "./sign-in-email.js";
+import { passwordBody, passwordIdentity, signupBody } from "./neon-password.js";
 
 export const publicUser=(u:User)=>({id:u.id,phone:u.phone,email:u.email,name:u.name,sector:u.sector,role:u.role,preferences:u.preferences,profileComplete:!!(u.name&&u.sector)});
 const key=()=>new TextEncoder().encode(secret());
@@ -50,9 +51,14 @@ const issueOtp=`
 if redis.call('EXISTS',KEYS[1])==1 then return 'LOCKED' end
 if redis.call('SET',KEYS[2],'1','EX',30,'NX')==false then return 'RESEND' end
 local previous=redis.call('GET',KEYS[3])
-if previous then redis.call('DEL','byoo:challenge:'..previous) end
+local subject=ARGV[4]
+if previous then
+ if previous==ARGV[5] and subject=='' then subject=redis.call('GET','byoo:link:'..previous) or '' end
+ redis.call('DEL','byoo:challenge:'..previous,'byoo:link:'..previous)
+end
 redis.call('SET',KEYS[3],ARGV[1],'EX',ARGV[3])
 redis.call('SET',KEYS[4],ARGV[2],'EX',ARGV[3])
+if subject~='' then redis.call('SET',KEYS[5],subject,'EX',ARGV[3]) end
 return 'OK'`;
 const verifyOtp=`
 if redis.call('EXISTS',KEYS[1])==1 then return 'LOCKED' end
@@ -64,11 +70,11 @@ if expected~=ARGV[2] then
  if n>=3 then redis.call('SET',KEYS[1],'1','EX',900); redis.call('DEL',KEYS[2],KEYS[4]); return 'LOCKED' end
  return 'INVALID'
 end
-redis.call('DEL',KEYS[2],KEYS[3],KEYS[4]); return 'OK'`;
+local subject=redis.call('GET',KEYS[5]) or ''
+redis.call('DEL',KEYS[2],KEYS[3],KEYS[4],KEYS[5]); return 'OK:'..subject`;
 
 export const authRoutes=Router();
-authRoutes.post("/auth/request-otp",async(req,res)=>{
-  const {email}=z.object({email:emailSchema}).parse(req.body);
+async function requestCode(email:string,subject="",previous=""){
   const challengeId=randomUUID();
   const provider=otpProvider();
   const code=issueCode(provider);
@@ -76,32 +82,66 @@ authRoutes.post("/auth/request-otp",async(req,res)=>{
   const challengeKey="byoo:challenge:"+challengeId;
   const activeKey="byoo:active:"+p;
   const cooldownKey="byoo:resend:"+p;
-  const result=await redis.eval(issueOtp,4,"byoo:lock:"+p,cooldownKey,activeKey,challengeKey,challengeId,hmac(challengeId+email+code),otpLifetimeSeconds);
+  const linkKey="byoo:link:"+challengeId;
+  const result=await redis.eval(issueOtp,5,"byoo:lock:"+p,cooldownKey,activeKey,challengeKey,linkKey,challengeId,hmac(challengeId+email+code),otpLifetimeSeconds,subject,previous);
   check(result==="OK",429,result==="RESEND"?"OTP_RESEND_LIMIT":"OTP_LOCKED","Please wait before requesting another code.");
   if (provider === "resend") {
     try { await sendEmailCode(email,code,challengeId); }
     catch (error) {
-      await redis.eval("if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1],KEYS[2]) end return 0",
-        2,activeKey,challengeKey,challengeId);
+      await redis.eval("if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1],KEYS[2],KEYS[3]) end return 0",
+        3,activeKey,challengeKey,linkKey,challengeId);
       throw error;
     }
   }
-  res.json({challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30});
+  return {challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30};
+}
+authRoutes.post("/auth/request-otp",async(req,res)=>{
+  const {email,previousChallengeId}=z.object({email:emailSchema,previousChallengeId:uuid.optional()}).parse(req.body);
+  res.json(await requestCode(email,"",previousChallengeId));
 });
+async function completeLogin(res:Response,client:"web"|"mobile",resolveUser:(tx:Tx)=>Promise<User>,method:string){
+  const refresh=randomBytes(48).toString("base64url");
+  const {user,session}=await db.$transaction(async tx=>{
+    const user=await resolveUser(tx);
+    const session=await tx.session.create({data:{userId:user.id,surface:client,csrf:randomBytes(24).toString("hex"),refreshHash:digest(refresh),expiresAt:new Date(Date.now()+hours(24*7))}});
+    await audit(tx,null,user.id,"SESSION_CREATED",{surface:client,method});
+    return {user,session};
+  });
+  res.json(await issue(res,session,user,refresh));
+}
+async function linkVerifiedIdentity(tx:Tx,email:string,subject:string,name:string|null){
+  const user=await tx.user.upsert({where:{email},create:{email,neonSubject:subject,name},update:{}});
+  if(user.neonSubject===subject) return user;
+  const linked=await tx.user.updateMany({where:{id:user.id,neonSubject:null},data:{neonSubject:subject}});
+  check(linked.count===1,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
+  return user;
+}
 authRoutes.post("/auth/verify-otp",async(req,res)=>{
   const {email,otp,challengeId,client}=z.object({email:emailSchema,challengeId:uuid,otp:z.string().regex(/^\d{6}$/),client:z.enum(["mobile","web"]).default("web")}).parse(req.body);
   otpProvider();
   const p=hmac(email);
-  const keys=["byoo:lock:"+p,"byoo:challenge:"+challengeId,"byoo:active:"+p,"byoo:tries:"+p];
-  const result=await redis.eval(verifyOtp,4,...keys,challengeId,hmac(challengeId+email+otp));
+  const keys=["byoo:lock:"+p,"byoo:challenge:"+challengeId,"byoo:active:"+p,"byoo:tries:"+p,"byoo:link:"+challengeId];
+  const result=await redis.eval(verifyOtp,5,...keys,challengeId,hmac(challengeId+email+otp));
   check(result!=="LOCKED",429,"OTP_LOCKED","Too many attempts. Try again in 15 minutes.");
-  check(result==="OK",401,"INVALID_OTP","The code is incorrect or has expired.");
-  const user=await db.user.upsert({where:{email},create:{email},update:{}});
-  const refresh=randomBytes(48).toString("base64url");
-  const session=await db.session.create({data:{userId:user.id,surface:client,csrf:randomBytes(24).toString("hex"),refreshHash:digest(refresh),expiresAt:new Date(Date.now()+hours(24*7))}});
-  await audit(db,null,user.id,"SESSION_CREATED",{surface:client});
-  res.json(await issue(res,session,user,refresh));
+  check(typeof result==="string" && result.startsWith("OK:"),401,"INVALID_OTP","The code is incorrect or has expired.");
+  const subject=result.slice(3);
+  await completeLogin(res,client,tx=>subject?linkVerifiedIdentity(tx,email,subject,null):
+    tx.user.upsert({where:{email},create:{email},update:{}}),subject?"PASSWORD_AND_EMAIL_CODE":"EMAIL_CODE");
 });
+for(const action of ["signup","signin"] as const){
+  authRoutes.post("/auth/password/"+action,async(req,res)=>{
+    const body=action==="signup"?signupBody.parse(req.body):passwordBody.parse(req.body);
+    const identity=await passwordIdentity(body,action==="signup");
+    if(!identity){res.json({verificationRequired:true});return}
+    const linked=await db.user.findUnique({where:{neonSubject:identity.subject}});
+    if(linked) check(linked.email===identity.email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
+    if(!identity.verified && (!linked || linked.role!=="CONSUMER")){
+      res.json({verificationRequired:true,...await requestCode(identity.email,identity.subject)});return;
+    }
+    await completeLogin(res,body.client,tx=>linkVerifiedIdentity(tx,identity.email,identity.subject,identity.name),"MANAGED_PASSWORD");
+  });
+}
+
 authRoutes.post("/auth/refresh",async(req,res)=>{
   const raw=req.body?.refreshToken??cookies(req).byoo_refresh;
   check(typeof raw==="string" && raw.length<=256,401,"INVALID_SESSION","Sign in again.");

@@ -78,7 +78,9 @@ analytics.get("/admin/ai/metrics",async(req,res)=>{
   const models=Object.fromEntries(Object.entries(m?.models??{}).map(([name,v])=>{
     const model=v as Record<string,any>;
     const imp=model.featureImportance??m?.featureImportance??[];
-    return [name,{...(model.holdout??model),threshold:model.threshold??m?.threshold??.5,featureImportance:Array.isArray(imp)?Object.fromEntries(imp.map((i:{feature:string;weight:number})=>[i.feature,i.weight])):imp}];
+    return [name,{...(model.holdout??model),threshold:model.classificationThreshold??model.threshold??m?.threshold??null,
+      rocAucInterval:model.holdout95PercentInterval?.rocAuc,holdoutGroups:model.holdoutGroups??[],
+      featureImportance:Array.isArray(imp)?Object.fromEntries(imp.map((i:{feature:string;weight:number})=>[i.feature,i.weight])):imp}];
   }));
   const pick=(type:string)=>traces.filter(t=>t.type===type).map(t=>({poolId:t.poolId,createdAt:t.createdAt.toISOString(),...(t.payload as object)}));
   res.json({modelVersion:m?.modelVersion??null,datasetVersion:m?.datasetVersion??null,trainedAt:m?.trainedAt??null,models,predictions:pick("AI_PREDICTION"),decisions:pick("AI_DECISION")});

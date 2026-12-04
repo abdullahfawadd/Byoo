@@ -1,9 +1,9 @@
 "use client";
 
-import { Activity, ArrowRight, BarChart3, Boxes, ChevronRight, ClipboardCheck, FileCheck2, FlaskConical, HandCoins, History, LayoutDashboard, LockKeyhole, LogOut, MapPin, Menu, Moon, PackageCheck, Sun, X } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, Boxes, ChevronRight, ClipboardCheck, FileCheck2, FlaskConical, Search, CornerDownLeft, HandCoins, History, LayoutDashboard, LogOut, MapPin, Menu, Moon, PackageCheck, Sun, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { partnerMarkPaths } from "@byoo/design";
-import { sectors } from "@byoo/contracts";
+import Image from "next/image";
+import { MarketCrate } from "./market-crate";
 import type { User } from "@byoo/contracts";
 import { useEffect, useRef, useSyncExternalStore, useState } from "react";
 import Link from "next/link";
@@ -43,21 +43,7 @@ function subscribe(callback: () => void) {
 const theme=()=>document.documentElement.dataset.theme??(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 
 function Brand() {
-  return <div className="admin-brand"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5144e8"/><path d={partnerMarkPaths[0]} fill="#fff"/><path d={partnerMarkPaths[1]} fill="#d9f36a"/></svg><div><strong>byoo<span>.</span></strong><small>Operations</small></div></div>;
-}
-
-function PilotMap() {
-  return <svg className="pilot-map" aria-hidden="true" viewBox="0 0 500 240">
-    <defs><pattern id="districts" height="36" width="44" patternUnits="userSpaceOnUse">
-      <path d="M0 36V0h44" fill="none" stroke="currentColor" strokeOpacity=".16"/></pattern></defs>
-    <rect height="240" width="500" fill="url(#districts)"/>
-    {sectors.map(s => {
-      const x = 38 + (s.lng - 72.9757) * 3820;
-      const y = 25 + (33.722 - s.lat) * 3370;
-      return <g key={s.id} transform={"translate(" + x + " " + y + ")"}><circle r="9" fill="none" stroke="currentColor" opacity=".42"/>
-        <circle r="3" fill="currentColor"/><text x="9" y="-6">{s.label}</text></g>;
-    })}
-  </svg>;
+  return <div className="admin-brand" aria-label="Byoo Operations"><span className="ops-mark"><Image className="mark-light" src="/byoo-mark.svg" alt="" width={34} height={34}/><Image className="mark-dark" src="/byoo-mark-dark.svg" alt="" width={34} height={34}/></span><div><strong>Byoo</strong><small>Operations</small></div></div>;
 }
 
 function ThemeSwitch() {
@@ -83,15 +69,14 @@ function Login() {
   const signIn=useMutation({mutationFn:()=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{email:address,otp,challengeId:challenge.data?.challengeId,client:"web"}}),
   onSuccess:({user})=>client.setQueryData(["operations-user"],user)});
   return <main id="content" className="login-screen">
-    <div className="login-poster"><Brand/>
-      <div className="poster-copy"><h1>Marketplace<br/>operations.</h1><p>Sector approvals, purchase orders and consumer casework for the Islamabad pilot.</p></div>
-      <figure className="coverage"><PilotMap/><figcaption><span><MapPin size={15} aria-hidden="true"/>Islamabad pilot</span><span>{sectors.length} sectors</span></figcaption></figure>
+    <header className="login-mast"><Brand/><div><Link href="/tour">Workspace tour</Link><ThemeSwitch/></div></header>
+    <div className="login-poster">
+      <div className="poster-copy"><p className="poster-label">Islamabad field office</p><h1>Marketplace<br/><em>operations.</em></h1></div>
+      <figure className="packing-plate"><MarketCrate/><figcaption><span>Neighborhood fulfillment</span><span>Returnable crate study</span></figcaption></figure>
     </div>
     <div className="login-content">
-      <div className="login-theme"><ThemeSwitch/></div>
       <section className="login-card" aria-labelledby="sign-in-heading">
-        <span className="login-icon"><LockKeyhole size={23} aria-hidden="true"/></span>
-        <h2 id="sign-in-heading">Sign in to Byoo Operations</h2>
+        <h2 id="sign-in-heading">{challenge.isSuccess ? "Check your inbox" : "Staff sign-in"}</h2>
         <p>{challenge.isSuccess ? <>Enter the six-digit code sent to <strong>{address}</strong>.</> : "Use the email address assigned to your platform or LBI account."}</p>
         <form onSubmit={event=>{event.preventDefault();if(challenge.isSuccess)signIn.mutate();else challenge.mutate();}}>
           {!challenge.isSuccess?<label>Email address<input value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" type="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required disabled={challenge.isPending}/></label>:
@@ -112,6 +97,24 @@ export function Console() {
   const location = useSyncExternalStore(subscribeLocation, currentLocation, () => "");
   const [selected, record] = location.split("/");
   const [menu,setMenu]=useState(false);
+  const [search,setSearch]=useState("");
+  const finder=useRef<HTMLDialogElement>(null);
+  function openFinder() {
+    if (!finder.current || finder.current.open) return;
+    setSearch("");
+    finder.current.showModal();
+    finder.current.querySelector("input")?.focus();
+  }
+  useEffect(() => {
+    function shortcut(e:KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && finder.current) {
+        e.preventDefault();
+        openFinder();
+      }
+    }
+    document.addEventListener("keydown",shortcut);
+    return () => document.removeEventListener("keydown",shortcut);
+  },[]);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const content = useRef<HTMLElement>(null);
@@ -149,6 +152,7 @@ export function Console() {
     menuToggle.current?.focus();
   }
   function navigate(id: string) {
+    finder.current?.close();
     window.location.hash = "/" + id;
     setMenu(false);
     requestAnimationFrame(() => content.current?.focus());
@@ -185,6 +189,7 @@ export function Console() {
         <div><strong>{lbiRole && session.data.sector ? sectorName(session.data.sector) + ", Islamabad" : "Islamabad pilot"}</strong>
           <small>{lbiRole ? "Simulated LBI" : "Platform administrator"}</small></div>
       </div>
+      <button type="button" className="finder-launch" onClick={()=>{setMenu(false);openFinder();}}><Search size={16} aria-hidden="true"/>Find a page <kbd>Ctrl K</kbd></button>
       <nav aria-label="Operations navigation" ref={navigation}>{(lbiRole ? [
         { title: "Hub operations", ids: ["review", "fulfillment"] }
       ] : [
@@ -200,6 +205,14 @@ export function Console() {
       );})}</div>)}</nav>
       <div className="sidebar-footer"><FlaskConical size={18} aria-hidden="true"/><div><strong>Simulation</strong><p>Financial and fulfillment activity is simulated.</p></div></div>
     </aside>
+    <dialog className="page-finder" ref={finder} aria-labelledby="finder-title" onClick={e=>{if(e.target===e.currentTarget)finder.current?.close();}}>
+      <div className="finder-box">
+        <div className="finder-heading"><h2 id="finder-title">Find a workspace page</h2><button className="icon" aria-label="Close page search" onClick={()=>finder.current?.close()}><X size={17}/></button></div>
+        <label className="finder-input"><Search size={18}/><span className="sr-only">Search workspace pages</span><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search pages" onKeyDown={e=>{if(e.key==="Enter"){const found=nav.find(item=>item.label.toLowerCase().includes(search.trim().toLowerCase()));if(found)navigate(found.id);}}}/></label>
+        <div className="finder-results">{nav.filter(item=>item.label.toLowerCase().includes(search.trim().toLowerCase())).map(({id,label,icon:Icon})=><button key={id} type="button" onClick={()=>navigate(id)}><Icon size={17}/>{label}<CornerDownLeft size={14}/></button>)}
+        {!nav.some(item=>item.label.toLowerCase().includes(search.trim().toLowerCase()))&&<p>No matching pages.</p>}</div>
+      </div>
+    </dialog>
     <div className="ops-body" inert={menu || undefined}>
       <header className="topbar">
         <div className="breadcrumb"><button ref={menuToggle} className="icon menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="operations-navigation" onClick={() => menu ? closeMenu() : setMenu(true)}><Menu size={20}/></button>

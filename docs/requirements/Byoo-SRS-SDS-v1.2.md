@@ -146,3 +146,11 @@ The Test column names intended evidence. Refer to the executed test ledger for r
 ### Email sign-in revision, 2 December 2026
 
 The project owner approved replacing phone verification with a six-digit email code across all three clients. Resend handles hosted delivery. A two-minute challenge, resend cooldown, attempt limits and verification precede session creation. Operator roles are assigned to configured individual addresses. Existing user identifiers, order history and sessions survive the additive migration. A legacy account without an assigned email requires verified account recovery before its records can be linked to an email identity.
+
+### December demonstration revision
+
+The landing page uses warm paper, ultramarine and vermilion. Original patterned pantry packs give way to a scroll-driven isometric neighborhood. Each catalog gallery includes a pack illustration and two credited documentary photographs. The reduced-motion experience shows the final neighborhood without scroll choreography. [Photography credits](../design/pantry-photography.md)
+
+Synthetic dataset v2 preserves the approved pool count and adds an independently reconcilable pool-hour panel. The model registry includes chronological holdout and cohort results. [Evaluation report](../ml/evaluation-v2.md)
+
+FR-01 gains managed email/password enrollment alongside email-code sign-in. The API reads the managed session before issuing Byoo credentials. The first link from an unverified Neon email requires mailbox proof. The database stores a unique provider subject and preserves the existing order history and staff permissions.

@@ -75,7 +75,7 @@ export default function Discover() {
       </Pressable>
     </View>
     <View style={[between, { alignItems: 'flex-end' }]}><View style={{ flex: 1, gap: 1 }}>
-      <T kind="small" color={colors.muted}>Islamabad</T><T kind="hero" accessibilityRole="header" style={{ fontSize: 41, lineHeight: 49 }}>Discover</T>
+      <T kind="mono" color={colors.muted}>{sectorLabel(sector).toUpperCase()} · ISLAMABAD</T><T kind="hero" accessibilityRole="header" style={{ fontSize: 41, lineHeight: 49 }}>The market</T>
     </View><View style={[row, { gap: 4 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Search the market" accessibilityState={{ expanded: searchOpen }}
         onPress={() => { if (searchOpen) setSearch(''); setSearchOpen(!searchOpen); }}
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   thumb: { width: 77, height: 82, borderRadius: 10 },
   footer: { gap: 20, marginTop: 14 },
   link: { ...row, minHeight: 44, gap: 4 },
-  shelf: { width: 126, gap: 4 },
-  shelfPhoto: { width: 126, height: 119, borderRadius: 11, marginBottom: 3 },
+  shelf: { width: 143, gap: 4 },
+  shelfPhoto: { width: 143, height: 152, borderRadius: 5, marginBottom: 3 },
   start: { ...between, paddingVertical: 18, borderTopWidth: 1 },
 });

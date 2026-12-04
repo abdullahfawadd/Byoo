@@ -1,0 +1,2852 @@
+{
+  "modelVersion": "xgb-isb-v2",
+  "datasetVersion": "isb-pools-synthetic-v2",
+  "seed": 42,
+  "trainedAt": "2026-12-04T06:35:56.725727+00:00",
+  "servingModel": "xgboost",
+  "trainingData": "independent synthetic Islamabad pools",
+  "features": [
+    "currentRadiusKm",
+    "currentQuantity",
+    "targetMoq",
+    "participantCount",
+    "joinVelocity",
+    "recentJoinVelocity",
+    "competingActivePools",
+    "elapsedHours",
+    "remainingHours",
+    "radiusExpansionsCount",
+    "weekday",
+    "hourOfDay",
+    "sectorDensity",
+    "productDemand",
+    "fillRatio",
+    "averagePledge",
+    "weekend",
+    "evening",
+    "lifecycleFraction",
+    "remainingUnits",
+    "requiredFillPerHour",
+    "recentPaceSurplus",
+    "hourSin",
+    "hourCos",
+    "sector_G-9",
+    "sector_G-10",
+    "sector_G-11",
+    "sector_F-10",
+    "sector_I-8",
+    "sector_F-7",
+    "sector_F-8",
+    "sector_E-11",
+    "sector_BLUE_AREA",
+    "sku_RICE-5KG",
+    "sku_ATTA-10KG",
+    "sku_OIL-5L",
+    "sku_TEA-900G",
+    "sku_GHEE-5KG",
+    "sku_DAAL-5KG"
+  ],
+  "splitSizes": {
+    "train": 10000,
+    "validation": 2000,
+    "test": 2000
+  },
+  "splits": {
+    "train": {
+      "rows": 10000,
+      "positive": 3546,
+      "negative": 6454,
+      "firstObservation": "2024-01-08T00:00:15+05:00",
+      "lastObservation": "2024-08-04T23:47:41+05:00",
+      "lastOutcome": "2024-08-06T23:33:16+05:00"
+    },
+    "validation": {
+      "rows": 2000,
+      "positive": 673,
+      "negative": 1327,
+      "firstObservation": "2024-08-12T00:23:17+05:00",
+      "lastObservation": "2024-09-22T23:55:59+05:00",
+      "lastOutcome": "2024-09-25T12:12:36+05:00"
+    },
+    "test": {
+      "rows": 2000,
+      "positive": 703,
+      "negative": 1297,
+      "firstObservation": "2024-10-01T00:42:18+05:00",
+      "lastObservation": "2024-11-11T23:15:12+05:00",
+      "lastOutcome": "2024-11-13T22:05:59+05:00"
+    }
+  },
+  "models": {
+    "logistic": {
+      "selectedParameters": {
+        "C": 10.0
+      },
+      "validationTrials": [
+        {
+          "parameters": {
+            "C": 0.1
+          },
+          "validationRocAuc": 0.9059402891819351
+        },
+        {
+          "parameters": {
+            "C": 1.0
+          },
+          "validationRocAuc": 0.9074877585320764
+        },
+        {
+          "parameters": {
+            "C": 10.0
+          },
+          "validationRocAuc": 0.9076098092984768
+        }
+      ],
+      "classificationThreshold": 0.4096256187618968,
+      "validation": {
+        "rocAuc": 0.9076098092984768,
+        "prAuc": 0.8503812364289953,
+        "accuracy": 0.827,
+        "precision": 0.7171314741035857,
+        "recall": 0.8023774145616642,
+        "f1": 0.7573632538569425,
+        "confusionMatrix": [
+          [
+            1114,
+            213
+          ],
+          [
+            133,
+            540
+          ]
+        ],
+        "brierScore": 0.11405004692571531,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 726,
+            "meanProbability": 0.022973102546324172,
+            "observedPositiveRate": 0.028925619834710745
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 198,
+            "meanProbability": 0.14817923813358808,
+            "observedPositiveRate": 0.15151515151515152
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 159,
+            "meanProbability": 0.24894812807344444,
+            "observedPositiveRate": 0.23270440251572327
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 150,
+            "meanProbability": 0.34857557868959216,
+            "observedPositiveRate": 0.2866666666666667
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 134,
+            "meanProbability": 0.4493462450499663,
+            "observedPositiveRate": 0.44029850746268656
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 139,
+            "meanProbability": 0.5490495092203254,
+            "observedPositiveRate": 0.4676258992805755
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 105,
+            "meanProbability": 0.6524135541859786,
+            "observedPositiveRate": 0.6476190476190476
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 80,
+            "meanProbability": 0.746061110231983,
+            "observedPositiveRate": 0.75
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 83,
+            "meanProbability": 0.8483100689011284,
+            "observedPositiveRate": 0.8674698795180723
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 226,
+            "meanProbability": 0.9696578999489567,
+            "observedPositiveRate": 0.9646017699115044
+          }
+        ],
+        "expectedCalibrationError": 0.016466445113497544,
+        "n": 2000
+      },
+      "featureImportance": [
+        {
+          "feature": "fillRatio",
+          "weight": 0.2362203555876177
+        },
+        {
+          "feature": "lifecycleFraction",
+          "weight": 0.2099342916113561
+        },
+        {
+          "feature": "participantCount",
+          "weight": 0.08062886966218154
+        },
+        {
+          "feature": "requiredFillPerHour",
+          "weight": 0.06813336967589957
+        },
+        {
+          "feature": "recentPaceSurplus",
+          "weight": 0.053651333150451945
+        },
+        {
+          "feature": "remainingHours",
+          "weight": 0.04988769243499195
+        },
+        {
+          "feature": "currentQuantity",
+          "weight": 0.038710885430077516
+        },
+        {
+          "feature": "remainingUnits",
+          "weight": 0.028813624640576425
+        },
+        {
+          "feature": "currentRadiusKm",
+          "weight": 0.02704804467898536
+        },
+        {
+          "feature": "hourCos",
+          "weight": 0.026201560788884356
+        },
+        {
+          "feature": "sku_RICE-5KG",
+          "weight": 0.01884111573467172
+        },
+        {
+          "feature": "targetMoq",
+          "weight": 0.014108039650528748
+        },
+        {
+          "feature": "radiusExpansionsCount",
+          "weight": 0.01239227465825845
+        },
+        {
+          "feature": "recentJoinVelocity",
+          "weight": 0.011328892599351954
+        },
+        {
+          "feature": "weekday",
+          "weight": 0.010387931556202955
+        },
+        {
+          "feature": "sectorDensity",
+          "weight": 0.010378141567685724
+        },
+        {
+          "feature": "hourSin",
+          "weight": 0.009773201557497814
+        },
+        {
+          "feature": "sku_ATTA-10KG",
+          "weight": 0.009579258124323456
+        },
+        {
+          "feature": "evening",
+          "weight": 0.009162370537581552
+        },
+        {
+          "feature": "elapsedHours",
+          "weight": 0.00914983580887044
+        },
+        {
+          "feature": "sector_BLUE_AREA",
+          "weight": 0.0076864994394983096
+        },
+        {
+          "feature": "averagePledge",
+          "weight": 0.0076623267423293435
+        },
+        {
+          "feature": "sector_E-11",
+          "weight": 0.006284549438318608
+        },
+        {
+          "feature": "sku_OIL-5L",
+          "weight": 0.005189128413128275
+        },
+        {
+          "feature": "weekend",
+          "weight": 0.005086955013577577
+        },
+        {
+          "feature": "sector_G-11",
+          "weight": 0.004425053087174533
+        },
+        {
+          "feature": "sector_G-9",
+          "weight": 0.004273029963120296
+        },
+        {
+          "feature": "competingActivePools",
+          "weight": 0.003988582851608821
+        },
+        {
+          "feature": "sku_GHEE-5KG",
+          "weight": 0.0031107733330383
+        },
+        {
+          "feature": "sku_TEA-900G",
+          "weight": 0.0030536040074181014
+        },
+        {
+          "feature": "sector_F-8",
+          "weight": 0.003042789263144577
+        },
+        {
+          "feature": "sku_DAAL-5KG",
+          "weight": 0.002564296602400081
+        },
+        {
+          "feature": "joinVelocity",
+          "weight": 0.0022183650866564736
+        },
+        {
+          "feature": "sector_F-7",
+          "weight": 0.00211630102624016
+        },
+        {
+          "feature": "sector_I-8",
+          "weight": 0.002041230314081944
+        },
+        {
+          "feature": "sector_G-10",
+          "weight": 0.001047283066861221
+        },
+        {
+          "feature": "sector_F-10",
+          "weight": 0.001031079844461902
+        },
+        {
+          "feature": "hourOfDay",
+          "weight": 0.0008344176006055375
+        },
+        {
+          "feature": "productDemand",
+          "weight": 1.2645450340643196e-05
+        }
+      ],
+      "holdout": {
+        "rocAuc": 0.9238542604610048,
+        "prAuc": 0.8779516801315607,
+        "accuracy": 0.8335,
+        "precision": 0.7341772151898734,
+        "recall": 0.8250355618776671,
+        "f1": 0.7769591426657736,
+        "confusionMatrix": [
+          [
+            1087,
+            210
+          ],
+          [
+            123,
+            580
+          ]
+        ],
+        "brierScore": 0.10649673520992071,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 724,
+            "meanProbability": 0.022943603227862607,
+            "observedPositiveRate": 0.020718232044198894
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 189,
+            "meanProbability": 0.14945759602408257,
+            "observedPositiveRate": 0.08465608465608465
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 164,
+            "meanProbability": 0.24998976816010632,
+            "observedPositiveRate": 0.2804878048780488
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 126,
+            "meanProbability": 0.34931302741682013,
+            "observedPositiveRate": 0.3412698412698413
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 120,
+            "meanProbability": 0.44936279539629637,
+            "observedPositiveRate": 0.43333333333333335
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 102,
+            "meanProbability": 0.5477915887830944,
+            "observedPositiveRate": 0.5490196078431373
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 110,
+            "meanProbability": 0.6467733960797777,
+            "observedPositiveRate": 0.5363636363636364
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 95,
+            "meanProbability": 0.7493261482157269,
+            "observedPositiveRate": 0.7157894736842105
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 122,
+            "meanProbability": 0.8558594806233827,
+            "observedPositiveRate": 0.8688524590163934
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 248,
+            "meanProbability": 0.969942856819558,
+            "observedPositiveRate": 0.9758064516129032
+          }
+        ],
+        "expectedCalibrationError": 0.02014646988771624,
+        "n": 2000
+      },
+      "holdout95PercentInterval": {
+        "rocAuc": {
+          "lower": 0.9133729806446258,
+          "upper": 0.93472431693861
+        },
+        "prAuc": {
+          "lower": 0.8589373788467692,
+          "upper": 0.8961875528724401
+        },
+        "f1": {
+          "lower": 0.7544458842765455,
+          "upper": 0.7997616358937344
+        },
+        "brierScore": {
+          "lower": 0.09848372584154456,
+          "upper": 0.11392061683816261
+        }
+      },
+      "holdoutGroups": [
+        {
+          "dimension": "sector",
+          "group": "BLUE_AREA",
+          "n": 150,
+          "positives": 24,
+          "meanProbability": 0.1831309731600445,
+          "observedRate": 0.16,
+          "calibrationGap": 0.023130973160044505,
+          "brierScore": 0.07486035469466655,
+          "rocAuc": 0.9136904761904762,
+          "recall": 0.6666666666666666,
+          "precision": 0.5925925925925926,
+          "f1": 0.6274509803921569,
+          "tn": 115,
+          "fp": 11,
+          "fn": 8,
+          "tp": 16
+        },
+        {
+          "dimension": "sector",
+          "group": "E-11",
+          "n": 230,
+          "positives": 55,
+          "meanProbability": 0.240414849909636,
+          "observedRate": 0.2391304347826087,
+          "calibrationGap": 0.0012844151270272886,
+          "brierScore": 0.09084009650846321,
+          "rocAuc": 0.9265454545454544,
+          "recall": 0.6363636363636364,
+          "precision": 0.6862745098039216,
+          "f1": 0.660377358490566,
+          "tn": 159,
+          "fp": 16,
+          "fn": 20,
+          "tp": 35
+        },
+        {
+          "dimension": "sector",
+          "group": "F-10",
+          "n": 214,
+          "positives": 78,
+          "meanProbability": 0.35243237877494743,
+          "observedRate": 0.3644859813084112,
+          "calibrationGap": -0.01205360253346377,
+          "brierScore": 0.1273046977215315,
+          "rocAuc": 0.8936651583710408,
+          "recall": 0.7948717948717948,
+          "precision": 0.7294117647058823,
+          "f1": 0.7607361963190185,
+          "tn": 113,
+          "fp": 23,
+          "fn": 16,
+          "tp": 62
+        },
+        {
+          "dimension": "sector",
+          "group": "F-7",
+          "n": 145,
+          "positives": 57,
+          "meanProbability": 0.402058035174258,
+          "observedRate": 0.3931034482758621,
+          "calibrationGap": 0.0089545868983959,
+          "brierScore": 0.1300083204788069,
+          "rocAuc": 0.8937400318979266,
+          "recall": 0.8070175438596491,
+          "precision": 0.7076923076923077,
+          "f1": 0.7540983606557377,
+          "tn": 69,
+          "fp": 19,
+          "fn": 11,
+          "tp": 46
+        },
+        {
+          "dimension": "sector",
+          "group": "F-8",
+          "n": 156,
+          "positives": 48,
+          "meanProbability": 0.3082323850132037,
+          "observedRate": 0.3076923076923077,
+          "calibrationGap": 0.0005400773208960041,
+          "brierScore": 0.10499002090600797,
+          "rocAuc": 0.9226466049382717,
+          "recall": 0.7083333333333334,
+          "precision": 0.723404255319149,
+          "f1": 0.7157894736842105,
+          "tn": 95,
+          "fp": 13,
+          "fn": 14,
+          "tp": 34
+        },
+        {
+          "dimension": "sector",
+          "group": "G-10",
+          "n": 283,
+          "positives": 118,
+          "meanProbability": 0.4181384550919412,
+          "observedRate": 0.4169611307420495,
+          "calibrationGap": 0.0011773243498917063,
+          "brierScore": 0.10654361626160715,
+          "rocAuc": 0.9314843348741654,
+          "recall": 0.8983050847457628,
+          "precision": 0.7571428571428571,
+          "f1": 0.8217054263565892,
+          "tn": 131,
+          "fp": 34,
+          "fn": 12,
+          "tp": 106
+        },
+        {
+          "dimension": "sector",
+          "group": "G-11",
+          "n": 266,
+          "positives": 96,
+          "meanProbability": 0.41195819753901386,
+          "observedRate": 0.3609022556390977,
+          "calibrationGap": 0.051055941899916135,
+          "brierScore": 0.09004400147867808,
+          "rocAuc": 0.9537377450980392,
+          "recall": 0.9375,
+          "precision": 0.7317073170731707,
+          "f1": 0.821917808219178,
+          "tn": 137,
+          "fp": 33,
+          "fn": 6,
+          "tp": 90
+        },
+        {
+          "dimension": "sector",
+          "group": "G-9",
+          "n": 302,
+          "positives": 127,
+          "meanProbability": 0.43841037826106377,
+          "observedRate": 0.4205298013245033,
+          "calibrationGap": 0.017880576936560477,
+          "brierScore": 0.11828713791311599,
+          "rocAuc": 0.9129808773903262,
+          "recall": 0.84251968503937,
+          "precision": 0.7588652482269503,
+          "f1": 0.7985074626865671,
+          "tn": 141,
+          "fp": 34,
+          "fn": 20,
+          "tp": 107
+        },
+        {
+          "dimension": "sector",
+          "group": "I-8",
+          "n": 254,
+          "positives": 100,
+          "meanProbability": 0.4018826096601481,
+          "observedRate": 0.3937007874015748,
+          "calibrationGap": 0.00818182225857328,
+          "brierScore": 0.11248849027716033,
+          "rocAuc": 0.920974025974026,
+          "recall": 0.84,
+          "precision": 0.7567567567567568,
+          "f1": 0.7962085308056872,
+          "tn": 127,
+          "fp": 27,
+          "fn": 16,
+          "tp": 84
+        },
+        {
+          "dimension": "product",
+          "group": "ATTA-10KG",
+          "n": 457,
+          "positives": 125,
+          "meanProbability": 0.27730930808764503,
+          "observedRate": 0.2735229759299781,
+          "calibrationGap": 0.0037863321576669384,
+          "brierScore": 0.10333532627534485,
+          "rocAuc": 0.9135180722891566,
+          "recall": 0.704,
+          "precision": 0.6984126984126984,
+          "f1": 0.701195219123506,
+          "tn": 294,
+          "fp": 38,
+          "fn": 37,
+          "tp": 88
+        },
+        {
+          "dimension": "product",
+          "group": "DAAL-5KG",
+          "n": 240,
+          "positives": 88,
+          "meanProbability": 0.38558521119467193,
+          "observedRate": 0.36666666666666664,
+          "calibrationGap": 0.018918544528005288,
+          "brierScore": 0.1141663243217503,
+          "rocAuc": 0.9123803827751197,
+          "recall": 0.8068181818181818,
+          "precision": 0.7171717171717171,
+          "f1": 0.7593582887700535,
+          "tn": 124,
+          "fp": 28,
+          "fn": 17,
+          "tp": 71
+        },
+        {
+          "dimension": "product",
+          "group": "GHEE-5KG",
+          "n": 256,
+          "positives": 107,
+          "meanProbability": 0.36957054043515847,
+          "observedRate": 0.41796875,
+          "calibrationGap": -0.04839820956484153,
+          "brierScore": 0.11047976362741194,
+          "rocAuc": 0.9288716050931444,
+          "recall": 0.794392523364486,
+          "precision": 0.8018867924528302,
+          "f1": 0.7981220657276995,
+          "tn": 128,
+          "fp": 21,
+          "fn": 22,
+          "tp": 85
+        },
+        {
+          "dimension": "product",
+          "group": "OIL-5L",
+          "n": 380,
+          "positives": 112,
+          "meanProbability": 0.3285009121587898,
+          "observedRate": 0.29473684210526313,
+          "calibrationGap": 0.03376407005352666,
+          "brierScore": 0.0860695489804014,
+          "rocAuc": 0.9431303304904051,
+          "recall": 0.8392857142857143,
+          "precision": 0.7230769230769231,
+          "f1": 0.7768595041322314,
+          "tn": 232,
+          "fp": 36,
+          "fn": 18,
+          "tp": 94
+        },
+        {
+          "dimension": "product",
+          "group": "RICE-5KG",
+          "n": 381,
+          "positives": 190,
+          "meanProbability": 0.539803618991005,
+          "observedRate": 0.49868766404199477,
+          "calibrationGap": 0.04111595494901027,
+          "brierScore": 0.12077695830471534,
+          "rocAuc": 0.9149627996693304,
+          "recall": 0.9473684210526315,
+          "precision": 0.743801652892562,
+          "f1": 0.8333333333333334,
+          "tn": 129,
+          "fp": 62,
+          "fn": 10,
+          "tp": 180
+        },
+        {
+          "dimension": "product",
+          "group": "TEA-900G",
+          "n": 286,
+          "positives": 81,
+          "meanProbability": 0.2887554189098465,
+          "observedRate": 0.28321678321678323,
+          "calibrationGap": 0.005538635693063287,
+          "brierScore": 0.10966447293539243,
+          "rocAuc": 0.9090033122553447,
+          "recall": 0.7654320987654321,
+          "precision": 0.7126436781609196,
+          "f1": 0.7380952380952381,
+          "tn": 180,
+          "fp": 25,
+          "fn": 19,
+          "tp": 62
+        },
+        {
+          "dimension": "remainingTime",
+          "group": "0-2h",
+          "n": 34,
+          "positives": 6,
+          "meanProbability": 0.181325880458689,
+          "observedRate": 0.17647058823529413,
+          "calibrationGap": 0.004855292223394869,
+          "brierScore": 0.04524722515389025,
+          "rocAuc": 0.9642857142857143,
+          "recall": 1.0,
+          "precision": 0.75,
+          "f1": 0.8571428571428571,
+          "tn": 26,
+          "fp": 2,
+          "fn": 0,
+          "tp": 6
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">12-36h",
+          "n": 672,
+          "positives": 210,
+          "meanProbability": 0.3409564199758108,
+          "observedRate": 0.3125,
+          "calibrationGap": 0.028456419975810776,
+          "brierScore": 0.08501777189355163,
+          "rocAuc": 0.9462894248608534,
+          "recall": 0.8380952380952381,
+          "precision": 0.7586206896551724,
+          "f1": 0.7963800904977375,
+          "tn": 406,
+          "fp": 56,
+          "fn": 34,
+          "tp": 176
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">2-12h",
+          "n": 450,
+          "positives": 62,
+          "meanProbability": 0.13667925008821966,
+          "observedRate": 0.13777777777777778,
+          "calibrationGap": -0.0010985276895581209,
+          "brierScore": 0.05251886541498003,
+          "rocAuc": 0.9647904888593282,
+          "recall": 0.7258064516129032,
+          "precision": 0.7258064516129032,
+          "f1": 0.7258064516129032,
+          "tn": 371,
+          "fp": 17,
+          "fn": 17,
+          "tp": 45
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">36h",
+          "n": 844,
+          "positives": 425,
+          "meanProbability": 0.5096765182455754,
+          "observedRate": 0.5035545023696683,
+          "calibrationGap": 0.006122015875907105,
+          "brierScore": 0.15484553627417236,
+          "rocAuc": 0.8553923908465534,
+          "recall": 0.8305882352941176,
+          "precision": 0.7233606557377049,
+          "f1": 0.7732749178532311,
+          "tn": 284,
+          "fp": 135,
+          "fn": 72,
+          "tp": 353
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-10",
+          "n": 1494,
+          "positives": 507,
+          "meanProbability": 0.3525988504521879,
+          "observedRate": 0.3393574297188755,
+          "calibrationGap": 0.013241420733312415,
+          "brierScore": 0.10355173251875842,
+          "rocAuc": 0.92656207222492,
+          "recall": 0.8244575936883629,
+          "precision": 0.7256944444444444,
+          "f1": 0.7719298245614035,
+          "tn": 829,
+          "fp": 158,
+          "fn": 89,
+          "tp": 418
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-11",
+          "n": 506,
+          "positives": 196,
+          "meanProbability": 0.3956082124955259,
+          "observedRate": 0.38735177865612647,
+          "calibrationGap": 0.008256433839399446,
+          "brierScore": 0.11519205936129713,
+          "rocAuc": 0.9152567478604345,
+          "recall": 0.826530612244898,
+          "precision": 0.7570093457943925,
+          "f1": 0.7902439024390244,
+          "tn": 258,
+          "fp": 52,
+          "fn": 34,
+          "tp": 162
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "high (>=0.85)",
+          "n": 318,
+          "positives": 304,
+          "meanProbability": 0.9495433707481145,
+          "observedRate": 0.9559748427672956,
+          "calibrationGap": -0.00643147201918115,
+          "brierScore": 0.040272953470550564,
+          "rocAuc": 0.787828947368421,
+          "recall": 1.0,
+          "precision": 0.9559748427672956,
+          "f1": 0.977491961414791,
+          "tn": 0,
+          "fp": 14,
+          "fn": 0,
+          "tp": 304
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "low (<0.35)",
+          "n": 1142,
+          "positives": 100,
+          "meanProbability": 0.09367439450982543,
+          "observedRate": 0.08756567425569177,
+          "calibrationGap": 0.006108720254133657,
+          "brierScore": 0.06755317499366632,
+          "rocAuc": 0.8576775431861804,
+          "recall": 0.0,
+          "precision": 0.0,
+          "f1": 0.0,
+          "tn": 1042,
+          "fp": 0,
+          "fn": 100,
+          "tp": 0
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "review [0.35,0.85)",
+          "n": 540,
+          "positives": 299,
+          "meanProbability": 0.5889434956855254,
+          "observedRate": 0.5537037037037037,
+          "calibrationGap": 0.0352397919818217,
+          "brierScore": 0.2278536025434063,
+          "rocAuc": 0.6668008159980017,
+          "recall": 0.9230769230769231,
+          "precision": 0.5847457627118644,
+          "f1": 0.7159533073929961,
+          "tn": 45,
+          "fp": 196,
+          "fn": 23,
+          "tp": 276
+        }
+      ]
+    },
+    "randomForest": {
+      "selectedParameters": {
+        "maxDepth": 14,
+        "minLeaf": 5
+      },
+      "validationTrials": [
+        {
+          "parameters": {
+            "maxDepth": 6,
+            "minLeaf": 12
+          },
+          "validationRocAuc": 0.8985019108223198
+        },
+        {
+          "parameters": {
+            "maxDepth": 10,
+            "minLeaf": 8
+          },
+          "validationRocAuc": 0.9013057192541243
+        },
+        {
+          "parameters": {
+            "maxDepth": 14,
+            "minLeaf": 5
+          },
+          "validationRocAuc": 0.9016741110169293
+        }
+      ],
+      "classificationThreshold": 0.45345675321410617,
+      "validation": {
+        "rocAuc": 0.9016741110169293,
+        "prAuc": 0.8394728262534465,
+        "accuracy": 0.824,
+        "precision": 0.7251051893408135,
+        "recall": 0.7682020802377415,
+        "f1": 0.746031746031746,
+        "confusionMatrix": [
+          [
+            1131,
+            196
+          ],
+          [
+            156,
+            517
+          ]
+        ],
+        "brierScore": 0.11844788824002934,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 673,
+            "meanProbability": 0.026608611243859714,
+            "observedPositiveRate": 0.020802377414561663
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 216,
+            "meanProbability": 0.14612408536333515,
+            "observedPositiveRate": 0.1712962962962963
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 175,
+            "meanProbability": 0.25120207215762047,
+            "observedPositiveRate": 0.18285714285714286
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 155,
+            "meanProbability": 0.3505927456149616,
+            "observedPositiveRate": 0.34838709677419355
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 140,
+            "meanProbability": 0.4515683195685019,
+            "observedPositiveRate": 0.37857142857142856
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 156,
+            "meanProbability": 0.5459432120631781,
+            "observedPositiveRate": 0.5128205128205128
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 105,
+            "meanProbability": 0.6490368903609869,
+            "observedPositiveRate": 0.6571428571428571
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 102,
+            "meanProbability": 0.7515272614655587,
+            "observedPositiveRate": 0.7156862745098039
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 79,
+            "meanProbability": 0.8539580390571504,
+            "observedPositiveRate": 0.8354430379746836
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 199,
+            "meanProbability": 0.9631781719016266,
+            "observedPositiveRate": 0.9798994974874372
+          }
+        ],
+        "expectedCalibrationError": 0.02316543650333022,
+        "n": 2000
+      },
+      "featureImportance": [
+        {
+          "feature": "requiredFillPerHour",
+          "weight": 0.24350290160403093
+        },
+        {
+          "feature": "joinVelocity",
+          "weight": 0.15483286598486132
+        },
+        {
+          "feature": "recentPaceSurplus",
+          "weight": 0.11782053323296851
+        },
+        {
+          "feature": "lifecycleFraction",
+          "weight": 0.05647011999151293
+        },
+        {
+          "feature": "remainingUnits",
+          "weight": 0.05114695590571237
+        },
+        {
+          "feature": "fillRatio",
+          "weight": 0.047618059888073674
+        },
+        {
+          "feature": "remainingHours",
+          "weight": 0.044996982570428154
+        },
+        {
+          "feature": "currentQuantity",
+          "weight": 0.032694157971009344
+        },
+        {
+          "feature": "elapsedHours",
+          "weight": 0.032451549364969405
+        },
+        {
+          "feature": "participantCount",
+          "weight": 0.024340949059068476
+        },
+        {
+          "feature": "recentJoinVelocity",
+          "weight": 0.02374065843435567
+        },
+        {
+          "feature": "hourOfDay",
+          "weight": 0.02096621403730674
+        },
+        {
+          "feature": "hourCos",
+          "weight": 0.020197001012693713
+        },
+        {
+          "feature": "sectorDensity",
+          "weight": 0.01927975661975173
+        },
+        {
+          "feature": "averagePledge",
+          "weight": 0.017419418028870648
+        },
+        {
+          "feature": "hourSin",
+          "weight": 0.015155365277127804
+        },
+        {
+          "feature": "weekday",
+          "weight": 0.011887881134365778
+        },
+        {
+          "feature": "sku_RICE-5KG",
+          "weight": 0.010157525556590037
+        },
+        {
+          "feature": "productDemand",
+          "weight": 0.007426792868454466
+        },
+        {
+          "feature": "competingActivePools",
+          "weight": 0.006990738320357929
+        },
+        {
+          "feature": "targetMoq",
+          "weight": 0.00652245367739321
+        },
+        {
+          "feature": "weekend",
+          "weight": 0.0029161722741402295
+        },
+        {
+          "feature": "currentRadiusKm",
+          "weight": 0.002880807796893668
+        },
+        {
+          "feature": "radiusExpansionsCount",
+          "weight": 0.002833619500648791
+        },
+        {
+          "feature": "sector_G-9",
+          "weight": 0.002621736900575219
+        },
+        {
+          "feature": "sector_BLUE_AREA",
+          "weight": 0.0025526637350302005
+        },
+        {
+          "feature": "evening",
+          "weight": 0.002339387851910585
+        },
+        {
+          "feature": "sector_G-11",
+          "weight": 0.0020314071606156534
+        },
+        {
+          "feature": "sector_E-11",
+          "weight": 0.001969486234044744
+        },
+        {
+          "feature": "sector_G-10",
+          "weight": 0.0016886517258337544
+        },
+        {
+          "feature": "sku_OIL-5L",
+          "weight": 0.0016289168161990166
+        },
+        {
+          "feature": "sku_ATTA-10KG",
+          "weight": 0.0016141843776056363
+        },
+        {
+          "feature": "sector_I-8",
+          "weight": 0.001593364872114367
+        },
+        {
+          "feature": "sku_TEA-900G",
+          "weight": 0.0015125158301144048
+        },
+        {
+          "feature": "sku_GHEE-5KG",
+          "weight": 0.001505788627335016
+        },
+        {
+          "feature": "sku_DAAL-5KG",
+          "weight": 0.001401629858807323
+        },
+        {
+          "feature": "sector_F-10",
+          "weight": 0.0013894423476454691
+        },
+        {
+          "feature": "sector_F-8",
+          "weight": 0.0011891899242745419
+        },
+        {
+          "feature": "sector_F-7",
+          "weight": 0.0007121536263085529
+        }
+      ],
+      "holdout": {
+        "rocAuc": 0.9207077060422839,
+        "prAuc": 0.8728650649569563,
+        "accuracy": 0.8415,
+        "precision": 0.7688022284122563,
+        "recall": 0.7852062588904695,
+        "f1": 0.776917663617171,
+        "confusionMatrix": [
+          [
+            1131,
+            166
+          ],
+          [
+            151,
+            552
+          ]
+        ],
+        "brierScore": 0.10859841622155673,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 656,
+            "meanProbability": 0.025210614782407104,
+            "observedPositiveRate": 0.01524390243902439
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 215,
+            "meanProbability": 0.14654991072346313,
+            "observedPositiveRate": 0.10697674418604651
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 187,
+            "meanProbability": 0.24553554326887658,
+            "observedPositiveRate": 0.1925133689839572
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 149,
+            "meanProbability": 0.3500022524098273,
+            "observedPositiveRate": 0.3422818791946309
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 145,
+            "meanProbability": 0.4495553258749263,
+            "observedPositiveRate": 0.47586206896551725
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 119,
+            "meanProbability": 0.5506162197144737,
+            "observedPositiveRate": 0.5630252100840336
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 105,
+            "meanProbability": 0.6468824974620059,
+            "observedPositiveRate": 0.6
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 94,
+            "meanProbability": 0.7535492506856823,
+            "observedPositiveRate": 0.7446808510638298
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 114,
+            "meanProbability": 0.8506132115634341,
+            "observedPositiveRate": 0.9035087719298246
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 216,
+            "meanProbability": 0.9612944495934854,
+            "observedPositiveRate": 0.9768518518518519
+          }
+        ],
+        "expectedCalibrationError": 0.023274904236400783,
+        "n": 2000
+      },
+      "holdout95PercentInterval": {
+        "rocAuc": {
+          "lower": 0.9101050589382674,
+          "upper": 0.9312483289215859
+        },
+        "prAuc": {
+          "lower": 0.8541332975804151,
+          "upper": 0.8911924251793756
+        },
+        "f1": {
+          "lower": 0.7555206725567515,
+          "upper": 0.8013382461311717
+        },
+        "brierScore": {
+          "lower": 0.10168011895554833,
+          "upper": 0.1160475983662339
+        }
+      },
+      "holdoutGroups": [
+        {
+          "dimension": "sector",
+          "group": "BLUE_AREA",
+          "n": 150,
+          "positives": 24,
+          "meanProbability": 0.2117120367800487,
+          "observedRate": 0.16,
+          "calibrationGap": 0.05171203678004871,
+          "brierScore": 0.0809697985315136,
+          "rocAuc": 0.9107142857142858,
+          "recall": 0.6666666666666666,
+          "precision": 0.64,
+          "f1": 0.6530612244897959,
+          "tn": 117,
+          "fp": 9,
+          "fn": 8,
+          "tp": 16
+        },
+        {
+          "dimension": "sector",
+          "group": "E-11",
+          "n": 230,
+          "positives": 55,
+          "meanProbability": 0.2649467650690986,
+          "observedRate": 0.2391304347826087,
+          "calibrationGap": 0.025816330286489886,
+          "brierScore": 0.09151416936314423,
+          "rocAuc": 0.9227012987012987,
+          "recall": 0.7090909090909091,
+          "precision": 0.7222222222222222,
+          "f1": 0.7155963302752294,
+          "tn": 160,
+          "fp": 15,
+          "fn": 16,
+          "tp": 39
+        },
+        {
+          "dimension": "sector",
+          "group": "F-10",
+          "n": 214,
+          "positives": 78,
+          "meanProbability": 0.3531133100607888,
+          "observedRate": 0.3644859813084112,
+          "calibrationGap": -0.011372671247622423,
+          "brierScore": 0.13396382096407605,
+          "rocAuc": 0.8838612368024132,
+          "recall": 0.7307692307692307,
+          "precision": 0.7215189873417721,
+          "f1": 0.7261146496815286,
+          "tn": 114,
+          "fp": 22,
+          "fn": 21,
+          "tp": 57
+        },
+        {
+          "dimension": "sector",
+          "group": "F-7",
+          "n": 145,
+          "positives": 57,
+          "meanProbability": 0.37785415276645273,
+          "observedRate": 0.3931034482758621,
+          "calibrationGap": -0.015249295509409344,
+          "brierScore": 0.1302273444690646,
+          "rocAuc": 0.8891547049441786,
+          "recall": 0.7368421052631579,
+          "precision": 0.75,
+          "f1": 0.7433628318584071,
+          "tn": 74,
+          "fp": 14,
+          "fn": 15,
+          "tp": 42
+        },
+        {
+          "dimension": "sector",
+          "group": "F-8",
+          "n": 156,
+          "positives": 48,
+          "meanProbability": 0.3250217028264768,
+          "observedRate": 0.3076923076923077,
+          "calibrationGap": 0.01732939513416909,
+          "brierScore": 0.09615422388908064,
+          "rocAuc": 0.9376929012345678,
+          "recall": 0.75,
+          "precision": 0.8372093023255814,
+          "f1": 0.7912087912087912,
+          "tn": 101,
+          "fp": 7,
+          "fn": 12,
+          "tp": 36
+        },
+        {
+          "dimension": "sector",
+          "group": "G-10",
+          "n": 283,
+          "positives": 118,
+          "meanProbability": 0.4045721254475283,
+          "observedRate": 0.4169611307420495,
+          "calibrationGap": -0.012389005294521194,
+          "brierScore": 0.11022851795365282,
+          "rocAuc": 0.929532614278377,
+          "recall": 0.8389830508474576,
+          "precision": 0.8181818181818182,
+          "f1": 0.8284518828451883,
+          "tn": 143,
+          "fp": 22,
+          "fn": 19,
+          "tp": 99
+        },
+        {
+          "dimension": "sector",
+          "group": "G-11",
+          "n": 266,
+          "positives": 96,
+          "meanProbability": 0.40576373299467206,
+          "observedRate": 0.3609022556390977,
+          "calibrationGap": 0.04486147735557433,
+          "brierScore": 0.08842391248913688,
+          "rocAuc": 0.9564338235294119,
+          "recall": 0.875,
+          "precision": 0.7636363636363637,
+          "f1": 0.8155339805825242,
+          "tn": 144,
+          "fp": 26,
+          "fn": 12,
+          "tp": 84
+        },
+        {
+          "dimension": "sector",
+          "group": "G-9",
+          "n": 302,
+          "positives": 127,
+          "meanProbability": 0.41863385871220815,
+          "observedRate": 0.4205298013245033,
+          "calibrationGap": -0.0018959426122951428,
+          "brierScore": 0.12053572548412712,
+          "rocAuc": 0.9092463442069741,
+          "recall": 0.7874015748031497,
+          "precision": 0.7936507936507936,
+          "f1": 0.7905138339920948,
+          "tn": 149,
+          "fp": 26,
+          "fn": 27,
+          "tp": 100
+        },
+        {
+          "dimension": "sector",
+          "group": "I-8",
+          "n": 254,
+          "positives": 100,
+          "meanProbability": 0.3841692531186167,
+          "observedRate": 0.3937007874015748,
+          "calibrationGap": -0.00953153428295811,
+          "brierScore": 0.11942756594346247,
+          "rocAuc": 0.9104545454545454,
+          "recall": 0.79,
+          "precision": 0.7596153846153846,
+          "f1": 0.7745098039215687,
+          "tn": 129,
+          "fp": 25,
+          "fn": 21,
+          "tp": 79
+        },
+        {
+          "dimension": "product",
+          "group": "ATTA-10KG",
+          "n": 457,
+          "positives": 125,
+          "meanProbability": 0.2873793642994688,
+          "observedRate": 0.2735229759299781,
+          "calibrationGap": 0.013856388369490713,
+          "brierScore": 0.10815475071111655,
+          "rocAuc": 0.9083373493975903,
+          "recall": 0.688,
+          "precision": 0.7413793103448276,
+          "f1": 0.7136929460580913,
+          "tn": 302,
+          "fp": 30,
+          "fn": 39,
+          "tp": 86
+        },
+        {
+          "dimension": "product",
+          "group": "DAAL-5KG",
+          "n": 240,
+          "positives": 88,
+          "meanProbability": 0.3735407464705089,
+          "observedRate": 0.36666666666666664,
+          "calibrationGap": 0.006874079803842248,
+          "brierScore": 0.11772328356602155,
+          "rocAuc": 0.905950956937799,
+          "recall": 0.7613636363636364,
+          "precision": 0.7613636363636364,
+          "f1": 0.7613636363636364,
+          "tn": 131,
+          "fp": 21,
+          "fn": 21,
+          "tp": 67
+        },
+        {
+          "dimension": "product",
+          "group": "GHEE-5KG",
+          "n": 256,
+          "positives": 107,
+          "meanProbability": 0.37880654814300935,
+          "observedRate": 0.41796875,
+          "calibrationGap": -0.03916220185699065,
+          "brierScore": 0.10796546452050251,
+          "rocAuc": 0.9328859060402684,
+          "recall": 0.7757009345794392,
+          "precision": 0.8645833333333334,
+          "f1": 0.8177339901477833,
+          "tn": 136,
+          "fp": 13,
+          "fn": 24,
+          "tp": 83
+        },
+        {
+          "dimension": "product",
+          "group": "OIL-5L",
+          "n": 380,
+          "positives": 112,
+          "meanProbability": 0.32890322840584085,
+          "observedRate": 0.29473684210526313,
+          "calibrationGap": 0.03416638630057772,
+          "brierScore": 0.08781063832460112,
+          "rocAuc": 0.9427638592750534,
+          "recall": 0.8125,
+          "precision": 0.7647058823529411,
+          "f1": 0.7878787878787878,
+          "tn": 240,
+          "fp": 28,
+          "fn": 21,
+          "tp": 91
+        },
+        {
+          "dimension": "product",
+          "group": "RICE-5KG",
+          "n": 381,
+          "positives": 190,
+          "meanProbability": 0.512992956774994,
+          "observedRate": 0.49868766404199477,
+          "calibrationGap": 0.014305292732999242,
+          "brierScore": 0.1227625598047751,
+          "rocAuc": 0.9106916505924497,
+          "recall": 0.8789473684210526,
+          "precision": 0.759090909090909,
+          "f1": 0.8146341463414634,
+          "tn": 138,
+          "fp": 53,
+          "fn": 23,
+          "tp": 167
+        },
+        {
+          "dimension": "product",
+          "group": "TEA-900G",
+          "n": 286,
+          "positives": 81,
+          "meanProbability": 0.2860012567886069,
+          "observedRate": 0.28321678321678323,
+          "calibrationGap": 0.0027844735718236535,
+          "brierScore": 0.1109677851261246,
+          "rocAuc": 0.9048479373682625,
+          "recall": 0.7160493827160493,
+          "precision": 0.7341772151898734,
+          "f1": 0.725,
+          "tn": 184,
+          "fp": 21,
+          "fn": 23,
+          "tp": 58
+        },
+        {
+          "dimension": "remainingTime",
+          "group": "0-2h",
+          "n": 34,
+          "positives": 6,
+          "meanProbability": 0.18844223413975036,
+          "observedRate": 0.17647058823529413,
+          "calibrationGap": 0.011971645904456235,
+          "brierScore": 0.05881970248026777,
+          "rocAuc": 0.9642857142857143,
+          "recall": 1.0,
+          "precision": 0.75,
+          "f1": 0.8571428571428571,
+          "tn": 26,
+          "fp": 2,
+          "fn": 0,
+          "tp": 6
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">12-36h",
+          "n": 672,
+          "positives": 210,
+          "meanProbability": 0.3460207430156496,
+          "observedRate": 0.3125,
+          "calibrationGap": 0.03352074301564961,
+          "brierScore": 0.08584453119331176,
+          "rocAuc": 0.9438157081014222,
+          "recall": 0.8333333333333334,
+          "precision": 0.78125,
+          "f1": 0.8064516129032258,
+          "tn": 413,
+          "fp": 49,
+          "fn": 35,
+          "tp": 175
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">2-12h",
+          "n": 450,
+          "positives": 62,
+          "meanProbability": 0.13526153875263502,
+          "observedRate": 0.13777777777777778,
+          "calibrationGap": -0.0025162390251427524,
+          "brierScore": 0.054638719723281846,
+          "rocAuc": 0.9602593947455936,
+          "recall": 0.6774193548387096,
+          "precision": 0.7368421052631579,
+          "f1": 0.7058823529411765,
+          "tn": 373,
+          "fp": 15,
+          "fn": 20,
+          "tp": 42
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">36h",
+          "n": 844,
+          "positives": 425,
+          "meanProbability": 0.498087511876149,
+          "observedRate": 0.5035545023696683,
+          "calibrationGap": -0.00546699049351923,
+          "brierScore": 0.15749053758459958,
+          "rocAuc": 0.8511245261827882,
+          "recall": 0.7741176470588236,
+          "precision": 0.7668997668997669,
+          "f1": 0.7704918032786885,
+          "tn": 319,
+          "fp": 100,
+          "fn": 96,
+          "tp": 329
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-10",
+          "n": 1494,
+          "positives": 507,
+          "meanProbability": 0.3509192612051542,
+          "observedRate": 0.3393574297188755,
+          "calibrationGap": 0.011561831486278706,
+          "brierScore": 0.1045922129906482,
+          "rocAuc": 0.9251352393741918,
+          "recall": 0.7988165680473372,
+          "precision": 0.7685009487666035,
+          "f1": 0.7833655705996132,
+          "tn": 865,
+          "fp": 122,
+          "fn": 102,
+          "tp": 405
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-11",
+          "n": 506,
+          "positives": 196,
+          "meanProbability": 0.38718014128245687,
+          "observedRate": 0.38735177865612647,
+          "calibrationGap": -0.00017163737366959753,
+          "brierScore": 0.12042700836973325,
+          "rocAuc": 0.9068959842001317,
+          "recall": 0.75,
+          "precision": 0.7696335078534031,
+          "f1": 0.7596899224806202,
+          "tn": 266,
+          "fp": 44,
+          "fn": 49,
+          "tp": 147
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "high (>=0.85)",
+          "n": 276,
+          "positives": 268,
+          "meanProbability": 0.9427339990480318,
+          "observedRate": 0.9710144927536232,
+          "calibrationGap": -0.02828049370559138,
+          "brierScore": 0.02932878230509126,
+          "rocAuc": 0.7000932835820896,
+          "recall": 1.0,
+          "precision": 0.9710144927536232,
+          "f1": 0.9852941176470589,
+          "tn": 0,
+          "fp": 8,
+          "fn": 0,
+          "tp": 268
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "low (<0.35)",
+          "n": 1129,
+          "positives": 95,
+          "meanProbability": 0.10368297796059225,
+          "observedRate": 0.0841452612931798,
+          "calibrationGap": 0.019537716667412455,
+          "brierScore": 0.06792318775279652,
+          "rocAuc": 0.8380026468492314,
+          "recall": 0.0,
+          "precision": 0.0,
+          "f1": 0.0,
+          "tn": 1034,
+          "fp": 0,
+          "fn": 95,
+          "tp": 0
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "review [0.35,0.85)",
+          "n": 595,
+          "positives": 340,
+          "meanProbability": 0.5763594317221146,
+          "observedRate": 0.5714285714285714,
+          "calibrationGap": 0.004930860293543171,
+          "brierScore": 0.22254925975462356,
+          "rocAuc": 0.6766205305651674,
+          "recall": 0.8352941176470589,
+          "precision": 0.6425339366515838,
+          "f1": 0.7263427109974424,
+          "tn": 97,
+          "fp": 158,
+          "fn": 56,
+          "tp": 284
+        }
+      ]
+    },
+    "xgboost": {
+      "selectedParameters": {
+        "maxDepth": 4,
+        "nEstimators": 240,
+        "learningRate": 0.05,
+        "fittedRounds": 184
+      },
+      "validationTrials": [
+        {
+          "parameters": {
+            "maxDepth": 2,
+            "nEstimators": 320,
+            "learningRate": 0.06,
+            "fittedRounds": 312
+          },
+          "validationRocAuc": 0.9042226205979146
+        },
+        {
+          "parameters": {
+            "maxDepth": 3,
+            "nEstimators": 280,
+            "learningRate": 0.055,
+            "fittedRounds": 184
+          },
+          "validationRocAuc": 0.904489116766752
+        },
+        {
+          "parameters": {
+            "maxDepth": 4,
+            "nEstimators": 240,
+            "learningRate": 0.05,
+            "fittedRounds": 184
+          },
+          "validationRocAuc": 0.9049997144683906
+        }
+      ],
+      "classificationThreshold": 0.4191575348377228,
+      "validation": {
+        "rocAuc": 0.9049997144683906,
+        "prAuc": 0.844240762098132,
+        "accuracy": 0.828,
+        "precision": 0.7173051519154557,
+        "recall": 0.8068350668647846,
+        "f1": 0.7594405594405594,
+        "confusionMatrix": [
+          [
+            1113,
+            214
+          ],
+          [
+            130,
+            543
+          ]
+        ],
+        "brierScore": 0.1167015840315024,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 751,
+            "meanProbability": 0.0255766361951828,
+            "observedPositiveRate": 0.02929427430093209
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 194,
+            "meanProbability": 0.15047626197338104,
+            "observedPositiveRate": 0.16494845360824742
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 147,
+            "meanProbability": 0.24758756160736084,
+            "observedPositiveRate": 0.24489795918367346
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 130,
+            "meanProbability": 0.34822967648506165,
+            "observedPositiveRate": 0.27692307692307694
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 134,
+            "meanProbability": 0.44920316338539124,
+            "observedPositiveRate": 0.47761194029850745
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 130,
+            "meanProbability": 0.549794614315033,
+            "observedPositiveRate": 0.5
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 124,
+            "meanProbability": 0.6485698819160461,
+            "observedPositiveRate": 0.6048387096774194
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 90,
+            "meanProbability": 0.7550389766693115,
+            "observedPositiveRate": 0.6777777777777778
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 69,
+            "meanProbability": 0.849759578704834,
+            "observedPositiveRate": 0.8695652173913043
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 231,
+            "meanProbability": 0.9677388072013855,
+            "observedPositiveRate": 0.961038961038961
+          }
+        ],
+        "expectedCalibrationError": 0.020417641825973984,
+        "n": 2000
+      },
+      "featureImportance": [
+        {
+          "feature": "requiredFillPerHour",
+          "weight": 0.2616039303339129
+        },
+        {
+          "feature": "joinVelocity",
+          "weight": 0.10718013468620528
+        },
+        {
+          "feature": "recentPaceSurplus",
+          "weight": 0.048432546161167836
+        },
+        {
+          "feature": "sku_RICE-5KG",
+          "weight": 0.03711999296315788
+        },
+        {
+          "feature": "sector_BLUE_AREA",
+          "weight": 0.0353702792749874
+        },
+        {
+          "feature": "remainingUnits",
+          "weight": 0.028728067256759318
+        },
+        {
+          "feature": "fillRatio",
+          "weight": 0.028218112801804023
+        },
+        {
+          "feature": "sectorDensity",
+          "weight": 0.02700082449152659
+        },
+        {
+          "feature": "hourCos",
+          "weight": 0.02626604182348689
+        },
+        {
+          "feature": "participantCount",
+          "weight": 0.025681618137425602
+        },
+        {
+          "feature": "recentJoinVelocity",
+          "weight": 0.025586346183517832
+        },
+        {
+          "feature": "lifecycleFraction",
+          "weight": 0.020541237894005773
+        },
+        {
+          "feature": "averagePledge",
+          "weight": 0.018978736569856738
+        },
+        {
+          "feature": "radiusExpansionsCount",
+          "weight": 0.018661723908647506
+        },
+        {
+          "feature": "sector_E-11",
+          "weight": 0.017976285483639786
+        },
+        {
+          "feature": "remainingHours",
+          "weight": 0.017371344392849465
+        },
+        {
+          "feature": "sector_F-7",
+          "weight": 0.01721297343656447
+        },
+        {
+          "feature": "hourOfDay",
+          "weight": 0.01697007426945989
+        },
+        {
+          "feature": "elapsedHours",
+          "weight": 0.016454349104718387
+        },
+        {
+          "feature": "hourSin",
+          "weight": 0.015661328768613262
+        },
+        {
+          "feature": "currentRadiusKm",
+          "weight": 0.015655862802811137
+        },
+        {
+          "feature": "weekday",
+          "weight": 0.01535679968367623
+        },
+        {
+          "feature": "currentQuantity",
+          "weight": 0.014723608461325746
+        },
+        {
+          "feature": "sku_GHEE-5KG",
+          "weight": 0.014302345432813201
+        },
+        {
+          "feature": "targetMoq",
+          "weight": 0.013224502384701808
+        },
+        {
+          "feature": "sku_OIL-5L",
+          "weight": 0.012374570198979926
+        },
+        {
+          "feature": "sector_G-9",
+          "weight": 0.011943546864140574
+        },
+        {
+          "feature": "sector_G-11",
+          "weight": 0.011774155345530859
+        },
+        {
+          "feature": "competingActivePools",
+          "weight": 0.011703099004222686
+        },
+        {
+          "feature": "sku_TEA-900G",
+          "weight": 0.010609091169640945
+        },
+        {
+          "feature": "sector_F-8",
+          "weight": 0.010539933711165851
+        },
+        {
+          "feature": "productDemand",
+          "weight": 0.009220666044032213
+        },
+        {
+          "feature": "sku_DAAL-5KG",
+          "weight": 0.009084912312079713
+        },
+        {
+          "feature": "weekend",
+          "weight": 0.008956247216585611
+        },
+        {
+          "feature": "sector_G-10",
+          "weight": 0.007713619019090016
+        },
+        {
+          "feature": "sector_I-8",
+          "weight": 0.006264708283238461
+        },
+        {
+          "feature": "evening",
+          "weight": 0.005536384123658203
+        },
+        {
+          "feature": "sector_F-10",
+          "weight": 0.0
+        },
+        {
+          "feature": "sku_ATTA-10KG",
+          "weight": 0.0
+        }
+      ],
+      "holdout": {
+        "rocAuc": 0.9202415904521979,
+        "prAuc": 0.8735137548047383,
+        "accuracy": 0.829,
+        "precision": 0.7365661861074705,
+        "recall": 0.7994310099573257,
+        "f1": 0.7667121418826739,
+        "confusionMatrix": [
+          [
+            1096,
+            201
+          ],
+          [
+            141,
+            562
+          ]
+        ],
+        "brierScore": 0.10899844198083102,
+        "calibration": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "count": 744,
+            "meanProbability": 0.02406095154583454,
+            "observedPositiveRate": 0.016129032258064516
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "count": 181,
+            "meanProbability": 0.14727690815925598,
+            "observedPositiveRate": 0.1712707182320442
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "count": 165,
+            "meanProbability": 0.2513149678707123,
+            "observedPositiveRate": 0.24242424242424243
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "count": 124,
+            "meanProbability": 0.34986117482185364,
+            "observedPositiveRate": 0.3790322580645161
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "count": 120,
+            "meanProbability": 0.45262327790260315,
+            "observedPositiveRate": 0.48333333333333334
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "count": 103,
+            "meanProbability": 0.546474277973175,
+            "observedPositiveRate": 0.44660194174757284
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "count": 105,
+            "meanProbability": 0.6493287086486816,
+            "observedPositiveRate": 0.5904761904761905
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "count": 100,
+            "meanProbability": 0.7507307529449463,
+            "observedPositiveRate": 0.67
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "count": 116,
+            "meanProbability": 0.8529148101806641,
+            "observedPositiveRate": 0.8879310344827587
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "count": 242,
+            "meanProbability": 0.9684091210365295,
+            "observedPositiveRate": 0.9793388429752066
+          }
+        ],
+        "expectedCalibrationError": 0.02512996665388345,
+        "n": 2000
+      },
+      "holdout95PercentInterval": {
+        "rocAuc": {
+          "lower": 0.9091997284270497,
+          "upper": 0.9317264108424604
+        },
+        "prAuc": {
+          "lower": 0.8547432399664745,
+          "upper": 0.891506092696089
+        },
+        "f1": {
+          "lower": 0.7430706828824555,
+          "upper": 0.7886978282315232
+        },
+        "brierScore": {
+          "lower": 0.10107958260077059,
+          "upper": 0.11642831224347566
+        }
+      },
+      "holdoutGroups": [
+        {
+          "dimension": "sector",
+          "group": "BLUE_AREA",
+          "n": 150,
+          "positives": 24,
+          "meanProbability": 0.18909624218940735,
+          "observedRate": 0.16,
+          "calibrationGap": 0.029096242189407345,
+          "brierScore": 0.0779187824465085,
+          "rocAuc": 0.9126984126984127,
+          "recall": 0.625,
+          "precision": 0.5769230769230769,
+          "f1": 0.6,
+          "tn": 115,
+          "fp": 11,
+          "fn": 9,
+          "tp": 15
+        },
+        {
+          "dimension": "sector",
+          "group": "E-11",
+          "n": 230,
+          "positives": 55,
+          "meanProbability": 0.24128217995166779,
+          "observedRate": 0.2391304347826087,
+          "calibrationGap": 0.0021517451690590828,
+          "brierScore": 0.09170121833425915,
+          "rocAuc": 0.921038961038961,
+          "recall": 0.6,
+          "precision": 0.7333333333333333,
+          "f1": 0.66,
+          "tn": 163,
+          "fp": 12,
+          "fn": 22,
+          "tp": 33
+        },
+        {
+          "dimension": "sector",
+          "group": "F-10",
+          "n": 214,
+          "positives": 78,
+          "meanProbability": 0.35346719622612,
+          "observedRate": 0.3644859813084112,
+          "calibrationGap": -0.011018785082291205,
+          "brierScore": 0.13487151864242022,
+          "rocAuc": 0.8870663650075414,
+          "recall": 0.7948717948717948,
+          "precision": 0.7209302325581395,
+          "f1": 0.7560975609756098,
+          "tn": 112,
+          "fp": 24,
+          "fn": 16,
+          "tp": 62
+        },
+        {
+          "dimension": "sector",
+          "group": "F-7",
+          "n": 145,
+          "positives": 57,
+          "meanProbability": 0.3799966871738434,
+          "observedRate": 0.3931034482758621,
+          "calibrationGap": -0.013106761102018694,
+          "brierScore": 0.1330554534685352,
+          "rocAuc": 0.8843700159489634,
+          "recall": 0.7192982456140351,
+          "precision": 0.7321428571428571,
+          "f1": 0.7256637168141593,
+          "tn": 73,
+          "fp": 15,
+          "fn": 16,
+          "tp": 41
+        },
+        {
+          "dimension": "sector",
+          "group": "F-8",
+          "n": 156,
+          "positives": 48,
+          "meanProbability": 0.31154441833496094,
+          "observedRate": 0.3076923076923077,
+          "calibrationGap": 0.003852110642653228,
+          "brierScore": 0.09840271306273268,
+          "rocAuc": 0.9353780864197532,
+          "recall": 0.7291666666666666,
+          "precision": 0.7777777777777778,
+          "f1": 0.7526881720430108,
+          "tn": 98,
+          "fp": 10,
+          "fn": 13,
+          "tp": 35
+        },
+        {
+          "dimension": "sector",
+          "group": "G-10",
+          "n": 283,
+          "positives": 118,
+          "meanProbability": 0.4111722707748413,
+          "observedRate": 0.4169611307420495,
+          "calibrationGap": -0.005788859967208182,
+          "brierScore": 0.1122294985164381,
+          "rocAuc": 0.9221879815100154,
+          "recall": 0.8728813559322034,
+          "precision": 0.7518248175182481,
+          "f1": 0.807843137254902,
+          "tn": 131,
+          "fp": 34,
+          "fn": 15,
+          "tp": 103
+        },
+        {
+          "dimension": "sector",
+          "group": "G-11",
+          "n": 266,
+          "positives": 96,
+          "meanProbability": 0.40747928619384766,
+          "observedRate": 0.3609022556390977,
+          "calibrationGap": 0.04657703055474993,
+          "brierScore": 0.08958496806962205,
+          "rocAuc": 0.9538602941176471,
+          "recall": 0.9166666666666666,
+          "precision": 0.7521367521367521,
+          "f1": 0.8262910798122066,
+          "tn": 141,
+          "fp": 29,
+          "fn": 8,
+          "tp": 88
+        },
+        {
+          "dimension": "sector",
+          "group": "G-9",
+          "n": 302,
+          "positives": 127,
+          "meanProbability": 0.42139706015586853,
+          "observedRate": 0.4205298013245033,
+          "calibrationGap": 0.0008672588313652363,
+          "brierScore": 0.12003718574776158,
+          "rocAuc": 0.9107761529808773,
+          "recall": 0.8188976377952756,
+          "precision": 0.7482014388489209,
+          "f1": 0.7819548872180451,
+          "tn": 140,
+          "fp": 35,
+          "fn": 23,
+          "tp": 104
+        },
+        {
+          "dimension": "sector",
+          "group": "I-8",
+          "n": 254,
+          "positives": 100,
+          "meanProbability": 0.3989790380001068,
+          "observedRate": 0.3937007874015748,
+          "calibrationGap": 0.005278250598531986,
+          "brierScore": 0.11759699887838145,
+          "rocAuc": 0.9138311688311689,
+          "recall": 0.81,
+          "precision": 0.7232142857142857,
+          "f1": 0.7641509433962265,
+          "tn": 123,
+          "fp": 31,
+          "fn": 19,
+          "tp": 81
+        },
+        {
+          "dimension": "product",
+          "group": "ATTA-10KG",
+          "n": 457,
+          "positives": 125,
+          "meanProbability": 0.27793222665786743,
+          "observedRate": 0.2735229759299781,
+          "calibrationGap": 0.004409250727889336,
+          "brierScore": 0.10583316803639144,
+          "rocAuc": 0.9127469879518072,
+          "recall": 0.688,
+          "precision": 0.6825396825396826,
+          "f1": 0.6852589641434262,
+          "tn": 292,
+          "fp": 40,
+          "fn": 39,
+          "tp": 86
+        },
+        {
+          "dimension": "product",
+          "group": "DAAL-5KG",
+          "n": 240,
+          "positives": 88,
+          "meanProbability": 0.3658861815929413,
+          "observedRate": 0.36666666666666664,
+          "calibrationGap": -0.0007804850737253566,
+          "brierScore": 0.11964830018482146,
+          "rocAuc": 0.902811004784689,
+          "recall": 0.8068181818181818,
+          "precision": 0.7171717171717171,
+          "f1": 0.7593582887700535,
+          "tn": 124,
+          "fp": 28,
+          "fn": 17,
+          "tp": 71
+        },
+        {
+          "dimension": "product",
+          "group": "GHEE-5KG",
+          "n": 256,
+          "positives": 107,
+          "meanProbability": 0.37475502490997314,
+          "observedRate": 0.41796875,
+          "calibrationGap": -0.043213725090026855,
+          "brierScore": 0.1086128171907908,
+          "rocAuc": 0.9316941604465909,
+          "recall": 0.8037383177570093,
+          "precision": 0.8269230769230769,
+          "f1": 0.8151658767772512,
+          "tn": 131,
+          "fp": 18,
+          "fn": 21,
+          "tp": 86
+        },
+        {
+          "dimension": "product",
+          "group": "OIL-5L",
+          "n": 380,
+          "positives": 112,
+          "meanProbability": 0.3279852271080017,
+          "observedRate": 0.29473684210526313,
+          "calibrationGap": 0.03324838500273858,
+          "brierScore": 0.08908398766617812,
+          "rocAuc": 0.9423973880597014,
+          "recall": 0.8125,
+          "precision": 0.7165354330708661,
+          "f1": 0.7615062761506276,
+          "tn": 232,
+          "fp": 36,
+          "fn": 21,
+          "tp": 91
+        },
+        {
+          "dimension": "product",
+          "group": "RICE-5KG",
+          "n": 381,
+          "positives": 190,
+          "meanProbability": 0.5276174545288086,
+          "observedRate": 0.49868766404199477,
+          "calibrationGap": 0.028929790486813822,
+          "brierScore": 0.12481742590297529,
+          "rocAuc": 0.9106916505924497,
+          "recall": 0.9,
+          "precision": 0.75,
+          "f1": 0.8181818181818182,
+          "tn": 134,
+          "fp": 57,
+          "fn": 19,
+          "tp": 171
+        },
+        {
+          "dimension": "product",
+          "group": "TEA-900G",
+          "n": 286,
+          "positives": 81,
+          "meanProbability": 0.2801886200904846,
+          "observedRate": 0.28321678321678323,
+          "calibrationGap": -0.003028163126298611,
+          "brierScore": 0.11085069350227368,
+          "rocAuc": 0.9068955133995784,
+          "recall": 0.7037037037037037,
+          "precision": 0.7215189873417721,
+          "f1": 0.7125,
+          "tn": 183,
+          "fp": 22,
+          "fn": 24,
+          "tp": 57
+        },
+        {
+          "dimension": "remainingTime",
+          "group": "0-2h",
+          "n": 34,
+          "positives": 6,
+          "meanProbability": 0.17564678192138672,
+          "observedRate": 0.17647058823529413,
+          "calibrationGap": -0.0008238063139074103,
+          "brierScore": 0.06318756895478232,
+          "rocAuc": 0.9642857142857143,
+          "recall": 0.6666666666666666,
+          "precision": 0.5714285714285714,
+          "f1": 0.6153846153846154,
+          "tn": 25,
+          "fp": 3,
+          "fn": 2,
+          "tp": 4
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">12-36h",
+          "n": 672,
+          "positives": 210,
+          "meanProbability": 0.34200891852378845,
+          "observedRate": 0.3125,
+          "calibrationGap": 0.029508918523788452,
+          "brierScore": 0.08560587607534592,
+          "rocAuc": 0.9456400742115029,
+          "recall": 0.8428571428571429,
+          "precision": 0.7531914893617021,
+          "f1": 0.7955056179775281,
+          "tn": 404,
+          "fp": 58,
+          "fn": 33,
+          "tp": 177
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">2-12h",
+          "n": 450,
+          "positives": 62,
+          "meanProbability": 0.12891772389411926,
+          "observedRate": 0.13777777777777778,
+          "calibrationGap": -0.008860053883658514,
+          "brierScore": 0.05787964789691254,
+          "rocAuc": 0.9575989358164283,
+          "recall": 0.6612903225806451,
+          "precision": 0.7068965517241379,
+          "f1": 0.6833333333333333,
+          "tn": 371,
+          "fp": 17,
+          "fn": 21,
+          "tp": 41
+        },
+        {
+          "dimension": "remainingTime",
+          "group": ">36h",
+          "n": 844,
+          "positives": 425,
+          "meanProbability": 0.5008774995803833,
+          "observedRate": 0.5035545023696683,
+          "calibrationGap": -0.0026770027892849546,
+          "brierScore": 0.1567245454276734,
+          "rocAuc": 0.8507875894988067,
+          "recall": 0.8,
+          "precision": 0.734341252699784,
+          "f1": 0.7657657657657657,
+          "tn": 296,
+          "fp": 123,
+          "fn": 85,
+          "tp": 340
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-10",
+          "n": 1494,
+          "positives": 507,
+          "meanProbability": 0.34935224056243896,
+          "observedRate": 0.3393574297188755,
+          "calibrationGap": 0.009994810843563462,
+          "brierScore": 0.10491258704195904,
+          "rocAuc": 0.9245976790984973,
+          "recall": 0.8027613412228797,
+          "precision": 0.7267857142857143,
+          "f1": 0.7628865979381443,
+          "tn": 834,
+          "fp": 153,
+          "fn": 100,
+          "tp": 407
+        },
+        {
+          "dimension": "observationMonth",
+          "group": "2024-11",
+          "n": 506,
+          "positives": 196,
+          "meanProbability": 0.38463103771209717,
+          "observedRate": 0.38735177865612647,
+          "calibrationGap": -0.0027207409440292984,
+          "brierScore": 0.12106221130627523,
+          "rocAuc": 0.9067478604344964,
+          "recall": 0.7908163265306123,
+          "precision": 0.7635467980295566,
+          "f1": 0.7769423558897243,
+          "tn": 262,
+          "fp": 48,
+          "fn": 41,
+          "tp": 155
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "high (>=0.85)",
+          "n": 304,
+          "positives": 294,
+          "meanProbability": 0.9494867920875549,
+          "observedRate": 0.9671052631578947,
+          "calibrationGap": -0.01761847107033976,
+          "brierScore": 0.03187923198334769,
+          "rocAuc": 0.7476190476190475,
+          "recall": 1.0,
+          "precision": 0.9671052631578947,
+          "f1": 0.9832775919732442,
+          "tn": 0,
+          "fp": 10,
+          "fn": 0,
+          "tp": 294
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "low (<0.35)",
+          "n": 1151,
+          "positives": 102,
+          "meanProbability": 0.09191668778657913,
+          "observedRate": 0.08861859252823631,
+          "calibrationGap": 0.0032980952583428202,
+          "brierScore": 0.07013798383126779,
+          "rocAuc": 0.8417540514775976,
+          "recall": 0.0,
+          "precision": 0.0,
+          "f1": 0.0,
+          "tn": 1049,
+          "fp": 0,
+          "fn": 102,
+          "tp": 0
+        },
+        {
+          "dimension": "probabilityBand",
+          "group": "review [0.35,0.85)",
+          "n": 545,
+          "positives": 307,
+          "meanProbability": 0.5910376310348511,
+          "observedRate": 0.563302752293578,
+          "calibrationGap": 0.027734878741273117,
+          "brierScore": 0.23408583128244978,
+          "rocAuc": 0.634809624175403,
+          "recall": 0.8729641693811075,
+          "precision": 0.5838779956427015,
+          "f1": 0.6997389033942559,
+          "tn": 47,
+          "fp": 191,
+          "fn": 39,
+          "tp": 268
+        }
+      ]
+    }
+  },
+  "featureImportance": [
+    {
+      "feature": "requiredFillPerHour",
+      "weight": 0.2616039303339129
+    },
+    {
+      "feature": "joinVelocity",
+      "weight": 0.10718013468620528
+    },
+    {
+      "feature": "recentPaceSurplus",
+      "weight": 0.048432546161167836
+    },
+    {
+      "feature": "sku_RICE-5KG",
+      "weight": 0.03711999296315788
+    },
+    {
+      "feature": "sector_BLUE_AREA",
+      "weight": 0.0353702792749874
+    },
+    {
+      "feature": "remainingUnits",
+      "weight": 0.028728067256759318
+    },
+    {
+      "feature": "fillRatio",
+      "weight": 0.028218112801804023
+    },
+    {
+      "feature": "sectorDensity",
+      "weight": 0.02700082449152659
+    },
+    {
+      "feature": "hourCos",
+      "weight": 0.02626604182348689
+    },
+    {
+      "feature": "participantCount",
+      "weight": 0.025681618137425602
+    },
+    {
+      "feature": "recentJoinVelocity",
+      "weight": 0.025586346183517832
+    },
+    {
+      "feature": "lifecycleFraction",
+      "weight": 0.020541237894005773
+    },
+    {
+      "feature": "averagePledge",
+      "weight": 0.018978736569856738
+    },
+    {
+      "feature": "radiusExpansionsCount",
+      "weight": 0.018661723908647506
+    },
+    {
+      "feature": "sector_E-11",
+      "weight": 0.017976285483639786
+    },
+    {
+      "feature": "remainingHours",
+      "weight": 0.017371344392849465
+    },
+    {
+      "feature": "sector_F-7",
+      "weight": 0.01721297343656447
+    },
+    {
+      "feature": "hourOfDay",
+      "weight": 0.01697007426945989
+    },
+    {
+      "feature": "elapsedHours",
+      "weight": 0.016454349104718387
+    },
+    {
+      "feature": "hourSin",
+      "weight": 0.015661328768613262
+    },
+    {
+      "feature": "currentRadiusKm",
+      "weight": 0.015655862802811137
+    },
+    {
+      "feature": "weekday",
+      "weight": 0.01535679968367623
+    },
+    {
+      "feature": "currentQuantity",
+      "weight": 0.014723608461325746
+    },
+    {
+      "feature": "sku_GHEE-5KG",
+      "weight": 0.014302345432813201
+    },
+    {
+      "feature": "targetMoq",
+      "weight": 0.013224502384701808
+    },
+    {
+      "feature": "sku_OIL-5L",
+      "weight": 0.012374570198979926
+    },
+    {
+      "feature": "sector_G-9",
+      "weight": 0.011943546864140574
+    },
+    {
+      "feature": "sector_G-11",
+      "weight": 0.011774155345530859
+    },
+    {
+      "feature": "competingActivePools",
+      "weight": 0.011703099004222686
+    },
+    {
+      "feature": "sku_TEA-900G",
+      "weight": 0.010609091169640945
+    },
+    {
+      "feature": "sector_F-8",
+      "weight": 0.010539933711165851
+    },
+    {
+      "feature": "productDemand",
+      "weight": 0.009220666044032213
+    },
+    {
+      "feature": "sku_DAAL-5KG",
+      "weight": 0.009084912312079713
+    },
+    {
+      "feature": "weekend",
+      "weight": 0.008956247216585611
+    },
+    {
+      "feature": "sector_G-10",
+      "weight": 0.007713619019090016
+    },
+    {
+      "feature": "sector_I-8",
+      "weight": 0.006264708283238461
+    },
+    {
+      "feature": "evening",
+      "weight": 0.005536384123658203
+    },
+    {
+      "feature": "sector_F-10",
+      "weight": 0.0
+    },
+    {
+      "feature": "sku_ATTA-10KG",
+      "weight": 0.0
+    }
+  ],
+  "artifactSha256": {
+    "logistic.joblib": "4e187b641396d032cdd6a045bd872f214bc02137c8840a0a0d1044ee96c1e31f",
+    "randomForest.joblib": "84538c92be88a225b660a5ff991fa411b00ed3bdad3a0dc24fb8ebe73fcad323",
+    "xgboost.ubj": "c1e92b34e2adeabe231e0b6439ae7acd676a6ae13be4e352445c56d4fb3e29bc"
+  },
+  "datasetSha256": {
+    "synthetic/pool_lifecycle_14000.csv": "1292eb258bcfaea090ad10df79c90f7d670b329307d851a25ae1129818ded507",
+    "synthetic/pool_lifecycle_14000.parquet": "7a3c840e63a84733f63a4df2d3fe002144dd0bb79a313ed70469b39cea5d6f35",
+    "synthetic/pool_hours.parquet": "3fd2854bb178b2522df5e2eabf753d0d6fbb42d4dbae4e6ff9b43e75599ba576",
+    "synthetic/quality_report.json": "80de94cc73124ab998f402f135a0d69e176e50cb9d8d1d318aa909f4abe75a10",
+    "processed/train.csv": "ac37a30ddb8ddfc0bd562ee9573f93ba6ddb6de3b85ccf6146283ea04ba2e3d5",
+    "processed/validation.csv": "71b7ffd7fee7336de6be011c4fa8626f9b598fcf28770d8ac2dfb0d88d3c1a4f",
+    "processed/test.csv": "eaec0e126ff95c1b51cbcbbe6d31d6f23a899581c5d7d767bcaff25f095d4612"
+  },
+  "packages": {
+    "xgboost": "3.1.3",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.7.2",
+    "pyarrow": "23.0.1",
+    "joblib": "1.6.0"
+  },
+  "featureContractSha256": "43c02ea436ba8f0fc8cb64fab8fa34ba886f2c585674475e100117100ea27f21",
+  "cohortReference": {
+    "method": "train-only sector/SKU rate with 20 global-prior pseudo-pools",
+    "classificationThreshold": 0.2530397111913357,
+    "holdout": {
+      "rocAuc": 0.6256077324737795,
+      "prAuc": 0.4615507366140048,
+      "accuracy": 0.4525,
+      "precision": 0.38416075650118203,
+      "recall": 0.9246088193456614,
+      "f1": 0.5427974947807933,
+      "confusionMatrix": [
+        [
+          255,
+          1042
+        ],
+        [
+          53,
+          650
+        ]
+      ],
+      "brierScore": 0.217628740841908,
+      "calibration": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "count": 0,
+          "meanProbability": null,
+          "observedPositiveRate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "count": 233,
+          "meanProbability": 0.175506964727258,
+          "observedPositiveRate": 0.1759656652360515
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "count": 404,
+          "meanProbability": 0.2656529747501027,
+          "observedPositiveRate": 0.28217821782178215
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "count": 707,
+          "meanProbability": 0.3585043183981262,
+          "observedPositiveRate": 0.3437057991513437
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "count": 440,
+          "meanProbability": 0.4355370141067094,
+          "observedPositiveRate": 0.42272727272727273
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "count": 151,
+          "meanProbability": 0.5360659412669996,
+          "observedPositiveRate": 0.5364238410596026
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "count": 65,
+          "meanProbability": 0.6422027027027027,
+          "observedPositiveRate": 0.5846153846153846
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "count": 0,
+          "meanProbability": null,
+          "observedPositiveRate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "count": 0,
+          "meanProbability": null,
+          "observedPositiveRate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "count": 0,
+          "meanProbability": null,
+          "observedPositiveRate": null
+        }
+      ],
+      "expectedCalibrationError": 0.013339566639146747,
+      "n": 2000
+    }
+  },
+  "uncertainty": {
+    "method": "independent holdout pool percentile bootstrap",
+    "replicates": 400,
+    "confidenceLevel": 0.95,
+    "seed": 42
+  },
+  "evaluationSha256": {
+    "group_metrics.csv": "4c385ee7c1752459f88cd9c1bcf59313ee2a6cac9753f7ba4606556e29a0a44c",
+    "holdout_predictions.csv": "e4b8af5d7fe2ffb4f40d820190949862d3fc6efb079e5b639f6c3a9e0ad4615c"
+  }
+}

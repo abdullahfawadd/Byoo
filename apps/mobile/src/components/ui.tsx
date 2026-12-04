@@ -1,9 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, ArrowRight, Minus, Plus, RotateCcw } from 'lucide-react-native';
-import Svg, { Path } from 'react-native-svg';
-import { partnerMarkPaths } from '@byoo/design';
+
 import { router } from 'expo-router';
 import { useByoo } from '@/lib/state';
 
@@ -24,11 +23,12 @@ export function T({ kind = 'body', color, style, children, ...props }: React.Com
   return <Text {...props} style={[type[kind], { color: color || colors.text }, style]}>{children}</Text>;
 }
 export function Mark({ color, size = 37 }: { color?: string; size?: number }) {
-  const { colors } = useByoo();
-  return <Svg width={size} height={size} viewBox="3 3 26 26" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{partnerMarkPaths.map(d => <Path key={d} d={d} fill={color || colors.primary}/>)}</Svg>;
+  const { darkMode } = useByoo();
+  return <Image accessible={false} resizeMode="contain" source={darkMode ? require('../../assets/byoo-mark-dark.png') : require('../../assets/byoo-mark.png')} style={{width:size,height:size,tintColor:color}}/>;
 }
 export function Brand({ color }: { color?: string }) {
-  return <View style={[row, { gap: 5 }]}><Mark color={color}/><T kind="title" color={color} style={{ fontSize: 29, letterSpacing: -2.4 }}>byoo</T></View>;
+  const { darkMode } = useByoo();
+  return <Image accessible accessibilityLabel="Byoo" source={darkMode ? require('../../assets/byoo-wordmark-dark.png') : require('../../assets/byoo-wordmark.png')} resizeMode="contain" style={{width:106,height:37,tintColor:color}}/>;
 }
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10 };
 export const between: ViewStyle = { ...row, justifyContent: 'space-between' };
@@ -49,18 +49,18 @@ export function Card({ children, style }: React.PropsWithChildren<{style?: Style
   return <View style={[{ paddingTop: 16, paddingBottom: 6, gap: 11, borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, style]}>{children}</View>;
 }
 export function Button({ label, onPress, secondary, busy, disabled, arrow = false, testID }: { label: string; onPress: () => void; secondary?: boolean; busy?: boolean; disabled?: boolean; arrow?: boolean; testID?: string }) {
-  const { colors } = useByoo(); const tint = secondary ? colors.text : colors.onPrimary;
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={({pressed}) => [row, { minHeight: 52, justifyContent: 'center', borderRadius: 13, paddingHorizontal: 15, paddingVertical: 11, backgroundColor: secondary ? colors.surface : colors.primary, borderWidth: secondary ? 1 : 0, borderColor: colors.border, opacity: disabled || busy ? .55 : pressed ? .82 : 1 }]}>
+  const { colors } = useByoo(); const tint = secondary ? colors.text : colors.background;
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={({pressed}) => [row, { minHeight: 52, justifyContent: 'center', borderRadius: 30, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: secondary ? colors.surface : colors.text, borderWidth: secondary ? 1 : 0, borderColor: colors.border, opacity: disabled || busy ? .55 : pressed ? .82 : 1 }]}>
     {busy ? <ActivityIndicator color={tint}/> : <><T kind="label" color={tint}>{label}</T>{arrow && <ArrowRight size={18} color={tint}/>}</>}
   </Pressable>;
 }
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   const { colors } = useByoo();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center', backgroundColor: active ? colors.lavender : colors.surface, borderRadius: 12, borderColor: active ? colors.primary : colors.border, borderWidth: 1, opacity: pressed ? .7 : 1 })}><T kind="label" color={active ? colors.primaryDeep : colors.text}>{label}</T></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center', backgroundColor: active ? colors.text : colors.surface, borderRadius: 28, borderColor: active ? colors.text : colors.border, borderWidth: 1, opacity: pressed ? .7 : 1 })}><T kind="label" color={active ? colors.background : colors.text}>{label}</T></Pressable>;
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, ...props }: TextInputProps & { label: string; ref?:React.Ref<React.ComponentRef<typeof TextInput>> }) {
   const { colors } = useByoo();
-  return <View style={{gap: 6}}><T kind="label">{label}</T><TextInput accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.primary} {...props} style={[{ fontFamily: face.body, fontSize: 16, color: colors.text, minHeight: props.multiline ? 96 : 52, textAlignVertical: props.multiline ? 'top' : 'center', borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12 }, props.style]}/></View>;
+  return <View style={{gap: 6}}><T kind="label">{label}</T><TextInput accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.primary} {...props} style={[{ fontFamily: face.body, fontSize: 16, color: colors.text, minHeight: props.multiline ? 100 : 52, textAlignVertical: props.multiline ? 'top' : 'center', borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12 }, props.style]}/></View>;
 }
 export function Badge({ children, accent = 'lavender' }: React.PropsWithChildren<{ accent?: 'lavender' | 'citrus' | 'coral' }>) {
   const {colors}=useByoo();

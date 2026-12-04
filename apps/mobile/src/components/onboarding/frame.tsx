@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
-import { Mark, T } from '@/components/ui';
+import { Brand, T } from '@/components/ui';
 import { type Step, useByoo } from '@/lib/state';
 
 const reveal = FadeInDown.duration(230).easing(Easing.bezier(.23, 1, .32, 1)).withInitialValues({ opacity: 0, transform: [{ translateY: 7 }] });
@@ -38,7 +38,7 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
   const chapter = chapters.findIndex(group => group.steps.includes(step));
   const first = step === 'welcome';
   const compact = width < 365 || fontScale > 1.25;
-  const titleSize = first ? (compact ? 41 : 49) : (compact ? 32 : 39);
+  const titleSize = first ? (compact ? 39 : 46) : (compact ? 31 : 37);
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
     <View style={[styles.column, styles.header]}>
@@ -47,7 +47,7 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
           accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: busy }} disabled={busy}
           onPress={onBack} style={({ pressed }) => [styles.back, { borderColor: colors.border, backgroundColor: pressed ? colors.elevated : colors.surface }]}
         ><ArrowLeft size={21} color={colors.text}/></Pressable> : <View style={styles.wordmark} accessible accessibilityLabel="Byoo">
-          <Mark size={30}/><T kind="title" style={{ fontSize: 27, letterSpacing: -2.5 }}>byoo</T>
+          <Brand/>
         </View>}
         {topAction && <Pressable accessibilityRole="button" disabled={busy} onPress={topAction.onPress}
           style={({ pressed }) => [styles.textAction, { opacity: pressed ? .62 : 1 }]}>
@@ -68,13 +68,13 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
     <ScrollView key={step} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never" contentContainerStyle={[styles.column, styles.body]}>
       <Animated.View entering={reduced ? undefined : reveal} style={[styles.content, first && styles.welcomeContent]}>
-        {lead}
         <View style={styles.intro}>
-          {first && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>Islamabad neighbourhood market</T>}
+
           {!first && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>{chapters[chapter].name}</T>}
           <T accessibilityRole="header" kind="hero" style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12), letterSpacing: first ? -3 : -2 }}>{title}</T>
           <T color={colors.muted} style={styles.description}>{description}</T>
         </View>
+        {lead}
         {children}
       </Animated.View>
     </ScrollView>
@@ -83,10 +83,10 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
       {error ? <T accessibilityRole="alert" accessibilityLiveRegion="polite" color={colors.error} kind="small">{error}</T> : null}
       <Pressable testID={`onboarding-${step}`} accessibilityRole="button" accessibilityLabel={primary.label}
         accessibilityState={{ busy, disabled: Boolean(busy || disabled) }} disabled={busy || disabled} onPress={primary.onPress}
-        style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, opacity: disabled ? .46 : pressed ? .83 : 1, transform: [{ scale: pressed && !reduced ? .98 : 1 }] }]}>
-        <T kind="label" color={colors.onPrimary} style={styles.primaryLabel}>{primary.label}</T>
-        <View style={[styles.arrow, { backgroundColor: colors.onPrimary + '24' }]}>
-          {busy ? <ActivityIndicator size="small" color={colors.onPrimary}/> : <ArrowRight size={20} color={colors.onPrimary}/>}
+        style={({ pressed }) => [styles.primary, { backgroundColor: colors.text, opacity: disabled ? .46 : pressed ? .83 : 1, transform: [{ scale: pressed && !reduced ? .98 : 1 }] }]}>
+        <T kind="label" color={colors.background} style={styles.primaryLabel}>{primary.label}</T>
+        <View style={[styles.arrow, { backgroundColor: colors.background + '21' }]}>
+          {busy ? <ActivityIndicator size="small" color={colors.background}/> : <ArrowRight size={20} color={colors.background}/>}
         </View>
       </Pressable>
       {secondary && <Pressable accessibilityRole="button" disabled={busy} onPress={secondary.onPress}
@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
   fill: { height: '100%', borderRadius: 4 },
   body: { flexGrow: 1, paddingTop: 15, paddingBottom: 18 },
   content: { gap: 20 },
-  welcomeContent: { flexGrow: 1, justifyContent: 'center', gap: 18 },
+  welcomeContent: { flexGrow: 1, justifyContent: 'space-evenly', gap: 22 },
   intro: { gap: 9, alignItems: 'flex-start' },
   chapter: { textTransform: 'uppercase', letterSpacing: 1.05, fontSize: 11 },
   description: { fontSize: 15, maxWidth: 420 },
   footer: { paddingTop: 6, gap: 2 },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 55, borderRadius: 13, paddingVertical: 7, paddingLeft: 18, paddingRight: 9, gap: 12 },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 55, borderRadius: 30, paddingVertical: 7, paddingLeft: 18, paddingRight: 9, gap: 12 },
   primaryLabel: { flex: 1, fontSize: 15 },
   arrow: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   secondary: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 15 },

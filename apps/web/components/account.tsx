@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole, MapPinned, UsersRound } from "lucide-react";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { formatPkr, type Dispute, type Notification, type Order, type Sector, type User } from "@byoo/contracts";
 import { api, ApiError, errorText } from "../lib/api";
+import { NeighborhoodModel } from "./neighborhood-model";
 import { Matrix } from "./matrix";
 import { SectorSelect } from "./discovery";
 import { saveSector, useSector } from "../lib/preferences";
@@ -36,6 +37,7 @@ export function RequireUser({ children, next }: { children: (user:User)=>React.R
 const emailSchema = z.object({email: z.string().trim().max(254).email("Enter a valid email address.").toLowerCase()});
 const codeSchema = z.object({otp:z.string().regex(/^\d{6}$/,"Enter the six-digit code.")});
 type Challenge = {challengeId:string; expiresIn:number; resendAfter:number};
+type SignInMethod = "code" | "signin" | "signup";
 function safeNext(value: string) {
   return /^\/(?:[a-zA-Z0-9][a-zA-Z0-9/\-?=&_%]*)?$/.test(value) ? value : "/discover";
 }
@@ -47,28 +49,72 @@ export function SignIn({next="/discover"}: {next?:string}) {
   const codeForm=useForm<z.infer<typeof codeSchema>>({resolver:zodResolver(codeSchema),defaultValues:{otp:""}});
   const [sent,setSent]=useState<{email:string;challenge:Challenge;resendAt:number}>();
   const [now,setNow]=useState(0);
+  const [method,setMethod]=useState<SignInMethod>("code");
+  const [passwordBusy,setPasswordBusy]=useState(false);
+  const [passwordError,setPasswordError]=useState("");
+  const [notice,setNotice]=useState("");
+  function enterAccount(user:User) {
+    client.setQueryData(["user"],user);
+    router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);
+  }
+  function changeMethod(value:SignInMethod) {
+    setMethod(value);setPasswordError("");setNotice("");request.reset();verify.reset();
+  }
+  async function submitPassword(event:React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(passwordBusy||method==="code")return;
+    const form=event.currentTarget;
+    const fields=new FormData(form);
+    const email=String(fields.get("email")??"").trim().toLowerCase();
+    emailForm.setValue("email",email);
+    setPasswordError("");setNotice("");setPasswordBusy(true);
+    try {
+      const body={email,password:String(fields.get("password")??""),client:"web",
+        ...(method==="signup" && {name:String(fields.get("name")??"").trim()})};
+      const result=await api<{user:User}|({verificationRequired:true}&Partial<Challenge>)>(`/auth/password/${method}`,{method:"POST",body});
+      form.reset();
+      if("verificationRequired" in result) {
+        if(result.challengeId && typeof result.resendAfter==="number" && typeof result.expiresIn==="number") {
+          const timestamp=Date.now();
+          setNow(timestamp);setMethod("code");codeForm.reset();
+          setSent({email,challenge:{challengeId:result.challengeId,expiresIn:result.expiresIn,resendAfter:result.resendAfter},resendAt:timestamp+result.resendAfter*1000});
+        } else {
+          setMethod("signin");setNotice("Check your inbox to verify your email, then sign in with your password.");
+        }
+      } else enterAccount(await api<User>("/auth/me"));
+    } catch(error) {setPasswordError(errorText(error));}
+    finally {setPasswordBusy(false);}
+  }
   useEffect(()=>{
     if(!sent)return;
     const timer=window.setInterval(()=>setNow(Date.now()),1000);
     return ()=>window.clearInterval(timer);
   },[sent]);
-  const request=useMutation({mutationFn:async (input:z.infer<typeof emailSchema>)=>{
+  const request=useMutation({mutationFn:async (input:z.infer<typeof emailSchema>&{previousChallengeId?:string})=>{
     const email=input.email;
-    return {email,challenge:await api<Challenge>("/auth/request-otp",{method:"POST",body:{email}})};
+    return {email,challenge:await api<Challenge>("/auth/request-otp",{method:"POST",body:{email,previousChallengeId:input.previousChallengeId}})};
   },onSuccess:value=>{
     const timestamp=Date.now();setNow(timestamp);setSent({...value,resendAt:timestamp+value.challenge.resendAfter*1000});codeForm.reset();
   }});
   const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{email:sent?.email,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
-    onSuccess:({user})=>{client.setQueryData(["user"],user);router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);}});
+    onSuccess:({user})=>enterAccount(user)});
   const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
-  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Check your email":"Sign in or join Byoo"}</h1>
+  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Check your email":method==="signup"?"Create your account":"Sign in or join Byoo"}</h1>
+    {notice&&<p role="status" className="success">{notice}</p>}
     {sent ? <form className="form" onSubmit={codeForm.handleSubmit(value=>verify.mutate(value))}>
       <p>Enter the six-digit code sent to <strong>{sent.email}</strong>.</p>
       <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...codeForm.register("otp")}/></label>
       {codeForm.formState.errors.otp && <p className="error" role="alert">{codeForm.formState.errors.otp.message}</p>}
       <button className="button" disabled={verify.isPending||request.isPending}>Verify code <ArrowRight size={16}/></button>
-      <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending||verify.isPending} onClick={()=>request.mutate({email:sent.email})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
+      <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending||verify.isPending} onClick={()=>request.mutate({email:sent.email,previousChallengeId:sent.challenge.challengeId})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
       <button className="button secondary small" type="button" disabled={request.isPending||verify.isPending} onClick={()=>{setSent(undefined);verify.reset();request.reset();}}>Change email</button></div>
+    </form> : method!=="code" ? <form className="form" key={method} onSubmit={submitPassword}>
+      {method==="signup"&&<label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={80} required/></label>}
+      <label>Email address<input name="email" type="email" autoComplete="username" defaultValue={emailForm.getValues("email")} autoCapitalize="none" spellCheck={false} maxLength={254} required/></label>
+      <label>Password<input name="password" type="password" autoComplete={method==="signup"?"new-password":"current-password"} minLength={method==="signup"?8:1} maxLength={128} required aria-describedby={method==="signup"?"byoo-password-hint":undefined}/></label>
+      {method==="signup"&&<small id="byoo-password-hint">Use at least 8 characters.</small>}
+      {passwordError&&<p className="error" role="alert">{passwordError}</p>}
+      <button className="button" disabled={passwordBusy}>{method==="signup"?"Create account":"Sign in with password"} <ArrowRight size={16} aria-hidden="true"/></button>
     </form> : <form className="form" onSubmit={emailForm.handleSubmit(value=>request.mutate(value))}>
       <p>Byoo will email you a six-digit sign-in code.</p>
       <label>Email address<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required {...emailForm.register("email")}/></label>
@@ -76,6 +122,11 @@ export function SignIn({next="/discover"}: {next?:string}) {
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
+    {!sent&&<div className="auth-alternatives" aria-label="Other sign-in options">
+      {method!=="signup"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signup")}>Create an account</button>}
+      {method!=="signin"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signin")}>Use a password</button>}
+      {method!=="code"&&<button type="button" disabled={passwordBusy} onClick={()=>changeMethod("code")}>Use an email code</button>}
+    </div>}
   </section><aside className="panel stack sign-in-aside"><p className="eyebrow">Islamabad pantry</p><h2>Find your next grocery pool.</h2><p>Explore prices and pickup hubs before you pledge. All checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></aside></div>;
 }
 
@@ -85,10 +136,10 @@ export function WebOnboarding() {
   const sector=useSector();
   const {setPosition}=useSharedPosition();
   const pages = [
-    {title:"Discover Byoo", description:"Nearby households can combine demand for essentials and unlock wholesale pricing.",icon:MapPinned},
-    {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to a sample 40-unit pool.",icon:UsersRound},
-    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held through inspected pickup and verified collection.",icon:LockKeyhole},
-    {title:"Pick your neighborhood", description:"Choose an Islamabad demo sector. You can browse before creating an account.",icon:MapPinned},
+    {title:"Discover Byoo", description:"Nearby households can combine demand for essentials and unlock wholesale pricing."},
+    {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to a sample 40-unit pool."},
+    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held through inspected pickup and verified collection."},
+    {title:"Pick your neighborhood", description:"Choose an Islamabad demo sector. You can browse before creating an account."},
   ];
   function event(eventName:string,at:number) {
     const identity=localStorage.getItem("byoo-web-onboarding-id")??crypto.randomUUID();
@@ -106,16 +157,19 @@ export function WebOnboarding() {
     setStep(next);localStorage.setItem("byoo-web-onboarding-step",String(next));event("SCREEN_VIEWED",next);
   }
   const page=pages[step]??pages[0]!;
-  const Icon=page.icon;
-  return <div className="panel form-panel stack onboarding-panel"><p className="eyebrow">Getting started {resumed ? `· Step ${step + 1} of ${pages.length}` : ""}</p><h1>{resumed?page.title:"Better buying starts together."}</h1>
+  return <div className="walkthrough">
+    <aside className="walkthrough-media">{resumed && step===1 ? <div className="walkthrough-pledge"><Matrix quantity={32} target={40} interactive/></div>
+      : resumed && step===2 ? <div className="hold-diagram"><div className="hold-seal"><LockKeyhole size={50} strokeWidth={1.2}/></div><span>Simulated hold</span></div>
+      : <NeighborhoodModel/>}</aside>
+    <section className="panel form-panel stack onboarding-panel"><p className="eyebrow">Getting started {resumed ? `· Step ${step + 1} of ${pages.length}` : ""}</p><h1>{resumed?page.title:"Better buying starts together."}</h1>
     {!resumed?<><p>Your neighborhood can unlock better prices on everyday essentials.</p><div className="actions"><button className="button" onClick={resume}>Discover Byoo</button><Link className="button secondary" href="/sign-in">I already have an account</Link></div></>:<>
-      <progress aria-label="Onboarding progress" value={step+1} max={4}/><Icon size={27}/><p>{page.description}</p>
-      {step===1&&<Matrix quantity={32} target={40} interactive/>}{step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}
+      <progress aria-label="Onboarding progress" value={step+1} max={4}/><p>{page.description}</p>
+      {step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}
       <div className="actions">{step>0&&<button className="button secondary" onClick={()=>change(step-1)}>Back</button>}
       {step<3?<button className="button" onClick={()=>change(step+1)}>Continue</button>:<Link className="button" href="/discover" onClick={()=>{saveSector(sector);localStorage.removeItem("byoo-web-onboarding-step");event("ONBOARDING_COMPLETED",step);}}>Explore nearby pools</Link>}
       {step<3&&<Link className="text-link" href="/discover" onClick={()=>event("SCREEN_SKIPPED",step)}>Skip to discovery</Link>}</div>
     </>}
-  </div>;
+  </section></div>;
 }
 
 export function Profile({ user, next }: {user:User; next?:string}) {

@@ -9,7 +9,7 @@ import { estimateOrder, formatPkr, sectors, type Category, type Pool, type Produ
 import { api, errorText } from "../lib/api";
 import { saveSector, useSector } from "../lib/preferences";
 import { useSharedPosition } from "../app/providers";
-import { ProductArt } from "./product-art";
+import { ProductArt, ProductGallery } from "./product-art";
 
 const PoolMap = dynamic(() => import("./map"), { ssr: false, loading: () => <div className="map-pane pool-map" role="status">Loading map…</div> });
 
@@ -103,7 +103,7 @@ export function Catalog({productId, initialCategory = ""}: {productId?: string; 
   if (product) {
     const quote = estimateOrder(1, product.retailPrice, product.wholesalePrice);
     return <><Link className="text-link back-link" href="/catalog"><ArrowLeft size={15} /> Back to catalog</Link>
-      <div className="product-detail content-grid"><ProductArt product={product} /><section className="stack">
+      <div className="product-detail content-grid"><ProductGallery product={product} /><section className="stack">
         <p className="market-kicker"><span /> {product.category.name} · {product.unit}</p><h1>{product.name}</h1><p>{product.description}</p>
         <dl className="quote"><div><dt>Retail benchmark per pack</dt><dd>{formatPkr(product.retailPrice)}</dd></div><div><dt>Wholesale per pack</dt><dd>{formatPkr(product.wholesalePrice)}</dd></div><div><dt>Minimum pool size</dt><dd>{product.targetMoq} units</dd></div><div className="saving"><dt>Net savings on one pack</dt><dd>{formatPkr(quote.netSavings)}</dd></div></dl>
         <p>Each simulated order includes a flat {formatPkr(quote.platformFee)} platform fee.</p>

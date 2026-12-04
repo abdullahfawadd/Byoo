@@ -15,9 +15,13 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "turbo": "^2.10.0",
-    "typescript": "5.9.3",
     "@playwright/test": "^1.59.0",
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.0.0",
+    "turbo": "^2.10.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.16",
+    "@neon/env": "^2.1.19"
   }
 }

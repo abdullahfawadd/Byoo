@@ -87,3 +87,9 @@ Take a database snapshot before applying a production migration. Verify the rest
 ## Demonstration availability
 
 Set `BYOO_REFRESH_DEMO_POOLS=1` only on the FYP environment. When the forming market is empty, the lifecycle worker checks every 15 minutes and creates a fresh synthetic cohort. It preserves expired pools and ledger history. Demo startup also checks for eligible pools.
+
+## Managed email/password
+
+Set NEON_AUTH_BASE_URL and NEON_AUTH_TRUSTED_ORIGIN on the API. Allow the exact public consumer HTTPS origin in the Neon Auth branch. Retain the Resend configuration for mailbox checks and apply the managed identity migration before serving traffic. Byoo sends credentials to the managed provider and stores a unique subject on the existing User row. Browser and Android clients continue to receive Byoo sessions.
+
+For CLI synchronization, run neon login, neon link --project-id frosty-shadow-93272875 --branch production, then neon deploy. Generated local env files are ignored by Git.

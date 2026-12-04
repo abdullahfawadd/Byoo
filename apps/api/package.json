@@ -17,17 +17,18 @@
   },
   "dependencies": {
     "@byoo/contracts": "workspace:*",
-    "socket.io": "^4.8.1",
+    "@neon/auth": "0.8.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "bullmq": "^5.65.0",
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "ioredis": "^5.8.2",
     "jose": "^6.1.2",
+    "socket.io": "^4.8.1",
     "ws": "^8.18.3",
-    "zod": "^4.1.12",
-    "dotenv": "^17.2.3"
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/express": "^5.0.5",

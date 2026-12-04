@@ -63,7 +63,7 @@ jobs:
         working-directory: ml
         run: |
           uv sync --locked --python 3.12
-          uv run --locked pytest -q
+          uv run --locked pytest -q tests ../scripts/data-quality
       - name: Start model service and check the trained registry
         working-directory: ml
         run: |

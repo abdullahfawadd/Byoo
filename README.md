@@ -2,7 +2,7 @@
 
 **Better buying, together.** Byoo is an Islamabad-based academic product for combining neighborhood orders to reach wholesale minimums. It models authorization, escrow, wholesale fulfillment, neighborhood collection and refunds in a simulated ledger.
 
-[Open the consumer market](https://byoo-market.vercel.app/) · [Open operations](https://byoo-operations.vercel.app/) · [Download the ARM64 Android APK](https://github.com/abdullahfawadd/Byoo/releases/download/byoo-latest/Byoo-latest.apk)
+[Open the consumer market](https://byoo-market.vercel.app/) Â· [Open operations](https://byoo-operations.vercel.app/) Â· [Download the Android APK](https://github.com/abdullahfawadd/Byoo/releases/download/byoo-latest/Byoo-latest.apk)
 
 The Android demo includes its application bundle, uses the Android debug signing certificate and connects directly to the hosted API. Build provenance and checksums accompany the APK on [GitHub Releases](https://github.com/abdullahfawadd/Byoo/releases/tag/byoo-latest).
 
@@ -28,3 +28,9 @@ pnpm install --frozen-lockfile
 ```
 
 See [local setup with or without Docker](docs/deployment/guide.md). The [service contracts](docs/api/contract.md), [architecture](docs/architecture/overview.md) and [verification notes](docs/testing/status.md) describe the implemented interfaces and observed checks. The catalog and example participants are demonstrations. Money and fulfillment activities are simulated.
+
+## Research data and account access
+
+The [v2 data card](data/synthetic/data_card.md) describes 14,000 synthetic pools and their 758,427 hourly records. The [evaluation report](docs/ml/evaluation-v2.md) compares the three trained models on a chronological holdout.
+
+Byoo supports email-code access and Neon-managed email/password enrollment. Mailbox proof protects first-time account linking. The server owns staff role assignment.

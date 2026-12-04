@@ -5,6 +5,8 @@ REST uses JSON under `/v1`, returns the resource directly, and returns errors as
 | Method and path | Input | Result |
 |---|---|---|
 | POST /auth/request-otp | email | challengeId, expiresIn, resendAfter |
+| POST /auth/password/signup | email, password, name, client (web/mobile) | Byoo session or verificationRequired and mailbox challenge |
+| POST /auth/password/signin | email, password, client (web/mobile) | Byoo session or verificationRequired and mailbox challenge |
 | POST /auth/verify-otp | email, challengeId, otp, client (web/mobile) | user, accessToken and refreshToken for mobile |
 | GET /auth/me | session | User |
 | POST /auth/profile | name, sector, preferences | User |
@@ -60,5 +62,7 @@ Browser apps proxy the API at the same origin with Next.js rewrites. The API pro
 `GET /v1/health` is liveness and `GET /v1/health/ready` checks infrastructure. Socket.IO uses `pool:subscribe` and `pool:update`. Refresh authoritative data after reconnect and committed changes.
 
 ## Machine learning
+
+`competingActivePools` counts other unexpired, forming pools for the same SKU whose centers are within 10 km of the observation. The API uses spheroidal PostGIS distance for seed-time and subsequent predictions. Discovery eligibility continues to use each pool’s own radius.
 
 `POST /v1/ai/predict-viability` and `POST /v1/ai/optimize-radius` accept camelCase `AiFeatures`. Prediction returns probability (0–1), healthScore (0–100), modelVersion, timestamp, explanation and fallback. Optimization also returns decision, radii, expansion eligibility, cancellation recommendation and step. The Node API applies the DB state, cutoff and lock independently. `GET /v1/ai/hot-opportunities` reads eligible candidates from `GET /v1/ai/candidates` using a shared internal bearer where configured. Metrics include an explicit synthetic label.

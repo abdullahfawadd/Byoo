@@ -5,7 +5,7 @@ import { SignJWT, importPKCS8 } from "jose";
 import { db,redis,redisUrl,hours } from "./db.js";
 import { lockPool,audit,milestone } from "./http.js";
 import { cancelPool } from "./ledger.js";
-import { features,wire,predict,decision,ml } from "./ai.js";
+import { features,wire,predict,decision,ml,nearbyCompetitors } from "./ai.js";
 import type { Pool, Product, Sector } from "./generated/prisma/client.js";
 
 export async function observed(p:Pool & {location:Sector;product:Product}){
@@ -13,7 +13,7 @@ export async function observed(p:Pool & {location:Sector;product:Product}){
   const [members,recent,competitors]=await Promise.all([
     db.order.findMany({where:active,distinct:["userId"],select:{userId:true}}),
     db.order.aggregate({where:{...active,createdAt:{gte:new Date(Date.now()-hours(2))}},_sum:{quantity:true}}),
-    db.pool.count({where:{sector:p.sector,productId:p.productId,id:{not:p.id},status:"FORMING"}}),
+    nearbyCompetitors(p.productId,p.lat,p.lng,p.id),
   ]);
   return features(p,p.location,p.product,members.length,recent._sum.quantity??0,competitors);
 }
