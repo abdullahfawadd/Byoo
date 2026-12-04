@@ -1,17 +1,17 @@
 export const light = {
-  primary: "#493E98", primaryDeep: "#352D78", lavender: "#EDEBF4",
-  background: "#F6F5F1", surface: "#FFFFFF", elevated: "#ECECE6",
-  text: "#171918", muted: "#5B605C", border: "#DCDDD6",
-  coral: "#FF725E", citrus: "#D9F36A", accentInk: "#171918", onPrimary: "#FFFFFF",
-  success: "#187A58", warning: "#A86216", error: "#BC3549", info: "#2769C9",
+  primary: "#4438a9", primaryDeep: "#342784", lavender: "#eeeaff",
+  background: "#F6F5F1", surface: "#FFFFFF", elevated: "#e7e7eb",
+  text: "#171719", muted: "#5c5b60", border: "#d7d6dd",
+  coral: "#FF725E", citrus: "#ffd7a5", accentInk: "#171719", onPrimary: "#FFFFFF",
+  success: "#3c4f9e", warning: "#A86216", error: "#BC3549", info: "#2769C9",
 } as const;
 
 export const dark = {
-  primary: "#B6B0EF", primaryDeep: "#BEB7FF", lavender: "#292639",
-  background: "#121513", surface: "#1B1F1C", elevated: "#252A26",
-  text: "#F4F3F0", muted: "#B2B7B0", border: "#393E39",
-  coral: "#FF9586", citrus: "#E0F67C", accentInk: "#171918", onPrimary: "#171918",
-  success: "#68DBB2", warning: "#F8C27C", error: "#FF9DB1", info: "#8BBAFF",
+  primary: "#c9bdff", primaryDeep: "#BEB7FF", lavender: "#292639",
+  background: "#131215", surface: "#1c1b1f", elevated: "#26252a",
+  text: "#F4F3F0", muted: "#b1b0b7", border: "#3a393e",
+  coral: "#FF9586", citrus: "#ffe1bc", accentInk: "#171719", onPrimary: "#171719",
+  success: "#b9c8ff", warning: "#F8C27C", error: "#FF9DB1", info: "#8BBAFF",
 } as const;
 
 export type Palette = { [K in keyof typeof light]: string };

@@ -21,3 +21,7 @@ The featured 5 kg basmati pack connects the consumer surfaces. Its photograph, w
 - Astryx supplies real React tab controls in the operations workspace. The consumer apps keep Byoo's Electric Market typography and native interaction model. [Meta Astryx](https://github.com/meta/astryx)
 
 The web feature headline adds locally hosted Instrument Serif as an editorial accent. Navigation and controls retain the specified Sora, Inter and DM Mono families. Product photography and the market composition were created for this demonstration. The letterforms carry their bundled font licenses.
+
+## Expressive color
+
+The December design uses warm paper and ink around an ultramarine, violet and apricot print plate. The saturated field is reserved for the scrolling product story. Tables and forms use solid backgrounds with a legible focus ring. Pool progress also has a numeric label. Google describes its Gemini design language as Neural Expressive. The colors here are Byoo's own interpretation. [Google I/O design announcement](https://blog.google/innovation-and-ai/technology/ai/google-io-2026-all-our-announcements/)

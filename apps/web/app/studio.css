@@ -1,6 +1,6 @@
 :root,[data-theme="light"]{
   --background:#f6f5f1;--surface:#fffefb;--text:#171719;--muted:#5f5f62;--border:#d3d3d8;
-  --elevated:#e7e7eb;--primary:#353279;--primary-deep:#28265a;--on-primary:#fff;--lavender:#e9e9f5;
+  --elevated:#e7e7eb;--primary:#4438a9;--primary-deep:#28265a;--on-primary:#fff;--lavender:#e9e9f5;
   --control-border:#a3a3a7;--footer:#e7e7eb;--accent:#4e4e5d;--board:#e9e9ef;
 }
 [data-theme="dark"]{
@@ -101,7 +101,7 @@ a.text-link{color:var(--text)}
 .atlas-intro>p:not(.place-line){color:#484149;max-width:33ch}
 .atlas-intro .button{background:#201d24;color:#fff}.atlas-intro .button:hover:not(:disabled){background:#403295;color:#fff}
 .atlas-intro .text-link{color:#30272f}
-.atlas-cover .neighborhood-model{position:relative;isolation:isolate;align-self:center;overflow:hidden;background:#3c32ad;color:#faf5e9;margin:0;max-width:none}
+.atlas-cover .neighborhood-model{position:relative;isolation:isolate;align-self:center;overflow:hidden;background:#3f36ad;color:#faf5e9;margin:0;max-width:none}
 .atlas-cover .neighborhood-model>svg{width:100%;margin:0;position:relative;z-index:0;padding-block:5% 1%;opacity:1;transition:transform .8s ease-out,opacity .6s}
 .atlas-cover .neighborhood-model[data-chapter="0"]>svg{opacity:0;transform:scale(.87) translateY(9%)}
 .neighborhood-model .pantry-plate{position:absolute;inset:0 0 63px;overflow:hidden;z-index:1;pointer-events:none;perspective:1000px}
@@ -121,3 +121,8 @@ a.text-link{color:var(--text)}
 .district-block[data-inside] .block-roof{fill:#ffb498}.district-block[data-inside] .block-wall{fill:#eb806f}.district-block[data-inside] .block-side{fill:#bd585c}
 @media(max-width:760px){.atlas-cover{min-height:159svh}.atlas-cover-inner{grid-template-columns:1fr;align-content:start;gap:18px;min-height:0;padding-block:20px}.atlas-intro{padding:0}.atlas-intro h1{font-size:clamp(4.2rem,15vw,6.4rem);margin:12px 0 14px}.atlas-intro .actions{margin-top:12px}.atlas-intro>p:not(.place-line){max-width:39ch}.atlas-cover .neighborhood-model>svg{margin:0;max-height:35svh;padding:0}.atlas-cover .neighborhood-model figcaption{min-height:50px}.neighborhood-model .pantry-plate{bottom:50px}}
 @media(prefers-reduced-motion:reduce){.atlas-cover{min-height:0}.atlas-cover-inner{position:static}.pantry-plate img,.plate-seal,.atlas-cover .neighborhood-model>svg{transition:none}}
+
+/* The printed cover opens in cool ultramarine and warms around the featured pack. */
+.atlas-cover .neighborhood-model{background-color:#3931a2;background-image:radial-gradient(ellipse at 18% 8%,#6255cf 0%,transparent 53%),linear-gradient(118deg,#3931a2 30%,#5140a6 70%,#724594)}
+.atlas-cover .plate-seal{background:#fa7354}
+.atlas-intro :is(a,button):focus-visible,.model-options button:focus-visible{outline:3px solid #8464e8;outline-offset:3px}
