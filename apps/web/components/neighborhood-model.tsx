@@ -27,7 +27,7 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
       const bounds=cover.getBoundingClientRect();
       const travel=cover.offsetHeight-(cover.firstElementChild?.getBoundingClientRect().height ?? 0);
       const fraction=Math.min(1,Math.max(0,-bounds.top/Math.max(1,travel)));
-      setChapter(motion.matches ? 2 : fraction<.34 ? 0 : fraction<.7 ? 1 : 2);
+      setChapter(motion.matches ? 0 : fraction<.34 ? 0 : fraction<.7 ? 1 : 2);
     }
     const queue=()=>{if(!frame) frame=requestAnimationFrame(update)};
     update();
@@ -40,10 +40,9 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
   const id = useId().replaceAll(":", "");
   return <figure className="neighborhood-model" ref={figure} data-chapter={chapter} data-story={scrollDriven || undefined}>
     {scrollDriven && <div className="pantry-plate" aria-hidden="true">
-      <div className="plate-seal"/><Image className="plate-pulse" src="/pantry/daal-5kg-cutout.webp" alt="" width={480} height={650} sizes="22vw"/>
-      <Image className="plate-rice" src="/pantry/rice-5kg-cutout.webp" alt="" width={480} height={650} sizes="(max-width:760px) 48vw, 27vw" priority/>
+      <Image src="/pantry/pantry-editorial.webp" alt="" fill sizes="(max-width:760px) 90vw, 54vw" priority/>
     </div>}
-    <svg viewBox="0 0 640 430" role="img" aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
+    <svg viewBox="0 0 640 430" role="img" aria-hidden={scrollDriven && chapter === 0 || undefined} aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
       <defs>
         <pattern id={id+"grid"} width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 32 0 64 16 32 32Z" fill="none" stroke="#61626f" strokeOpacity=".35" strokeWidth=".6"/></pattern>
         <g id={id+"tree"}><path d="M0 1v6" stroke="#777786"/><circle r="3.4" cy="-1" fill="#8e8fa1"/></g>
@@ -74,7 +73,7 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
         <text x="48" y="-107" fill="#e2e2ec" fontSize="12" fontFamily="monospace">Collection hub</text></g>
       </g>
     </svg>
-    <figcaption><div><span>{scrollDriven ? chapterNames[chapter] : "Radius preview"}</span><small>{scrollDriven ? "How pooling works · Illustrated" : "Illustrated neighborhood"}</small></div>
+    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Preview the neighborhood" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span><small>{scrollDriven && chapter === 0 ? "Select a radius to explore" : "Illustrated neighborhood"}</small></div>
       <div className="model-options" role="group" aria-label="Preview discovery radius">{[2.5,5,10].map(value=>
         <button key={value} type="button" aria-pressed={radius===value} onClick={()=>{setRadius(value);if(scrollDriven)setChapter(1)}}>{value} km</button>)}</div>
     </figcaption>

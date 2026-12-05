@@ -25,7 +25,7 @@ export function ProductGallery({ product }: { product: Product }) {
   const rail = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   if (!stocked.has(product.sku)) return <ProductArt product={product}/>;
-  const views = [1,2,3];
+  const views = ["Front view", "Packaging with ingredients", "Close-up"];
   function show(next: number) {
     const item = rail.current?.children[next] as HTMLElement | undefined;
     if (item && rail.current) rail.current.scrollTo({left:item.offsetLeft, behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
@@ -34,9 +34,9 @@ export function ProductGallery({ product }: { product: Product }) {
     <div ref={rail} className="gallery-rail" tabIndex={0} aria-label="Product views" onScroll={event=>{
       const target=event.currentTarget;
       setIndex(Math.min(views.length-1,Math.max(0,Math.round(target.scrollLeft / Math.max(1,target.clientWidth)))));
-    }}>{views.map((view)=><Image key={view} src={pantryImage(product.sku,view)!} alt={`${product.name}, view ${view} of 3`}
-      width={880} height={880} sizes="(max-width:760px) 95vw, 44vw" loading={view===1 ? "eager":"lazy"}/>)}</div>
-    <figcaption><div><strong>{product.unit}</strong><span aria-live="polite">View {index+1} / 3</span></div>
+    }}>{views.map((view, position)=><Image key={view} src={pantryImage(product.sku,position + 1)!} alt={`${product.name}, ${view.toLowerCase()}`}
+      width={880} height={880} sizes="(max-width:760px) 95vw, 44vw" loading={position===0 ? "eager":"lazy"}/>)}</div>
+    <figcaption><div><strong>{product.unit}</strong><span aria-live="polite">{views[index]} · {index+1} / 3</span></div>
       <div><button type="button" className="icon-button" aria-label="Previous product image" disabled={index===0} onClick={()=>show(index-1)}><ArrowLeft size={17}/></button>
       <button type="button" className="icon-button" aria-label="Next product image" disabled={index===2} onClick={()=>show(index+1)}><ArrowRight size={17}/></button></div>
     </figcaption>

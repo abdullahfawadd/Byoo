@@ -14,6 +14,8 @@ const editions: Record<string, number[]> = {
   'DAAL-5KG': [require('../../assets/pantry/daal-5kg-1.webp'), require('../../assets/pantry/daal-5kg-2.webp'), require('../../assets/pantry/daal-5kg-3.webp')],
 };
 
+const viewNames = ['Front view', 'Packaging and ingredients', 'Close-up'];
+
 type Subject = Pick<Product, 'sku'>;
 export function ProductPhoto({ product, landscape = false, style }: { product: Subject; landscape?: boolean; style?: StyleProp<ViewStyle> }) {
   const { colors } = useByoo();
@@ -42,10 +44,10 @@ export function ProductGallery({ product }: { product: Subject & { name: string 
     <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} directionalLockEnabled
       onMomentumScrollEnd={event => { if (width) setIndex(Math.max(0, Math.min(photos.length-1, Math.round(event.nativeEvent.contentOffset.x / width)))); }}
       style={{ backgroundColor: colors.elevated, borderRadius: 7 }}>
-      {width > 0 && photos.map((source, i) => <Image key={source} source={source} resizeMode="cover" accessible accessibilityLabel={product.name + ', gallery image ' + (i + 1)} style={{ width, height: Math.min(380, width * .79) }}/>)}
+      {width > 0 && photos.map((source, i) => <Image key={source} source={source} resizeMode="cover" accessible accessibilityLabel={product.name + ', ' + viewNames[i]} style={{ width, height: Math.min(380, width * .79) }}/>)}
     </ScrollView>
-    <View style={between}><View style={[row, { gap: 6 }]}>{photos.map((_,i) => <View key={i} style={{ width: i===index?22:7, height:3, borderRadius:2, backgroundColor:i===index?colors.text:colors.border }}/>)}
-      <T kind="mono" color={colors.muted} style={{ marginLeft:5 }}> {index+1} / {photos.length}</T></View>
+    <View style={[between, { gap: 8 }]}><View style={[row, { gap: 6, flex: 1, flexWrap: 'wrap' }]}>{photos.map((_,i) => <View key={i} style={{ width: i===index?22:7, height:3, borderRadius:2, backgroundColor:i===index?colors.text:colors.border }}/>)}
+      <T kind="small" color={colors.muted} accessibilityLiveRegion="polite" style={{ marginLeft:5 }}>{viewNames[index]}</T></View>
       <View style={row}>{[-1,1].map(n => {const disabled=index+n<0||index+n>=photos.length;const Icon=n<0?ChevronLeft:ChevronRight;
         return <Pressable key={n} disabled={disabled} accessibilityRole="button" accessibilityState={{disabled}} accessibilityLabel={n<0?'Previous product image':'Next product image'}
           onPress={()=>move(index+n)} style={[styles.control,{borderColor:colors.border,opacity:disabled ? .35 : 1}]}><Icon size={17} color={colors.text}/></Pressable>;})}</View>

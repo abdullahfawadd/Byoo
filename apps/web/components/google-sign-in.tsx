@@ -1,0 +1,47 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { User } from "@byoo/contracts";
+import { api, errorText } from "../lib/api";
+import { safeNext } from "../lib/safe-next";
+
+const start = "/api/auth/google/start";
+
+export function GoogleSignIn({ next }: { next: string }) {
+  const config = useQuery({ queryKey: ["google-sign-in"], retry: false, staleTime: 60_000,
+    queryFn: async () => {
+      const response = await fetch(start, { cache: "no-store" });
+      return response.ok && (await response.json()).enabled === true;
+    },
+  });
+  if (!config.data) return null;
+  return <form action={start} method="post" className="form">
+    <input type="hidden" name="next" value={safeNext(next)} />
+    <button type="submit" className="button secondary">Continue with Google</button>
+  </form>;
+}
+
+export function GoogleCallback({ next, cancelled }: { next: string; cancelled: boolean }) {
+  const router = useRouter();
+  const cache = useQueryClient();
+  const started = useRef(false);
+  const [error, setError] = useState(cancelled ? "Google sign-in ended before your account opened." : "");
+  useEffect(() => {
+    if (cancelled || started.current) return;
+    started.current = true;
+    void api<{ user: User }>("/auth/google/session", { method: "POST", body: {} }).then(({ user }) => {
+      cache.setQueryData(["user"], user);
+      router.replace(user.name && user.sector ? next : `/profile?next=${encodeURIComponent(next)}`);
+    }).catch(problem => setError(errorText(problem)));
+  }, [cache, next, router, cancelled]);
+  return <main className="panel form-panel stack">
+    <h1>Google sign-in</h1>
+    {error ? <>
+      <p className="error" role="alert">{error}</p>
+      <Link className="button secondary" href={`/sign-in?next=${encodeURIComponent(next)}`}>Return to sign-in</Link>
+    </> : <p role="status">Opening your Byoo account…</p>}
+  </main>;
+}

@@ -12,6 +12,7 @@ import { RequireUser } from "./account";
 import { SectorSelect } from "./discovery";
 import { ProductArt, ProductGallery } from "./product-art";
 import { Matrix } from "./matrix";
+import { JazzCashSandbox } from "./jazzcash-sandbox";
 import { useSharedPosition } from "../app/providers";
 
 export function dateLabel(value: string) {
@@ -164,7 +165,8 @@ export function Checkout({id}: {id:string}) {
       <fieldset className="payment-options"><legend>Payment simulator</legend>{(["JAZZCASH","EASYPAISA"] as const).map(value=><label key={value}><input type="radio" name="method" checked={value===method} onChange={()=>setMethod(value)}/>{value==="JAZZCASH"?"JazzCash simulator":"Easypaisa simulator"}</label>)}</fieldset>
       <button className="button" disabled={pay.isPending} onClick={()=>pay.mutate()}>Authorize {formatPkr(value.totalPayable)}</button>
     </>:<Link className="button" href={`/tracker/${value.pool.id}`}>Track this pool</Link>}
-    {paid&&<p role="status" className="success">Simulated payment authorized.</p>}{pay.isError&&<p className="error" role="alert">{errorText(pay.error)}</p>}<p>Byoo records the simulated hold internally. No real funds move.</p></section></div></>;
+    {paid&&<p role="status" className="success">Simulated payment authorized.</p>}{pay.isError&&<p className="error" role="alert">{errorText(pay.error)}</p>}<p>Byoo records the simulated hold internally. No real funds move.</p></section>
+    <JazzCashSandbox key={id} orderId={id} eligible={canCheckout}/></div></>;
 }
 
 function Handover({order}: {order:Order}) {

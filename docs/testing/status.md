@@ -14,7 +14,7 @@ Status is based on executed tests in the development workspace. Evaluation on sy
 | ML | Use locked Python dependencies. Validate CSV/Parquet checksums, independent chronological splits, trained artifact compatibility, prediction, radius boundaries and synthetic holdout metric reproduction. |
 | Release | Require CI quality gates for the exact SHA, Android signature and ZIP structure, build identity, SHA-256 and final assets before considering a build published. |
 
-## Observed evidence
+## Initial verification snapshot
 
 | Check | Last confirmed result |
 |---|---|
@@ -30,3 +30,15 @@ Status is based on executed tests in the development workspace. Evaluation on sy
 | Hosted deployment, EAS and GitHub release | No verified hosted deployment or release asset yet |
 
 For local browser tests, use a fresh seeded demonstration database and an unused Redis database number. The purchasing scenario intentionally consumes a known G-9 rice opportunity. API database tests require a separate database with a name ending in `_test`. Never point either suite at production.
+
+
+## December hosted verification
+
+- Render served API readiness with Postgres and Redis up. The seed recovery regression passed on a dedicated PostGIS database. Database uniqueness is enforced while an expired pool awaits the lifecycle worker.
+- Neon Better Auth created a real test identity, returned the same identity from the managed session, and accepted a subsequent password sign-in. Public web signup required mailbox proof. An isolated Byoo integration run verified the challenge, returning login, role restrictions and logout against the live managed identity provider.
+- The deployed consumer site passed desktop and phone browser checks for the scroll sequence, reduced motion, product gallery, pool breakdown and guest onboarding. The API returned six catalog products and denied anonymous dashboard access through Vercel.
+- Python ran 23 checks across modeling and data QA. The v2 inference service returned ready. Dataset reproducibility, temporal holdouts and measured scores are in the model report.
+- Installed a checksum-verified Byoo 1.3.0 standalone APK on an Android emulator and opened the market from the welcome screen. The downloadable academic build uses the Android debug certificate.
+- The package audit at commit 9f225b0 reported no known JavaScript runtime advisories. Scan results apply to the dependency versions and advisory data at execution time.
+
+[Hosted website](https://byoo-market.vercel.app/) · [Android releases](https://github.com/abdullahfawadd/Byoo/releases/tag/byoo-latest) · [Dataset release](https://github.com/abdullahfawadd/Byoo/releases/tag/dataset-islamabad-v2)

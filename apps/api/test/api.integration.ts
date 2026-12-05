@@ -9,6 +9,7 @@ import { seed } from "../prisma/fixtures.js";
 import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
 import { nearbyCompetitors } from "../src/ai.js";
+import { signWalletFields, walletEndpoint, type WalletFields } from "../src/jazzcash-sandbox.js";
 
 test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
   assert.match(new URL(process.env.DATABASE_URL??"").pathname,/_test$/,"Run migrations and seed against a dedicated *_test database.");
@@ -72,6 +73,62 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   }
   assert.equal((await call("/pools/"+p.id)).json.currentQuantity,3);
   const last=joins.find(j=>j.status===201)!.json;
+  await t.test("official sandbox reserves once, isolates receipts, and reconciles signed evidence",async st=>{
+    const root="/escrow/jazzcash-sandbox";
+    const env: Record<string,string> = {
+      JAZZCASH_SANDBOX_ENABLED:"1",JAZZCASH_SANDBOX_MERCHANT_ID:"unit-merchant",JAZZCASH_SANDBOX_PASSWORD:"unit-password",
+      JAZZCASH_SANDBOX_INTEGRITY_SALT:"unit-salt",JAZZCASH_SANDBOX_TEST_MOBILE:"03000000000",JAZZCASH_SANDBOX_TEST_CNIC_LAST6:"000000",
+      JAZZCASH_SANDBOX_WALLET_URL:walletEndpoint,
+    };
+    const previous = Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
+    st.after(()=>{for (const [k,v] of Object.entries(previous)) { if(v===undefined) delete process.env[k]; else process.env[k]=v; }});
+    Object.assign(process.env,env,{JAZZCASH_SANDBOX_ENABLED:"0"});
+    assert.deepEqual((await call(root+"/config")).json,{available:false});
+    await expect(root+"/checkout",{orderId:first.id},token,503);
+    process.env.JAZZCASH_SANDBOX_ENABLED="1";
+    const original=globalThis.fetch;
+    let submissions=0;
+    let offline=false;
+    let evidence: WalletFields={};
+    st.mock.method(globalThis,"fetch",async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
+      if(String(input)!==walletEndpoint) return original(input,init);
+      submissions++;
+      const q:WalletFields=JSON.parse(String(init?.body));
+      assert.equal(q.pp_SecureHash,signWalletFields(q,env.JAZZCASH_SANDBOX_INTEGRITY_SALT));
+      const reply: WalletFields={pp_ResponseCode:"000"};
+      for(const k of ["pp_TxnRefNo","pp_BillReference","pp_Amount","pp_MerchantID","pp_TxnCurrency"]) reply[k]=q[k];
+      evidence={...reply,pp_SecureHash:signWalletFields(reply,env.JAZZCASH_SANDBOX_INTEGRITY_SALT)};
+      if(offline) throw new Error("Test connection lost");
+      return Response.json(evidence);
+    });
+    assert.deepEqual((await call(root+"/config")).json,{available:true});
+    const order={orderId:first.id};
+    await expect(root+"/checkout",order,"",401);
+    await expect(root+"/checkout",order,lbi,403);
+    await expect(root+"/checkout",order,memberToken,404);
+    assert.equal((await call(root+"/checkout",order,token)).status,400);
+    const sandboxKey=randomUUID();
+    const replies=await Promise.all([expect(root+"/checkout",order,token,200,sandboxKey),expect(root+"/checkout",order,token,200,sandboxKey)]);
+    assert.ok(replies.some(r=>r.status==="VERIFIED")); assert.equal(replies[0].reference,replies[1].reference);
+    assert.equal((await expect(root+"/checkout",order,token)).status,"VERIFIED");
+    await expect(root+"/checkout",{orderId:last.id},token,409,sandboxKey);
+    await expect(root+"/orders/"+first.id,undefined,memberToken,404);
+    assert.equal((await expect(root+"/orders/"+first.id,undefined,token)).status,"VERIFIED");
+    assert.equal(submissions,1);
+    assert.equal((await db.order.findUniqueOrThrow({where:{id:first.id}})).escrowState,"PENDING_CHECKOUT");
+    assert.equal(await db.ledgerEntry.count({where:{orderId:first.id}}),0);
+    offline=true;
+    const uncertain=await expect(root+"/checkout",{orderId:last.id},memberToken);
+    assert.equal(uncertain.status,"UNKNOWN");
+    assert.deepEqual(await expect(root+"/checkout",{orderId:last.id},memberToken),uncertain);
+    assert.equal(submissions,2);
+    const reconcile={reference:uncertain.reference,response:evidence};
+    await expect(root+"/reconcile",reconcile,memberToken,403);
+    await expect(root+"/reconcile",{...reconcile,response:{...evidence,pp_Amount:"1"}},platform,422);
+    assert.equal((await expect(root+"/reconcile",reconcile,platform)).status,"VERIFIED");
+    assert.equal((await expect(root+"/reconcile",reconcile,platform)).status,"VERIFIED");
+    assert.equal(await db.ledgerEntry.count({where:{orderId:last.id}}),0);
+  });
   const key=randomUUID();const chk={orderId:first.id,method:"JAZZCASH"};
   const receipts=await Promise.all([call("/escrow/checkout",chk,token,key),call("/escrow/checkout",chk,token,key)]);
   assert.equal(receipts[0].status,200,JSON.stringify(receipts));assert.deepEqual(receipts[0].json,receipts[1].json);

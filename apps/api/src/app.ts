@@ -6,6 +6,7 @@ import { authenticate,authRoutes,allowedOrigins,hmac } from "./auth.js";
 import { consumer } from "./consumer.js";
 import { ops } from "./fulfillment.js";
 import { analytics } from "./analytics.js";
+import { sandbox } from "./jazzcash-routes.js";
 
 export function createApp(){
   const app=express();
@@ -36,7 +37,7 @@ export function createApp(){
       check(count<=120,429,"RATE_LIMIT","Please try again shortly.");
     }
     next();
-  },authenticate,authRoutes,consumer,ops,analytics);
+  },authenticate,authRoutes,consumer,ops,analytics,sandbox);
   app.use((_req,_res,next)=>next(new Fault(404,"NOT_FOUND","Route was not found.")));
   app.use(errors);
   return app;

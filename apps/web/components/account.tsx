@@ -15,6 +15,8 @@ import { Matrix } from "./matrix";
 import { SectorSelect } from "./discovery";
 import { saveSector, useSector } from "../lib/preferences";
 import { useSharedPosition } from "../app/providers";
+import { GoogleSignIn } from "./google-sign-in";
+import { safeNext } from "../lib/safe-next";
 
 export function useUser() {
   return useQuery({queryKey:["user"], queryFn: async () => {
@@ -38,10 +40,6 @@ const emailSchema = z.object({email: z.string().trim().max(254).email("Enter a v
 const codeSchema = z.object({otp:z.string().regex(/^\d{6}$/,"Enter the six-digit code.")});
 type Challenge = {challengeId:string; expiresIn:number; resendAfter:number};
 type SignInMethod = "code" | "signin" | "signup";
-function safeNext(value: string) {
-  return /^\/(?:[a-zA-Z0-9][a-zA-Z0-9/\-?=&_%]*)?$/.test(value) ? value : "/discover";
-}
-
 export function SignIn({next="/discover"}: {next?:string}) {
   const router=useRouter();
   const client=useQueryClient();
@@ -122,6 +120,7 @@ export function SignIn({next="/discover"}: {next?:string}) {
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
+    {!sent&&<GoogleSignIn next={next}/>}
     {!sent&&<div className="auth-alternatives" aria-label="Other sign-in options">
       {method!=="signup"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signup")}>Create an account</button>}
       {method!=="signin"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signin")}>Use a password</button>}

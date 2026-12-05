@@ -1,4 +1,5 @@
 import { ReviewSheet, Timeline } from '@/components/order-ledger';
+import { JazzCashSandbox } from '@/components/jazzcash-sandbox';
 import React,{useEffect,useRef,useState} from 'react';
 import { AppState,View } from 'react-native';
 import { router,useLocalSearchParams } from 'expo-router';
@@ -51,6 +52,7 @@ export default function OrderScreen(){
         <Pair label="Simulated wallet" value={method==='JAZZCASH'?'JazzCash':'Easypaisa'}/>
         <ErrorLine message={checkout.error}/><Button label="Confirm simulated payment" busy={checkout.busy} onPress={()=>void checkout.run(pay)}/>
       </ReviewSheet></Card>}
+      <JazzCashSandbox key={id} orderId={id} eligible={o.status==='PLEDGED' && o.pool.status==='THRESHOLD_MET' && !!deadline && Date.parse(deadline)>now}/>
       {o.paymentReference&&<Card><Reveal identity={o.ledgerState}><View style={row}><ShieldCheck color={colors.success}/><T kind="subhead">Payment receipt</T></View></Reveal><Pair label="Wallet" value={readable(o.method||'')}/><T selectable kind="mono">{o.paymentReference}</T></Card>}
       <Card><T kind="subhead">Pool timeline</T><Status loading={tracker.loading&&!tracker.data} error={tracker.error} refresh={tracker.refresh} empty={tracker.data?.events.length===0?'Awaiting the first event.':undefined}/>{tracker.data && <Timeline events={tracker.data.events}/>}</Card>
       <Card><T kind="subhead">Collection hub</T><T kind="label">{o.pool.hub.name}</T><T color={colors.muted}>{o.pool.hub.address}</T><T kind="small">{o.pool.hub.instructions}</T>

@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
+import { NEON_AUTH_SESSION_COOKIE_NAME, NEON_AUTH_SESSION_DATA_COOKIE_NAME } from "@neon/auth/server";
 import { db, redis, secret, hours, type Tx } from "./db.js";
 import { check, actor, audit, digest } from "./http.js";
 import type { Session, User } from "./generated/prisma/client.js";
@@ -9,6 +10,7 @@ import type { Session, User } from "./generated/prisma/client.js";
 import { emailSchema, issueCode, otpProvider, sendEmailCode } from "./email-otp.js";
 import { otpLifetimeSeconds } from "./sign-in-email.js";
 import { passwordBody, passwordIdentity, signupBody } from "./neon-password.js";
+import { verifiedGoogleIdentity } from "./neon-google.js";
 
 export const publicUser=(u:User)=>({id:u.id,phone:u.phone,email:u.email,name:u.name,sector:u.sector,role:u.role,preferences:u.preferences,profileComplete:!!(u.name&&u.sector)});
 const key=()=>new TextEncoder().encode(secret());
@@ -141,6 +143,32 @@ for(const action of ["signup","signin"] as const){
     await completeLogin(res,body.client,tx=>linkVerifiedIdentity(tx,identity.email,identity.subject,identity.name),"MANAGED_PASSWORD");
   });
 }
+
+authRoutes.post("/auth/google/session",async(req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  check(process.env.NEON_AUTH_GOOGLE_ENABLED === "true" && process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_TRUSTED_ORIGIN,
+    503,"GOOGLE_SIGN_IN_UNAVAILABLE","Google sign-in is temporarily unavailable.");
+  check(req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN,
+    403,"CSRF_REQUIRED","Return to the Byoo sign-in page and continue from there.");
+  z.strictObject({}).parse(req.body);
+  const identity = await verifiedGoogleIdentity(cookies(req)[NEON_AUTH_SESSION_COOKIE_NAME]);
+  const exchangeKey = `byoo:oauth-exchange:${hmac(identity.sessionId)}`;
+  check(await redis.set(exchangeKey,"1","EX",8*24*60*60,"NX") === "OK",
+    401,"INVALID_GOOGLE_SESSION","Start Google sign-in again to continue.");
+  try {
+    for(const name of [NEON_AUTH_SESSION_COOKIE_NAME,NEON_AUTH_SESSION_DATA_COOKIE_NAME])
+      res.clearCookie(name,{...cookieOptions(),sameSite:"lax",secure:true});
+    await completeLogin(res,"web",async tx=>{
+      const linked = await tx.user.findUnique({where:{neonSubject:identity.subject}});
+      check(!linked || linked.email === identity.email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
+      const user = await linkVerifiedIdentity(tx,identity.email,identity.subject,identity.name);
+      check(user.role === "CONSUMER",403,"GOOGLE_SIGN_IN_CONSUMERS_ONLY","Use an email code to access your operations account.");
+      return user;
+    },"MANAGED_GOOGLE");
+  } finally {
+    await identity.revoke();
+  }
+});
 
 authRoutes.post("/auth/refresh",async(req,res)=>{
   const raw=req.body?.refreshToken??cookies(req).byoo_refresh;

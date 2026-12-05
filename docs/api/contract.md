@@ -66,3 +66,7 @@ Browser apps proxy the API at the same origin with Next.js rewrites. The API pro
 `competingActivePools` counts other unexpired, forming pools for the same SKU whose centers are within 10 km of the observation. The API uses spheroidal PostGIS distance for seed-time and subsequent predictions. Discovery eligibility continues to use each pool’s own radius.
 
 `POST /v1/ai/predict-viability` and `POST /v1/ai/optimize-radius` accept camelCase `AiFeatures`. Prediction returns probability (0–1), healthScore (0–100), modelVersion, timestamp, explanation and fallback. Optimization also returns decision, radii, expansion eligibility, cancellation recommendation and step. The Node API applies the DB state, cutoff and lock independently. `GET /v1/ai/hot-opportunities` reads eligible candidates from `GET /v1/ai/candidates` using a shared internal bearer where configured. Metrics include an explicit synthetic label.
+
+## Official JazzCash sandbox
+
+The server advertises test availability at GET /v1/escrow/jazzcash-sandbox/config. POST /v1/escrow/jazzcash-sandbox/checkout accepts an owned orderId and an Idempotency-Key. GET /v1/escrow/jazzcash-sandbox/orders/:id reads the attempt on an owned order. An attempt has a reference and a PENDING, VERIFIED, DECLINED or UNKNOWN status. Existing simulated ledger entries are independent of the external test. A dispatch with an uncertain result remains uncertain until reconciled.

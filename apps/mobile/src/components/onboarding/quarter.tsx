@@ -20,37 +20,37 @@ const stops = [
 function HouseBlock({ data, active, hub }: { data:number[]; active:boolean; hub:boolean }) {
   const [x,y,w,h]=data;
   const depth=w*.5;
-  const stroke = active?'#3E4095':'#716f7b';
+  const stroke = active?'#494540':'#756f66';
   return <G transform={`translate(${x} ${y})`} stroke={stroke} strokeWidth={.85} strokeLinejoin="round">
-    <Ellipse cx={4} cy={depth*.52} rx={w*1.18} ry={depth*.69} fill="#A9AB973C" stroke="none"/>
-    <Polygon points={`0,${depth} ${w},0 ${w},${-h} 0,${depth-h}`} fill={active?'#9899CF':'#DAD9C7'}/>
-    <Polygon points={`0,${depth} ${-w},0 ${-w},${-h} 0,${depth-h}`} fill={active?'#BCBCE3':'#EFEDDB'}/>
-    <Polygon points={`${-w},${-h} 0,${-depth-h} ${w},${-h} 0,${depth-h}`} fill={active?'#ECEBFA':'#FCF9E9'}/>
+    <Ellipse cx={4} cy={depth*.52} rx={w*1.18} ry={depth*.69} fill="#766e603c" stroke="none"/>
+    <Polygon points={`0,${depth} ${w},0 ${w},${-h} 0,${depth-h}`} fill={active?'#bd8a77':'#d6d0c4'}/>
+    <Polygon points={`0,${depth} ${-w},0 ${-w},${-h} 0,${depth-h}`} fill={active?'#deb4a3':'#e9e3d9'}/>
+    <Polygon points={`${-w},${-h} 0,${-depth-h} ${w},${-h} 0,${depth-h}`} fill={active?'#f6e2d8':'#f9f7f2'}/>
     <Path d={`M${-w+4} ${-h}l${w-4} ${-depth+2} ${w-4} ${depth-2} -${w-4} ${depth-2}z`} fill="none" strokeWidth={.65}/>
-    {[.25,.55,.8].map(t=><G key={t} fill={active?'#575992':'#9996a9'} stroke="none">
+    {[.25,.55,.8].map(t=><G key={t} fill={active?'#7a4536':'#90867a'} stroke="none">
       <Path d={`M${-w*t} ${depth*(1-t)-h*.75}l-3 -1.5v${h*.25}l3 1.5z`}/>
       <Path d={`M${w*t} ${depth*(1-t)-h*.75}l3 -1.5v${h*.25}l-3 1.5z`}/>
     </G>)}
-    {hub && <Path d={`M${w*.15} ${depth*.85-h*.4}l${w*.7} ${-depth*.7} -3 -3 -${w*.7} ${depth*.7}z`} fill="#474890"/>}
+    {hub && <Path d={`M${w*.15} ${depth*.85-h*.4}l${w*.7} ${-depth*.7} -3 -3 -${w*.7} ${depth*.7}z`} fill="#894432"/>}
   </G>;
 }
 
 export function Quarter({ initial = 0, interactive = true }: { initial?:number; interactive?:boolean }) {
   const [stop,setStop]=useState(initial);
   const { colors }=useByoo();
-  return <View style={[s.plate,{backgroundColor:'#E9E8D8'}]}>
-    <View style={[between,{paddingHorizontal:14,paddingTop:11}]}><View style={[row,{gap:4}]}><MapPin size={13} color="#3e3d45"/><T kind="mono" color="#3e3d45" style={s.meta}>ISLAMABAD</T></View>
-      <T kind="mono" color="#4f4c5d" style={s.meta}>ILLUSTRATED SECTOR</T></View>
+  return <View style={[s.plate,{backgroundColor:'#eeeae3'}]}>
+    <View style={[between,{paddingHorizontal:14,paddingTop:11}]}><View style={[row,{gap:4}]}><MapPin size={13} color="#34312d"/><T kind="mono" color="#34312d" style={s.meta}>ISLAMABAD</T></View>
+      <T kind="mono" color="#605d57" style={s.meta}>ILLUSTRATED SECTOR</T></View>
     <View accessible accessibilityLabel={stops[stop].text} style={{width:'100%',aspectRatio:1.96}}>
       <Svg width="100%" height="100%" viewBox="0 8 360 187">
-        <G stroke="#c4c2cd" strokeWidth={.75}>{Array.from({length:16},(_,i)=><G key={i}>
+        <G stroke="#c9c0b4" strokeWidth={.75}>{Array.from({length:16},(_,i)=><G key={i}>
           <Line x1={i*34-190} y1={-20} x2={i*34+260} y2={205}/><Line x1={i*34-190} y1={205} x2={i*34+260} y2={-20}/>
         </G>)}</G>
-        <G fill="none" stroke="#F7F5E9" strokeWidth={6} strokeLinejoin="round"><Path d="M-20 91l235 118M-10 36l345 174M40 6l340 170M5 175L327 15M52 197L368 40M-35 136L236 1"/></G>
-        <Path d={stops[stop].route} stroke="#565392" strokeWidth={2} fill="none" strokeDasharray="3 2"/>
+        <G fill="none" stroke="#faf8f4" strokeWidth={6} strokeLinejoin="round"><Path d="M-20 91l235 118M-10 36l345 174M40 6l340 170M5 175L327 15M52 197L368 40M-35 136L236 1"/></G>
+        <Path d={stops[stop].route} stroke="#754339" strokeWidth={2} fill="none" strokeDasharray="3 2"/>
         {houses.map((data,i)=><HouseBlock key={i} data={data} hub={i===7} active={i===5 || (stop>0&&[6,10,11].includes(i)) || (stop===2&&i===7)}/>)}
-        <G fill="#666279" stroke="#545163" strokeWidth={.75}>{[[45,94],[174,54],[254,70],[96,126],[210,155],[303,125],[157,160]].map(([x,y])=><G key={x}><Path d={`M${x} ${y}v8`} fill="none"/><Ellipse cx={x} cy={y-3} rx="3.8" ry="7"/></G>)}</G>
-        {stop===2 && <G><Circle cx={231} cy={56} r={7} fill="#494880"/><Circle cx={231} cy={56} r={2.5} fill="#FAF9F3"/></G>}
+        <G fill="#837a6e" stroke="#655d54" strokeWidth={.75}>{[[45,94],[174,54],[254,70],[96,126],[210,155],[303,125],[157,160]].map(([x,y])=><G key={x}><Path d={`M${x} ${y}v8`} fill="none"/><Ellipse cx={x} cy={y-3} rx="3.8" ry="7"/></G>)}</G>
+        {stop===2 && <G><Circle cx={231} cy={56} r={7} fill="#8b4634"/><Circle cx={231} cy={56} r={2.5} fill="#faf8f4"/></G>}
       </Svg></View>
     {interactive && <View style={[s.stops,{backgroundColor:colors.surface,borderColor:colors.border}]}>{stops.map((item,i)=><Pressable key={item.name} accessibilityRole="button" accessibilityState={{selected:stop===i}} accessibilityLabel={item.text} onPress={()=>setStop(i)} style={[s.stop,{backgroundColor:stop===i?colors.elevated:'transparent'}]}>
       <item.icon size={14} color={stop===i?colors.primaryDeep:colors.muted}/><T kind="small" color={stop===i?colors.text:colors.muted} style={{fontSize:12}}>{item.name}</T>{i<2&&<ArrowRight size={9} color={colors.muted}/>}

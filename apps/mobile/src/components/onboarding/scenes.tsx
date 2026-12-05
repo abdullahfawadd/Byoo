@@ -150,8 +150,8 @@ export function HowItWorks() {
 
 export function ProtectionArt() {
   return <View style={styles.protection}>
-    <View style={styles.protectionIcon}><LockKeyhole color="#E8E4FF" size={45} strokeWidth={1.45}/></View>
-    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#C9C3FF">SIMULATED CHECKOUT</T><T kind="subhead" color="#F4F3FF">Hold → Release or refund</T></View>
+    <View style={styles.protectionIcon}><LockKeyhole color="#f7f6f2" size={45} strokeWidth={1.45}/></View>
+    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#ccc6bb">SIMULATED CHECKOUT</T><T kind="subhead" color="#f7f6f2">Hold → Release or refund</T></View>
   </View>;
 }
 
@@ -193,9 +193,9 @@ export function ReadyArt({ sector, hasProfile }: { sector: string; hasProfile: b
 }
 
 const styles = StyleSheet.create({
-  stage: { borderRadius: 17, backgroundColor: '#B86B4F', overflow: 'hidden' },
-  photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: '#211A2BE8', borderRadius: 5, paddingHorizontal: 9, paddingVertical: 5 },
-  photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#DAF273' },
+  stage: { borderRadius: 17, backgroundColor: '#eeeae3', overflow: 'hidden' },
+  photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: '#191817e8', borderRadius: 5, paddingHorizontal: 9, paddingVertical: 5 },
+  photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#edbcaa' },
   priceMode: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9 },
   priceAmount: { fontSize: 34, lineHeight: 42, letterSpacing: -1.7 },
   panel: { borderRadius: 16, padding: 18, gap: 13 },
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
   instruction: { padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
   instructionIcon: { width: 45, height: 45, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  protection: { flexDirection: 'row', gap: 14, alignItems: 'center', padding: 19, borderRadius: 24, backgroundColor: '#33279c' },
-  protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#A69CFF72', justifyContent: 'center', alignItems: 'center' },
+  protection: { flexDirection: 'row', gap: 14, alignItems: 'center', padding: 19, borderRadius: 24, backgroundColor: '#232326' },
+  protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#b9b9c072', justifyContent: 'center', alignItems: 'center' },
   passSlots: { flexDirection: 'row', gap: 9 },
   passSlot: { flex: 1, height: 56, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   passDot: { width: 10, height: 10, borderRadius: 5 },

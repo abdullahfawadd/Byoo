@@ -160,3 +160,8 @@ export interface AiFeatures {
   competingActivePools: number; elapsedHours: number; remainingHours: number;
   radiusExpansionsCount: number; weekday: number; hourOfDay: number;
 }
+
+export interface JazzCashSandboxAttempt {
+  status: 'PENDING' | 'VERIFIED' | 'DECLINED' | 'UNKNOWN';
+  reference: string;
+}

@@ -1,6 +1,10 @@
 # Byoo pantry photography
 
-The six pack illustrations are original Byoo design studies. Gallery photography shows ingredients, crops or preparation. The photographs illustrate the product category. Each image was resized and cropped for the gallery. The source licenses below apply to those derivatives.
+The current galleries use generated demonstration imagery. Each of the six SKUs has a front view, a package and ingredient view, and a close-up. The images use original Byoo packaging studies with motifs inspired by Pakistani block printing. The catalog and checkout supply the authoritative package sizes and prices. The campaign photo and the gallery WebP files are bundled locally.
+
+## Earlier gallery sources
+
+The following credits cover photographs used by earlier Byoo revisions.
 
 | Asset | Photograph | Creator | License |
 |---|---|---|---|

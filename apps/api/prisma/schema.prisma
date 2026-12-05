@@ -115,8 +115,22 @@ model Order {
   updatedAt DateTime @updatedAt @db.Timestamptz
   entries LedgerEntry[]
   disputes Dispute[]
+  sandboxAttempt JazzCashSandboxAttempt?
   @@index([userId,createdAt])
   @@index([poolId,status])
+}
+model JazzCashSandboxAttempt {
+  orderId String @id @db.Uuid
+  order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
+  actorId String @db.Uuid
+  idempotencyKey String @db.VarChar(160)
+  reference String @unique @db.VarChar(20)
+  amount Int
+  status String @db.VarChar(8)
+  providerCode String? @db.VarChar(3)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  @@unique([actorId,idempotencyKey])
 }
 model LedgerEntry {
   id String @id @default(uuid()) @db.Uuid

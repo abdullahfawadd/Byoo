@@ -40,7 +40,7 @@ test("landing, catalog and the Islamabad map stay usable across desktop and mobi
   await expect(page.getByText("Rs 680 saved",{exact:true})).toBeVisible();
   await expect(page.getByText("Loading neighborhood pools…")).toHaveCount(0);
   await page.screenshot({path:"artifacts/qa/web-landing-desktop.png",fullPage:true});
-  await page.getByRole("link",{name:"Discover nearby pools"}).click();
+  await page.getByRole("link",{name:"Find a pool"}).click();
   await expect(page.getByRole("heading",{name:"Buy with your neighborhood."})).toBeVisible();
   const oil=page.getByRole("button",{name:/pure cooking oil.*g-9/i});
   await expect(oil).toBeVisible();

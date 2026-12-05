@@ -10,13 +10,13 @@ export const passwordBody=z.object({
 export const signupBody=passwordBody.extend({name:z.string().trim().min(2).max(80)});
 
 /** The provider cookie jar exists only for this one exchange. No caller cookie reaches Neon. */
-export function managedClient() {
+export function managedClient(initialCookie="") {
   const baseUrl=process.env.NEON_AUTH_BASE_URL;
   const origin=process.env.NEON_AUTH_TRUSTED_ORIGIN;
   check(baseUrl && origin,503,"PASSWORD_UNAVAILABLE","Password access is temporarily unavailable.");
   const provider=new URL(baseUrl);
   check(provider.protocol==="https:" && !provider.username && !provider.password,503,"PASSWORD_UNAVAILABLE","Password access is temporarily unavailable.");
-  let cookie="";
+  let cookie=initialCookie;
   const context:RequestContext={
     getCookies:()=>cookie,getHeader:()=>null,getOrigin:()=>origin,getFramework:()=>"express",
     setCookie(name,value,options) {

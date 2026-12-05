@@ -40,7 +40,7 @@ export default function PoolMap({ pools, selected, center, onSelect }: {
     <MapContainer center={[center.lat, center.lng]} zoom={13} className="pool-map" scrollWheelZoom={false}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" eventHandlers={{tileerror:()=>setTilesUnavailable(true)}} />
       <MoveTo lat={selected?.lat ?? center.lat} lng={selected?.lng ?? center.lng} radius={selected?.radiusKm}/>
-      {selected && <Circle center={[selected.lat,selected.lng]} radius={selected.radiusKm * 1000} pathOptions={{ color: "#5144e8", fillOpacity: 0.13, weight: 2 }} />}
+      {selected && <Circle center={[selected.lat,selected.lng]} radius={selected.radiusKm * 1000} pathOptions={{ color: "#a04b38", fillOpacity: 0.13, weight: 2 }} />}
       {[...groups].map(([key,group]) => {
         const pool = group.find(item=>item.id===selected?.id) ?? group[0]!;
         const label = group.length > 1 ? `${group.length} pools` : `${Math.round(100*pool.currentQuantity/pool.targetMoq)}%`;

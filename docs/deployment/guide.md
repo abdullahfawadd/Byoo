@@ -93,3 +93,19 @@ Set `BYOO_REFRESH_DEMO_POOLS=1` only on the FYP environment. When the forming ma
 Set NEON_AUTH_BASE_URL and NEON_AUTH_TRUSTED_ORIGIN on the API. Allow the exact public consumer HTTPS origin in the Neon Auth branch. Retain the Resend configuration for mailbox checks and apply the managed identity migration before serving traffic. Byoo sends credentials to the managed provider and stores a unique subject on the existing User row. Browser and Android clients continue to receive Byoo sessions.
 
 For CLI synchronization, run neon login, neon link --project-id frosty-shadow-93272875 --branch production, then neon deploy. Generated local env files are ignored by Git.
+
+## JazzCash merchant sandbox
+
+The optional wallet test is separate from Byoo escrow. Enable it only with test credentials assigned by JazzCash. Configure these keys on the Render API. Keep them out of Android, Vercel client bundles, Git and chat.
+
+| Variable | Value |
+|---|---|
+| JAZZCASH_SANDBOX_ENABLED | 1 after configuring the test merchant |
+| JAZZCASH_SANDBOX_MERCHANT_ID | Sandbox merchant ID |
+| JAZZCASH_SANDBOX_PASSWORD | Sandbox merchant password |
+| JAZZCASH_SANDBOX_INTEGRITY_SALT | Sandbox integrity salt |
+| JAZZCASH_SANDBOX_TEST_MOBILE | Provider-assigned simulator wallet number |
+| JAZZCASH_SANDBOX_TEST_CNIC_LAST6 | Provider-assigned test identity suffix |
+| JAZZCASH_SANDBOX_WALLET_URL | Official HTTPS wallet purchase endpoint for that test merchant |
+
+The platform's ledger and refunds remain simulated. An unknown provider result must be reconciled by transaction reference before another attempt. [JazzCash test API documentation](https://sandbox.jazzcash.com.pk/SandboxDocumentation/v4.2/ApiReferences.html)

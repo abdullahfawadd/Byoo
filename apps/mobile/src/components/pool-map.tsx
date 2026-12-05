@@ -6,6 +6,9 @@ import { type Pool } from '@byoo/contracts';
 import { MapPin } from 'lucide-react-native';
 import { useByoo } from '@/lib/state';
 import { Chip, T, row } from './ui';
+// The basemap can be bright even when the app uses dark mode.
+const mapInk = '#374960';
+const mapCoverage = 'rgba(55,73,96,.12)';
 type Point={lat:number;lng:number};
 function projected(p:Point,z:number) {
   const scale=256*2**z, radians=p.lat*Math.PI/180;
@@ -32,14 +35,14 @@ function RasterMap({center,pools,radius,onSelect}: {center:Point;pools:Pool[];ra
   const centrePx=projected(center,zoom),r=radius*1000/(156543.03392*Math.cos(center.lat*Math.PI/180)/2**zoom);
   return <View style={{gap:8}}><View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height,backgroundColor:colors.elevated,overflow:'hidden',borderRadius:17}} {...pan.panHandlers}>
     <View style={{position:'absolute',inset:0,transform:[{translateX:drag.x},{translateY:drag.y}]}}>{tiles}
-      <View pointerEvents="none" style={{position:'absolute',width:2*r,height:2*r,borderRadius:r,borderWidth:1.5,borderColor:'#5144E8',backgroundColor:'rgba(81,68,232,.10)',left:centrePx.x-left-r,top:centrePx.y-top-r}}/>
-      {pools.map(pool=>{const xy=projected(pool,zoom);return <Pressable key={pool.id} accessibilityRole="button" accessibilityLabel={pool.product.name} onPress={()=>onSelect(pool)} style={{position:'absolute',left:xy.x-left-20,top:xy.y-top-36,width:40,height:43,alignItems:'center',justifyContent:'center'}}><MapPin size={29} fill="#5144E8" color="#FFFFFF"/></Pressable>;})}
+      <View pointerEvents="none" style={{position:'absolute',width:2*r,height:2*r,borderRadius:r,borderWidth:1.5,borderColor:mapInk,backgroundColor:mapCoverage,left:centrePx.x-left-r,top:centrePx.y-top-r}}/>
+      {pools.map(pool=>{const xy=projected(pool,zoom);return <Pressable key={pool.id} accessibilityRole="button" accessibilityLabel={pool.product.name} onPress={()=>onSelect(pool)} style={{position:'absolute',left:xy.x-left-22,top:xy.y-top-36,width:44,height:44,alignItems:'center',justifyContent:'center'}}><MapPin size={29} fill={mapInk} color="#FFFFFF"/></Pressable>;})}
     </View>
-    <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.openstreetmap.org/copyright')} style={{position:'absolute',right:0,bottom:0,backgroundColor:'white',paddingHorizontal:5}}><T style={{fontSize:11,color:'#171821'}}>© OpenStreetMap contributors</T></Pressable>
+    <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.openstreetmap.org/copyright')} style={{position:'absolute',right:0,bottom:0,backgroundColor:'white',paddingHorizontal:5}}><T style={{fontSize:11,color:'#191817'}}>© OpenStreetMap contributors</T></Pressable>
   </View><View style={[row,{flexWrap:'wrap'}]}><Chip label="Zoom in" onPress={()=>setZoom(z=>Math.min(z+1,17))}/><Chip label="Zoom out" onPress={()=>setZoom(z=>Math.max(z-1,10))}/><Chip label="Recenter" onPress={()=>setPosition(center)}/></View></View>;
 }
 export function PoolMap(props: {center:Point;pools:Pool[];radius:number;onSelect:(p:Pool)=>void}) {
   if(!Constants.expoConfig?.extra?.mapsConfigured) return <RasterMap key={props.center.lat+','+props.center.lng} {...props}/>;
   const coord={latitude:props.center.lat,longitude:props.center.lng};
-  return <View style={{height:310,borderRadius:18,overflow:'hidden'}}><MapView key={coord.latitude+','+coord.longitude} style={{flex:1}} initialRegion={{...coord,latitudeDelta:.07,longitudeDelta:.07}}><Circle center={coord} radius={props.radius*1000} fillColor="rgba(81,68,232,.1)" strokeColor="#5144E8"/>{props.pools.map(p=><Marker key={p.id} coordinate={{latitude:p.lat,longitude:p.lng}} title={p.product.name} pinColor="#5144E8" onPress={()=>props.onSelect(p)}/>)}</MapView></View>;
+  return <View style={{height:310,borderRadius:18,overflow:'hidden'}}><MapView key={coord.latitude+','+coord.longitude} style={{flex:1}} initialRegion={{...coord,latitudeDelta:.07,longitudeDelta:.07}}><Circle center={coord} radius={props.radius*1000} fillColor={mapCoverage} strokeColor={mapInk}/>{props.pools.map(p=><Marker key={p.id} coordinate={{latitude:p.lat,longitude:p.lng}} title={p.product.name} pinColor={mapInk} onPress={()=>props.onSelect(p)}/>)}</MapView></View>;
 }
