@@ -36,18 +36,27 @@ export function Landing() {
   return <>
     <Nav />
     <main id="content" className="storefront">
-      <section className="atlas-cover" aria-labelledby="front-title">
+      <section className="market-launch" aria-labelledby="front-title">
+        <Image className="market-launch-art" src="/pantry/paper-light.webp" alt="" fill sizes="100vw" priority />
+        <div className="container market-launch-content">
+          <h1 id="front-title">Better buying, together.</h1>
+          <p>Buy pantry staples at wholesale prices with your neighbors in Islamabad.</p>
+          <div className="actions">
+            <Link href="/discover" className="button">Find a pool <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <Link href="/catalog" className="button secondary">Browse catalog</Link>
+          </div>
+        </div>
+      </section>
+      <section className="atlas-cover" aria-labelledby="neighborhood-title">
         <div className="container atlas-cover-inner">
           <div className="atlas-intro">
-            <h1 id="front-title">The shared pantry.</h1>
-            <p>Wholesale groceries with your neighbors in Islamabad.</p>
-            <Link href="/discover" className="button">Find a pool <ArrowUpRight size={16} aria-hidden="true"/></Link>
+            <h2 id="neighborhood-title">See a pool grow.</h2>
           </div>
           <NeighborhoodModel scrollDriven/>
         </div>
       </section>
       <section className="container spotlight" aria-labelledby="feature-title">
-        <div><h2 id="feature-title">Basmati, <em>by the bag.</em></h2></div>
+        <div><h2 id="feature-title">Basmati rice</h2></div>
         <div className="spotlight-price"><p>Super Kernel Basmati · 5 kg</p><strong>{formatPkr(rice.wholesalePrice)}</strong><span>wholesale{!products.data && " · sample"}</span></div>
         <Link href={products.data?.find(product=>product.sku==="RICE-5KG") ? "/product/"+products.data.find(product=>product.sku==="RICE-5KG")!.id : "/catalog"} className="text-link">View product <ArrowRight size={17}/></Link>
       </section>
