@@ -28,22 +28,14 @@ export function saveSector(sector: Sector) {
 }
 
 function readTheme() {
-  const saved = localStorage.getItem("byoo-theme");
-  return saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  return localStorage.getItem("byoo-theme") === "dark";
 }
 
 function subscribeTheme(callback: () => void) {
-  const media = matchMedia("(prefers-color-scheme: dark)");
-  const update = () => {
+  return subscribe(() => {
     document.documentElement.dataset.theme = readTheme() ? "dark" : "light";
     callback();
-  };
-  const unsubscribe = subscribe(update);
-  media.addEventListener("change", update);
-  return () => {
-    unsubscribe();
-    media.removeEventListener("change", update);
-  };
+  });
 }
 
 export function useDarkTheme() {

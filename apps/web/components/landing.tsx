@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, MapPin, Minus, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { estimateOrder, formatPkr, type Pool, type Product } from "@byoo/contracts";
@@ -38,11 +38,10 @@ export function Landing() {
     <main id="content" className="storefront">
       <section className="atlas-cover" aria-labelledby="front-title">
         <div className="container atlas-cover-inner">
-          <div className="atlas-intro"><p className="place-line"><MapPin size={15} aria-hidden="true"/> Islamabad, Pakistan</p>
-            <h1 id="front-title">The shared <span>pantry.</span></h1>
-            <p>Buy pantry staples at wholesale prices with your neighbors.</p>
-            <div className="actions"><Link href="/discover" className="button">Find a pool <ArrowUpRight size={18}/></Link>
-              <a href="#how" className="text-link">How it works <ArrowDownRight size={15}/></a></div>
+          <div className="atlas-intro">
+            <h1 id="front-title">The shared pantry.</h1>
+            <p>Wholesale groceries with your neighbors in Islamabad.</p>
+            <Link href="/discover" className="button">Find a pool <ArrowUpRight size={16} aria-hidden="true"/></Link>
           </div>
           <NeighborhoodModel scrollDriven/>
         </div>

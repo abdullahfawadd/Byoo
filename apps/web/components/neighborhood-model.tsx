@@ -40,7 +40,7 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
   const id = useId().replaceAll(":", "");
   return <figure className="neighborhood-model" ref={figure} data-chapter={chapter} data-story={scrollDriven || undefined}>
     {scrollDriven && <div className="pantry-plate" aria-hidden="true">
-      <Image src="/pantry/pantry-editorial.webp" alt="" fill sizes="(max-width:760px) 90vw, 54vw" priority/>
+      <Image src="/pantry/pantry-cover.webp" alt="" fill sizes="(max-width:1270px) 91vw, 1160px" priority/>
     </div>}
     <svg viewBox="0 0 640 430" role="img" aria-hidden={scrollDriven && chapter === 0 || undefined} aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
       <defs>
@@ -73,7 +73,7 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
         <text x="48" y="-107" fill="#e2e2ec" fontSize="12" fontFamily="monospace">Collection hub</text></g>
       </g>
     </svg>
-    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Preview the neighborhood" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span><small>{scrollDriven && chapter === 0 ? "Select a radius to explore" : "Illustrated neighborhood"}</small></div>
+    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Explore the pool radius" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span></div>
       <div className="model-options" role="group" aria-label="Preview discovery radius">{[2.5,5,10].map(value=>
         <button key={value} type="button" aria-pressed={radius===value} onClick={()=>{setRadius(value);if(scrollDriven)setChapter(1)}}>{value} km</button>)}</div>
     </figcaption>

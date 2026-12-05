@@ -3,8 +3,8 @@ h1 em,h2 em{font-family:var(--serif);font-weight:400;letter-spacing:-.035em}
 .brand-wordmark{display:block;width:105px;height:36px;background:var(--text);mask:url('/byoo-wordmark.svg') left center/contain no-repeat}
 .site-header{background:var(--background)}
 .nav-inner{min-height:68px}
-.button,.icon-button{border-radius:100px}.button{background:var(--text);color:var(--background)}
-.button:not(.secondary):hover:not(:disabled){background:var(--primary);color:var(--on-primary)}
+.button,.icon-button{border-radius:100px}.button{background:var(--primary);color:var(--on-primary)}
+.button:not(.secondary):hover:not(:disabled){background:var(--primary-deep);color:var(--on-primary)}
 .button.secondary,.icon-button{background:transparent;color:var(--text)}
 a.text-link{color:var(--text)}
 .atlas-cover{color:#f7f6ed;background:#232326;overflow:hidden}
@@ -78,32 +78,33 @@ a.text-link{color:var(--text)}
 .auth-alternatives button:disabled { opacity:.55; cursor:wait }
 
 
-/* The opening photograph gives way to the interactive radius illustration. */
-.atlas-cover{background:var(--background);color:var(--text);min-height:166svh}
-.atlas-cover-inner{gap:clamp(24px,4.6vw,82px);min-height:calc(100svh - 69px);grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr)}
-.atlas-intro .place-line{color:var(--muted)}
-.atlas-intro h1{font-size:clamp(3.65rem,6.8vw,8.8rem);line-height:.9;letter-spacing:-.072em;margin:clamp(18px,3vw,36px) 0 22px}
-.atlas-intro h1 span{display:block;color:inherit}
-.atlas-intro>p:not(.place-line){color:var(--muted);max-width:38ch}
-.atlas-intro .button{background:var(--primary);color:var(--on-primary)}
+/* The pantry photograph gives way to the radius illustration. */
+.atlas-cover{background:var(--background);color:var(--text);min-height:160svh}
+.atlas-cover-inner{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:26px;padding-block:clamp(26px,5.2vh,60px) 12px;min-height:0}
+.atlas-intro{display:grid;justify-items:center;text-align:center;gap:13px;padding:0}
+.atlas-intro h1{font-size:clamp(3rem,7vw,7rem);line-height:.99;letter-spacing:-.068em;margin:0;text-wrap:balance}
+.atlas-intro>p:not(.place-line){color:var(--muted);max-width:40ch}
+.atlas-intro .button{background:var(--primary);color:var(--on-primary);margin-top:3px}
 .atlas-intro .button:hover:not(:disabled){background:var(--primary-deep);color:var(--on-primary)}
-.atlas-intro .text-link{color:var(--text)}
-.atlas-cover .neighborhood-model{display:grid;position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:#232326;color:#f5f5f7;margin:0;max-width:none}
-.atlas-cover .neighborhood-model>svg{grid-area:1/1;width:100%;margin:0;position:relative;padding-block:5% 1%;opacity:1;transition:transform .7s ease-out,opacity .6s}
-.atlas-cover .neighborhood-model[data-chapter="0"]>svg{opacity:0;transform:scale(.92) translateY(6%)}
-.pantry-plate{grid-area:1/1;position:relative;overflow:hidden;z-index:1;pointer-events:none}
-.pantry-plate img{object-fit:cover;object-position:58% center;transition:transform .8s cubic-bezier(.22,.75,.16,1),opacity .55s}
-.neighborhood-model:not([data-chapter="0"]) .pantry-plate img{transform:scale(1.065);opacity:0}
-.atlas-cover .neighborhood-model figcaption{grid-area:2/1;min-height:61px;margin:0;padding:8px 5%;border-top:0;color:#f5f5f7}
-.model-options button{white-space:nowrap}
-.atlas-intro :is(a,button):focus-visible{outline:3px solid var(--info);outline-offset:3px}
-.model-options button:focus-visible{outline:2px solid #f3e8da;outline-offset:2px}
+.atlas-cover .neighborhood-model{display:grid;position:relative;isolation:isolate;overflow:hidden;color:var(--text);margin:0;width:min(100%,1160px);max-width:none}
+.atlas-cover .neighborhood-model>svg{grid-area:1/1;width:100%;height:clamp(300px,49vh,510px);margin:0;position:relative;opacity:1;background:#242730;border-radius:18px;transition:opacity .4s}
+.atlas-cover .neighborhood-model[data-story][data-chapter]>svg{transform:none}
+.atlas-cover .neighborhood-model[data-chapter="0"]>svg{opacity:0}
+.pantry-plate{grid-area:1/1;position:relative;overflow:hidden;border-radius:18px;z-index:1;pointer-events:none}
+.pantry-plate img{object-fit:cover;object-position:center;transition:transform .7s cubic-bezier(.22,.75,.16,1),opacity .48s}
+.neighborhood-model:not([data-chapter="0"]) .pantry-plate img{transform:scale(1.035);opacity:0}
+.atlas-cover .neighborhood-model figcaption{grid-area:2/1;min-height:50px;margin:0;padding:5px 0;border:0;color:var(--text)}
+.atlas-cover .model-options{gap:4px}
+.atlas-cover .model-options button{color:var(--muted);border:0;border-radius:100px;white-space:nowrap;min-width:54px;min-height:44px}
+.atlas-cover .model-options button[aria-pressed=true]{background:var(--lavender);color:var(--info)}
+.atlas-cover .model-options button:hover{background:var(--elevated);color:var(--text)}
+.atlas-intro :is(a,button):focus-visible,.atlas-cover .model-options button:focus-visible{outline:3px solid var(--info);outline-offset:1px}
 .gallery-rail>img{aspect-ratio:1.35;object-fit:contain;background:var(--elevated)}
 @media(max-width:760px){
-  .atlas-cover{min-height:151svh}
-  .atlas-cover-inner{grid-template-columns:1fr;align-content:start;gap:22px;min-height:0;padding-block:26px}
-  .atlas-intro h1{font-size:clamp(4rem,13.3vw,6.1rem);margin:14px 0 16px}
-  .atlas-cover .neighborhood-model>svg{max-height:35svh;padding:0}
+  .atlas-cover{min-height:140svh}
+  .atlas-cover-inner{gap:22px;padding-top:32px}
+  .atlas-intro h1{font-size:clamp(2.85rem,11.6vw,5.25rem);max-width:12ch}
+  .atlas-cover .neighborhood-model>svg{height:clamp(250px,38vh,360px);max-height:none;padding:0}
 }
 @media(min-width:761px) and (max-width:900px){
   .spotlight{flex-wrap:wrap}

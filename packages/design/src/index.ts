@@ -1,5 +1,5 @@
 export const light = {
-  primary: "#161618", primaryDeep: "#303036", lavender: "#f5f5f7",
+  primary: "#1945c2", primaryDeep: "#14389e", lavender: "#edf2fc",
   background: "#ffffff", surface: "#ffffff", elevated: "#f2f2f5",
   text: "#161618", muted: "#54545b", border: "#dedee3",
   coral: "#e5a699", citrus: "#e2e9f7", accentInk: "#161618", onPrimary: "#ffffff",
@@ -7,7 +7,7 @@ export const light = {
 } as const;
 
 export const dark = {
-  primary: "#f5f5f7", primaryDeep: "#e4e4e9", lavender: "#2a2a2e",
+  primary: "#a9c3ff", primaryDeep: "#c4d5ff", lavender: "#262f42",
   background: "#151517", surface: "#202023", elevated: "#2a2a2e",
   text: "#f5f5f7", muted: "#b9b9c0", border: "#3c3c42",
   coral: "#e5a699", citrus: "#e2e9f7", accentInk: "#161618", onPrimary: "#161618",
