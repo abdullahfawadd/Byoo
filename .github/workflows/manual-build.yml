@@ -88,8 +88,20 @@ jobs:
           node ../../scripts/release/apk.mjs hosted-api
           pnpm exec expo prebuild --platform android --no-install
           cd android
-          bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 \
-            -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
+          assemble() {
+            bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 \
+              -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
+          }
+          gradle_log="$RUNNER_TEMP/byoo-assemble.log"
+          set -o pipefail
+          if ! assemble 2>&1 | tee "$gradle_log"; then
+            if ! grep -Fq "org.gradle.toolchains.foojay-resolver-convention" "$gradle_log" ||
+               ! grep -Fq "could not resolve plugin artifact" "$gradle_log"; then
+              exit 1
+            fi
+            echo "Retrying after Gradle could not resolve the Foojay plugin."
+            assemble
+          fi
           cp -- app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/candidate.apk"
           keytool -exportcert -keystore app/debug.keystore -alias androiddebugkey -storepass android \
             -file "$RUNNER_TEMP/standalone-cert.der"

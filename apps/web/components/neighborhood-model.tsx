@@ -73,9 +73,9 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
         <text x="48" y="-107" fill="#e2e2ec" fontSize="12" fontFamily="monospace">Collection hub</text></g>
       </g>
     </svg>
-    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Explore the pool radius" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span></div>
+    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Neighborhood preview" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span></div>
       <div className="model-options" role="group" aria-label="Preview discovery radius">{[2.5,5,10].map(value=>
-        <button key={value} type="button" aria-pressed={radius===value} onClick={()=>{setRadius(value);if(scrollDriven)setChapter(1)}}>{value} km</button>)}</div>
+        <button key={value} type="button" aria-pressed={(!scrollDriven || chapter > 0) && radius===value} onClick={()=>{setRadius(value);if(scrollDriven)setChapter(1)}}>{value} km</button>)}</div>
     </figcaption>
   </figure>;
 }
