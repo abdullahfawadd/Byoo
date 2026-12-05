@@ -29,7 +29,7 @@ a.text-link{color:var(--text)}
 .district-block[data-inside] .block-roof{fill:#ebd0bd}.district-block[data-inside] .block-wall{fill:#c99881}.district-block[data-inside] .block-side{fill:#9b705e}
 .district-block path{transition:fill .32s}.model-orbit{fill:none;stroke:#eee2d3;stroke-width:1.25;transition:rx .32s,ry .32s}
 .spotlight{display:flex;align-items:center;gap:4%;padding-block:clamp(24px,3.5vw,50px);border-bottom:1px solid var(--border)}
-.spotlight>div:first-child{flex:1}.spotlight h2{font-size:clamp(2rem,4.4vw,4.6rem);margin-top:9px}
+.spotlight>div:first-child{flex:1;min-width:0}.spotlight h2{font-size:clamp(2rem,4.4vw,4.6rem);margin-top:9px}
 .spotlight-price{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:3px 6px;font-size:.85rem}
 .spotlight-price p{grid-column:span 2}.spotlight-price strong{font:500 1.04rem var(--mono)}.spotlight-price span{color:var(--muted)}
 .brand:focus-visible,.orbit-toggle:focus-visible{outline:3px solid var(--primary)}
@@ -104,6 +104,10 @@ a.text-link{color:var(--text)}
   .atlas-cover-inner{grid-template-columns:1fr;align-content:start;gap:22px;min-height:0;padding-block:26px}
   .atlas-intro h1{font-size:clamp(4rem,13.3vw,6.1rem);margin:14px 0 16px}
   .atlas-cover .neighborhood-model>svg{max-height:35svh;padding:0}
+}
+@media(min-width:761px) and (max-width:900px){
+  .spotlight{flex-wrap:wrap}
+  .spotlight>div:first-child{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){
   .atlas-cover{min-height:0}

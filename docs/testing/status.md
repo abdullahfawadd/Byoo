@@ -41,4 +41,10 @@ For local browser tests, use a fresh seeded demonstration database and an unused
 - Installed a checksum-verified Byoo 1.3.0 standalone APK on an Android emulator and opened the market from the welcome screen. The downloadable academic build uses the Android debug certificate.
 - The package audit at commit 9f225b0 reported no known JavaScript runtime advisories. Scan results apply to the dependency versions and advisory data at execution time.
 
+## Neutral interface and sandbox checks
+
+- Chromium verified the white and graphite themes, estimate and discovery assets, and 18 images across all six product galleries. Tested the landing at widths of 320, 390, 768 and 1440 CSS pixels, including keyboard radius selection and reduced motion.
+- Dedicated PostgreSQL/PostGIS and local Redis passed the full API integration suite and sandbox receipt subtest. The test uses controlled, signed vendor responses. A transaction with JazzCash test credentials remains unverified.
+- Both shared palette contrast tests passed. The runtime dependency audit reported no known advisories after updating the three affected transitive dependencies.
+
 [Hosted website](https://byoo-market.vercel.app/) · [Android releases](https://github.com/abdullahfawadd/Byoo/releases/tag/byoo-latest) · [Dataset release](https://github.com/abdullahfawadd/Byoo/releases/tag/dataset-islamabad-v2)

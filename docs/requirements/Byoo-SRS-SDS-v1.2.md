@@ -149,7 +149,7 @@ The project owner approved replacing phone verification with a six-digit email c
 
 ### December demonstration revision
 
-The December revision uses the shared porcelain and ink palette in `packages/design`, replacing the initial interface color proposal above. The landing photograph gives way to a scroll-driven isometric neighborhood. The reduced-motion view holds the photograph and offers the same map controls on demand. Each of the six demonstration SKUs has generated front, ingredient and detail views. [Pantry imagery](../design/pantry-photography.md)
+The December revision uses the shared white, graphite and cool-gray palette in `packages/design`, replacing the initial interface color proposal above. The landing photograph gives way to a scroll-driven isometric neighborhood. The reduced-motion view holds the photograph and offers the same map controls on demand. Each of the six demonstration SKUs has generated front, ingredient and detail views. [Pantry imagery](../design/pantry-photography.md)
 
 Synthetic dataset v2 preserves the approved pool count and adds an independently reconcilable pool-hour panel. The model registry includes chronological holdout and cohort results. [Evaluation report](../ml/evaluation-v2.md)
 
