@@ -213,12 +213,26 @@ progress::-moz-progress-bar { background: var(--primary); }
 .explorer-map { position: sticky; top: 12px; }
 .pool-map { width: 100%; min-height: 365px; height: min(48vh, 520px); background: var(--elevated); z-index: 0; }
 .pool-map[role=status] { display: grid; place-items: center; }
-.map-pane { position: relative; }
+.map-pane { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; }
 .map-label, .map-notice { position: absolute; z-index: 550; background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 10px; }
-.map-label { display: inline-flex; gap: 5px; align-items: center; right: 11px; top: 11px; font: .65rem var(--mono); }
+.map-label { display: inline-flex; gap: 6px; align-items: center; right: 11px; top: 11px; border-radius: 10px; font: 550 .73rem var(--body-font); }
 .map-notice { bottom: 28px; left: 10px; right: 10px; font-size: .76rem; }
-.byoo-pin { display: grid; place-items: center; background: #393069; border: 2px solid white; border-radius: 20px; color: white; box-shadow: 0 2px 5px #0004; font: 600 11px var(--body-font); }
-.byoo-pin.selected { background: #e5a699; color: #161618; }
+.pool-map.leaflet-container { background: var(--elevated); }
+.pool-map .leaflet-bar { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; box-shadow: none; }
+.pool-map .leaflet-bar a { width: 44px; height: 44px; line-height: 43px; color: var(--text); background: var(--surface); border-color: var(--border); }
+.pool-map .leaflet-bar a:focus-visible { outline-offset: -3px; }
+.pool-map .leaflet-tile-pane { filter: grayscale(1) contrast(.92); }
+[data-theme="dark"] .pool-map .leaflet-tile-pane { filter: grayscale(1) invert(.92) contrast(.84); }
+.byoo-pin { display: grid; place-items: center; border-radius: 12px; font: 600 11px var(--body-font); }
+.byoo-pin span { display: grid; place-items: center; width: 100%; min-height: 31px; border: 1px solid #d8dae0; border-radius: 10px; background: #fff; color: #26262a; box-shadow: 0 2px 5px #15151718; }
+.byoo-pin.selected span { background: #222227; color: #fff; border-color: #fff; animation: map-pin-select .28s ease-out both; }
+.byoo-pin:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+.pool-coverage { animation: map-radius-show .4s ease-out both; }
+@keyframes map-pin-select { from { transform: scale(.88); } to { transform: scale(1); } }
+@keyframes map-radius-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .byoo-pin.selected span, .pool-coverage { animation: none; }
+}
 .map-pool { margin-top: 9px; }
 .map-pool small { display: block; }
 .map-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 19px; background: var(--surface); border: 1px solid var(--border); }

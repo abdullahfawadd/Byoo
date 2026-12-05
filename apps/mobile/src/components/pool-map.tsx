@@ -1,14 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { Image, Linking, PanResponder, Pressable, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Image, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { type Pool } from '@byoo/contracts';
-import { MapPin } from 'lucide-react-native';
 import { useByoo } from '@/lib/state';
 import { Chip, T, row } from './ui';
 // The basemap can be bright even when the app uses dark mode.
-const mapInk = '#374960';
-const mapCoverage = 'rgba(55,73,96,.12)';
+const mapInk = '#25262c';
+const mapCoverage = 'rgba(75,82,99,.12)';
+const quietMap = [
+  { elementType: 'geometry', stylers: [{ saturation: -75 }, { lightness: 12 }] },
+  { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+];
 type Point={lat:number;lng:number};
 function projected(p:Point,z:number) {
   const scale=256*2**z, radians=p.lat*Math.PI/180;
@@ -36,13 +40,43 @@ function RasterMap({center,pools,radius,onSelect}: {center:Point;pools:Pool[];ra
   return <View style={{gap:8}}><View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height,backgroundColor:colors.elevated,overflow:'hidden',borderRadius:17}} {...pan.panHandlers}>
     <View style={{position:'absolute',inset:0,transform:[{translateX:drag.x},{translateY:drag.y}]}}>{tiles}
       <View pointerEvents="none" style={{position:'absolute',width:2*r,height:2*r,borderRadius:r,borderWidth:1.5,borderColor:mapInk,backgroundColor:mapCoverage,left:centrePx.x-left-r,top:centrePx.y-top-r}}/>
-      {pools.map(pool=>{const xy=projected(pool,zoom);return <Pressable key={pool.id} accessibilityRole="button" accessibilityLabel={pool.product.name} onPress={()=>onSelect(pool)} style={{position:'absolute',left:xy.x-left-22,top:xy.y-top-36,width:44,height:44,alignItems:'center',justifyContent:'center'}}><MapPin size={29} fill={mapInk} color="#FFFFFF"/></Pressable>;})}
+      {pools.map(pool=>{
+        const xy=projected(pool,zoom);
+        const ratio=Math.round(100*pool.currentQuantity/pool.targetMoq);
+        return <Pressable key={pool.id} accessibilityRole="button" accessibilityLabel={`${pool.product.name}, ${ratio}% pledged`} onPress={()=>onSelect(pool)}
+          style={({ pressed })=>[styles.pinTouch,{left:xy.x-left-24,top:xy.y-top-24,opacity:pressed?.72:1}]}>
+          <View style={styles.pin}><T kind="mono" color="#fff" style={styles.pinText}>{ratio}%</T></View>
+        </Pressable>;
+      })}
     </View>
     <Pressable accessibilityRole="link" onPress={()=>void Linking.openURL('https://www.openstreetmap.org/copyright')} style={{position:'absolute',right:0,bottom:0,backgroundColor:'white',paddingHorizontal:5}}><T style={{fontSize:11,color:'#191817'}}>© OpenStreetMap contributors</T></Pressable>
   </View><View style={[row,{flexWrap:'wrap'}]}><Chip label="Zoom in" onPress={()=>setZoom(z=>Math.min(z+1,17))}/><Chip label="Zoom out" onPress={()=>setZoom(z=>Math.max(z-1,10))}/><Chip label="Recenter" onPress={()=>setPosition(center)}/></View></View>;
 }
 export function PoolMap(props: {center:Point;pools:Pool[];radius:number;onSelect:(p:Pool)=>void}) {
+  const nativeMap=useRef<MapView>(null);
+  const {reduced}=useByoo();
   if(!Constants.expoConfig?.extra?.mapsConfigured) return <RasterMap key={props.center.lat+','+props.center.lng} {...props}/>;
   const coord={latitude:props.center.lat,longitude:props.center.lng};
-  return <View style={{height:310,borderRadius:18,overflow:'hidden'}}><MapView key={coord.latitude+','+coord.longitude} style={{flex:1}} initialRegion={{...coord,latitudeDelta:.07,longitudeDelta:.07}}><Circle center={coord} radius={props.radius*1000} fillColor={mapCoverage} strokeColor={mapInk}/>{props.pools.map(p=><Marker key={p.id} coordinate={{latitude:p.lat,longitude:p.lng}} title={p.product.name} pinColor={mapInk} onPress={()=>props.onSelect(p)}/>)}</MapView></View>;
+  return <View style={styles.nativeFrame}>
+    <MapView ref={nativeMap} key={coord.latitude+','+coord.longitude} style={styles.nativeMap} customMapStyle={quietMap}
+      moveOnMarkerPress={false} initialRegion={{...coord,latitudeDelta:.07,longitudeDelta:.07}}>
+      <Circle center={coord} radius={props.radius*1000} fillColor={mapCoverage} strokeColor={mapInk}/>
+      {props.pools.map(pool=>{
+        const point={latitude:pool.lat,longitude:pool.lng};
+        return <Marker key={pool.id} coordinate={point} title={pool.product.name} pinColor={mapInk} onPress={()=>{
+          if(reduced) nativeMap.current?.setCamera({center:point});
+          else nativeMap.current?.animateCamera({center:point},{duration:280});
+          props.onSelect(pool);
+        }}/>;
+      })}
+    </MapView>
+  </View>;
 }
+
+const styles=StyleSheet.create({
+  pinTouch:{position:'absolute',width:48,height:48,alignItems:'center',justifyContent:'center'},
+  pin:{minWidth:42,paddingHorizontal:5,paddingVertical:4,alignItems:'center',borderRadius:8,backgroundColor:mapInk,borderColor:'#fff',borderWidth:1},
+  pinText:{fontSize:10,lineHeight:16},
+  nativeFrame:{height:310,borderRadius:18,overflow:'hidden'},
+  nativeMap:{flex:1},
+});

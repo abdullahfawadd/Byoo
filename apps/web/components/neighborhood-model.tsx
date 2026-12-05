@@ -44,8 +44,8 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
     </div>}
     <svg viewBox="0 0 640 430" role="img" aria-hidden={scrollDriven && chapter === 0 || undefined} aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
       <defs>
-        <pattern id={id+"grid"} width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 32 0 64 16 32 32Z" fill="none" stroke="#61626f" strokeOpacity=".35" strokeWidth=".6"/></pattern>
-        <g id={id+"tree"}><path d="M0 1v6" stroke="#777786"/><circle r="3.4" cy="-1" fill="#8e8fa1"/></g>
+        <pattern id={id+"grid"} width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 32 0 64 16 32 32Z" className="map-gridline" fill="none" strokeWidth=".75"/></pattern>
+        <g id={id+"tree"}><path d="M0 1v6" className="map-tree-trunk"/><circle r="3.4" cy="-1" className="map-tree-canopy"/></g>
       </defs>
       <path d="M0 210 320 50 640 210 320 372Z" fill={`url(#${id}grid)`}/>
       <g transform="translate(320 210)">
@@ -53,24 +53,24 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
           const inside = distance <= radius * .61;
           const hub = column === 0 && row === 0;
           const park = (column * 7 + row * 5) % 8 === 0 && !hub;
-          return <g key={column+","+row} transform={`translate(${x} ${y})`} className="district-block" data-inside={(chapter>0 ? inside : column===-1 && row===0) || undefined}>
-            <path d="m0 -13 26 13 -26 13 -26 -13Z" fill={park ? "#50515e" : "#3a3b43"} stroke="#71717f" strokeWidth=".55"/>
+          return <g key={column+","+row} transform={`translate(${x} ${y})`} className="district-block" data-hub={hub || undefined} data-inside={(chapter>0 ? inside : column===-1 && row===0) || undefined}>
+            <path d="m0 -13 26 13 -26 13 -26 -13Z" className={park ? "district-park" : "district-lot"} strokeWidth=".55"/>
             {park ? <>{[-9,1,10].map((offset,i)=><use key={offset} href={"#"+id+"tree"} x={offset} y={i%2 ? -3 : 1}/>)}</> :
               <g transform={hub ? "scale(1.28)" : undefined}>
                 <path d={`M-16 0 -2 7V${7-height}L-16 ${-height}Z`} className="block-wall"/>
                 <path d={`m-2 7 18 -9v${-height}l-18 9Z`} className="block-side"/>
                 <path d={`M-16 ${-height} 2 ${-height-9} 16 ${-height-2} -2 ${-height+7}Z`} className="block-roof"/>
-                <path d={`m-12 ${2-height} 11 5.5 M3 ${1-height}l8 -4`} fill="none" stroke="#404049" strokeWidth=".8"/>
+                <path d={`m-12 ${2-height} 11 5.5 M3 ${1-height}l8 -4`} fill="none" className="map-roofline" strokeWidth=".8"/>
               </g>}
           </g>;
         })}
-        <g className="pledge-routes" fill="none" stroke="#d3d4e3" strokeWidth="1.6" strokeLinejoin="round">
+        <g className="pledge-routes" fill="none" strokeWidth="1.6" strokeLinejoin="round">
           <path d="m-87 -42 28 14 26 -13 45 22 -12 7"/><path d="m109 -13 -42 21 -32 -16 -20 10"/><path d="m-63 43 28 -14 -16 -8 34 -17"/>
         </g>
-        <ellipse className="model-orbit" rx={radius*26.5} ry={radius*13.25} transform="translate(0 8)" strokeDasharray="4 3"/>
-        <g className="hub-label"><path d="M0 -27v-50l41 -21h83" fill="none" stroke="#dbdbe8" strokeWidth=".85"/>
-        <circle r="4" cy="-27" fill="#c4c5da" stroke="#303138" strokeWidth="2"/>
-        <text x="48" y="-107" fill="#e2e2ec" fontSize="12" fontFamily="monospace">Collection hub</text></g>
+        <ellipse className="model-orbit" rx={radius*26.5} ry={radius*13.25} transform="translate(0 8)" strokeDasharray="4 4"/>
+        <g className="hub-label"><path d="M0 -27v-43l36 -19h88" fill="none" strokeWidth="1"/>
+        <circle r="5" cy="-27" strokeWidth="2"/>
+        <text x="43" y="-99" fontSize="13">Collection hub</text></g>
       </g>
     </svg>
     <figcaption><div><span>{scrollDriven && chapter === 0 ? "Neighborhood preview" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span></div>

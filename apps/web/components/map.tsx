@@ -12,15 +12,29 @@ function MoveTo({ lat, lng, radius }: { lat: number; lng: number; radius?: numbe
   const map = useMap();
   useEffect(() => {
     const container = map.getContainer();
-    function fit() {
-      if (!container.clientWidth) return;
-      map.invalidateSize();
-      if (radius) map.fitBounds(L.latLng(lat, lng).toBounds(radius * 2400), { maxZoom: 14, animate: false });
-      else map.setView([lat, lng], 13, { animate: false });
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let positioned = false;
+    function fit(animate: boolean) {
+      if (!container.clientWidth || !container.clientHeight) return;
+      map.invalidateSize({ pan: false });
+      map.stop();
+      const center = L.latLng(lat, lng);
+      if (radius) {
+        const bounds = center.toBounds(radius * 2400);
+        const options = { maxZoom: 14, padding: L.point(24, 24), duration: 0.48 };
+        if (animate && !reducedMotion.matches) map.flyToBounds(bounds, options);
+        else map.fitBounds(bounds, { ...options, animate: false });
+      } else {
+        map.setView(center, 13, { animate: false });
+      }
+      positioned = true;
     }
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(() => {
+      if (positioned) map.invalidateSize({ animate: false, debounceMoveend: true });
+      else fit(false);
+    });
     observer.observe(container);
-    fit();
+    fit(Boolean(radius));
     return () => observer.disconnect();
   }, [lat, lng, map, radius]);
   return null;
@@ -40,12 +54,13 @@ export default function PoolMap({ pools, selected, center, onSelect }: {
     <MapContainer center={[center.lat, center.lng]} zoom={13} className="pool-map" scrollWheelZoom={false}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" eventHandlers={{tileerror:()=>setTilesUnavailable(true)}} />
       <MoveTo lat={selected?.lat ?? center.lat} lng={selected?.lng ?? center.lng} radius={selected?.radiusKm}/>
-      {selected && <Circle center={[selected.lat,selected.lng]} radius={selected.radiusKm * 1000} pathOptions={{ color: "#a04b38", fillOpacity: 0.13, weight: 2 }} />}
+      {selected && <Circle key={selected.id} center={[selected.lat,selected.lng]} radius={selected.radiusKm * 1000} interactive={false}
+        pathOptions={{ className:"pool-coverage", color:"#34363c", fillColor:"#667085", fillOpacity:0.12, dashArray:"5 5", weight:2 }} />}
       {[...groups].map(([key,group]) => {
         const pool = group.find(item=>item.id===selected?.id) ?? group[0]!;
         const label = group.length > 1 ? `${group.length} pools` : `${Math.round(100*pool.currentQuantity/pool.targetMoq)}%`;
-        return <Marker key={key} title={`${pool.sector} · ${label}`} position={[pool.lat,pool.lng]} eventHandlers={{ click: () => onSelect(pool.id) }}
-          icon={L.divIcon({className:`byoo-pin${selected?.id===pool.id?" selected":""}`,html:label,iconSize:[52,30],iconAnchor:[26,15]})}>
+        return <Marker key={key} title={`${pool.sector} · ${label}`} position={[pool.lat,pool.lng]} zIndexOffset={selected?.id===pool.id ? 1000 : 0} eventHandlers={{ click: () => onSelect(pool.id) }}
+          icon={L.divIcon({className:`byoo-pin${selected?.id===pool.id?" selected":""}`,html:`<span>${label}</span>`,iconSize:[56,36],iconAnchor:[28,18]})}>
           <Popup><strong>{pool.sector}</strong>{group.map(item=><div key={item.id} className="map-pool"><Link href={`/pool/${item.id}`}>{item.product.name}</Link><small>{formatPkr(item.wholesalePrice)} · {item.currentQuantity}/{item.targetMoq} units</small></div>)}</Popup>
         </Marker>;
       })}
