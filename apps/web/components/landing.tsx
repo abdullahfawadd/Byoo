@@ -69,11 +69,12 @@ export function Landing() {
   });
 
   const rice = products.data?.find((product) => product.sku === riceExample.sku) ?? riceExample;
-  const riceQuote = estimateOrder(2, rice.retailPrice, rice.wholesalePrice);
   const choices = products.data?.length ? products.data : [riceExample];
   const item = choices.find((product) => product.sku === sku) ?? choices[0]!;
   const quote = estimateOrder(quantity, item.retailPrice, item.wholesalePrice);
   const heroPool = pools.data?.[0];
+  const heroProduct = heroPool?.product ?? rice;
+  const heroQuote = estimateOrder(2, heroProduct.retailPrice, heroProduct.wholesalePrice);
 
   return (
     <>
@@ -146,7 +147,7 @@ export function Landing() {
                   {heroPool ? "Live forming pool" : "Baseline preview"}
                 </span>
                 <span className="preview-saving-pill">
-                  Save {formatPkr(riceQuote.netSavings)} / 2 packs
+                  Save {formatPkr(heroQuote.netSavings)} / 2 packs
                 </span>
               </div>
 
