@@ -36,11 +36,11 @@ async function browserSignIn(page: Page, email: string) {
 
 test("landing, catalog and the Islamabad map stay usable across desktop and mobile", async ({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:/basmati,\s*by the bag/i})).toBeVisible();
+  await expect(page.getByRole("heading",{name:/better buying,\s*together\./i})).toBeVisible();
   await expect(page.getByText("Rs 680 saved",{exact:true})).toBeVisible();
   await expect(page.getByText("Loading neighborhood pools…")).toHaveCount(0);
   await page.screenshot({path:"artifacts/qa/web-landing-desktop.png",fullPage:true});
-  await page.getByRole("link",{name:"Find a pool"}).click();
+  await page.getByRole("link",{name:"Find a pool"}).first().click();
   await expect(page.getByRole("heading",{name:"Buy with your neighborhood."})).toBeVisible();
   const oil=page.getByRole("button",{name:/pure cooking oil.*g-9/i});
   await expect(oil).toBeVisible();
