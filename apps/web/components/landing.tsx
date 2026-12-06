@@ -71,6 +71,7 @@ export function Landing() {
   });
 
   const rice = products.data?.find((product) => product.sku === riceExample.sku) ?? riceExample;
+  const riceQuote = estimateOrder(2, rice.retailPrice, rice.wholesalePrice);
   const choices = products.data?.length ? products.data : [riceExample];
   const item = choices.find((product) => product.sku === sku) ?? choices[0]!;
   const quote = estimateOrder(quantity, item.retailPrice, item.wholesalePrice);
