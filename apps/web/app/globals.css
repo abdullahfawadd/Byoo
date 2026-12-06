@@ -1122,8 +1122,16 @@ progress::-moz-progress-bar {
 .definition dd {
   font: 500 0.88rem/1.45 var(--mono);
   text-align: right;
-  flex-shrink: 0;
   color: var(--text);
+}
+
+.quote dd {
+  flex-shrink: 0;
+}
+
+.definition dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .quote .saving {
