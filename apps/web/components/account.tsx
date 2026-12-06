@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -97,36 +98,38 @@ export function SignIn({next="/discover"}: {next?:string}) {
   const verify=useMutation({mutationFn:({otp}:z.infer<typeof codeSchema>)=>api<{user:User}>("/auth/verify-otp",{method:"POST",body:{email:sent?.email,challengeId:sent?.challenge.challengeId,otp,client:"web"}}),
     onSuccess:({user})=>enterAccount(user)});
   const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
-  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack"><p className="eyebrow">Byoo account</p><h1>{sent?"Check your email":method==="signup"?"Create your account":"Sign in or join Byoo"}</h1>
+  return <div className="content-grid sign-in-grid"><section className="panel form-panel stack">
+    <p className="eyebrow"><ShieldCheck size={14} aria-hidden="true" /> Byoo household account</p>
+    <h1>{sent?"Check your email":method==="signup"?"Create your account":"Sign in to Byoo"}</h1>
+    {!sent&&<div className="auth-tabs" role="group" aria-label="Sign-in method">
+      <button type="button" aria-pressed={method==="code"} disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("code")}>Email code</button>
+      <button type="button" aria-pressed={method==="signin"} disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signin")}>Password</button>
+      <button type="button" aria-pressed={method==="signup"} disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signup")}>Create account</button>
+    </div>}
     {notice&&<p role="status" className="success">{notice}</p>}
     {sent ? <form className="form" onSubmit={codeForm.handleSubmit(value=>verify.mutate(value))}>
       <p>Enter the six-digit code sent to <strong>{sent.email}</strong>.</p>
-      <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...codeForm.register("otp")}/></label>
+      <label>Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" {...codeForm.register("otp")}/></label>
       {codeForm.formState.errors.otp && <p className="error" role="alert">{codeForm.formState.errors.otp.message}</p>}
       <button className="button" disabled={verify.isPending||request.isPending}>Verify code <ArrowRight size={16}/></button>
       <div className="actions"><button className="button secondary small" type="button" disabled={wait>0||request.isPending||verify.isPending} onClick={()=>request.mutate({email:sent.email,previousChallengeId:sent.challenge.challengeId})}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
       <button className="button secondary small" type="button" disabled={request.isPending||verify.isPending} onClick={()=>{setSent(undefined);verify.reset();request.reset();}}>Change email</button></div>
     </form> : method!=="code" ? <form className="form" key={method} onSubmit={submitPassword}>
-      {method==="signup"&&<label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={80} required/></label>}
-      <label>Email address<input name="email" type="email" autoComplete="username" defaultValue={emailForm.getValues("email")} autoCapitalize="none" spellCheck={false} maxLength={254} required/></label>
-      <label>Password<input name="password" type="password" autoComplete={method==="signup"?"new-password":"current-password"} minLength={method==="signup"?8:1} maxLength={128} required aria-describedby={method==="signup"?"byoo-password-hint":undefined}/></label>
+      {method==="signup"&&<label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={80} placeholder="Your full name" required/></label>}
+      <label>Email address<input name="email" type="email" autoComplete="username" defaultValue={emailForm.getValues("email")} autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></label>
+      <label>Password<input name="password" type="password" autoComplete={method==="signup"?"new-password":"current-password"} minLength={method==="signup"?8:1} maxLength={128} placeholder={method==="signup"?"At least 8 characters":"Enter your password"} required aria-describedby={method==="signup"?"byoo-password-hint":undefined}/></label>
       {method==="signup"&&<small id="byoo-password-hint">Use at least 8 characters.</small>}
       {passwordError&&<p className="error" role="alert">{passwordError}</p>}
       <button className="button" disabled={passwordBusy}>{method==="signup"?"Create account":"Sign in with password"} <ArrowRight size={16} aria-hidden="true"/></button>
     </form> : <form className="form" onSubmit={emailForm.handleSubmit(value=>request.mutate(value))}>
-      <p>Byoo will email you a six-digit sign-in code.</p>
+      <p>We&apos;ll send a one-time six-digit sign-in code straight to your inbox.</p>
       <label>Email address<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required {...emailForm.register("email")}/></label>
       {emailForm.formState.errors.email && <p className="error" role="alert">{emailForm.formState.errors.email.message}</p>}
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
     {!sent&&<GoogleSignIn next={next}/>}
-    {!sent&&<div className="auth-alternatives" aria-label="Other sign-in options">
-      {method!=="signup"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signup")}>Create an account</button>}
-      {method!=="signin"&&<button type="button" disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signin")}>Use a password</button>}
-      {method!=="code"&&<button type="button" disabled={passwordBusy} onClick={()=>changeMethod("code")}>Use an email code</button>}
-    </div>}
-  </section><aside className="panel stack sign-in-aside"><p className="eyebrow">Islamabad pantry</p><h2>Find your next grocery pool.</h2><p>Explore prices and pickup hubs before you pledge. All checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></aside></div>;
+  </section><aside className="panel stack sign-in-aside"><p className="eyebrow"><Sparkles size={14} aria-hidden="true" /> Islamabad pantry</p><h2>Find your next grocery pool.</h2><p>Explore live wholesale prices, neighbor pledges, and collection hubs before you commit. All checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></aside></div>;
 }
 
 export function WebOnboarding() {
@@ -135,10 +138,10 @@ export function WebOnboarding() {
   const sector=useSector();
   const {setPosition}=useSharedPosition();
   const pages = [
-    {title:"Discover Byoo", description:"Nearby households can combine demand for essentials and unlock wholesale pricing."},
-    {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to a sample 40-unit pool."},
-    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held through inspected pickup and verified collection."},
-    {title:"Pick your neighborhood", description:"Choose an Islamabad demo sector. You can browse before creating an account."},
+    {title:"Discover Byoo", description:"Nearby households in Islamabad combine demand for everyday essentials to unlock wholesale pricing without buying in bulk alone."},
+    {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to this sample 40-unit rice pool."},
+    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held in the integer-paisa ledger through inspected pickup and four-digit handover."},
+    {title:"Pick your neighborhood", description:"Choose your Islamabad sector to personalize nearby pools and collection hubs. You can browse before creating an account."},
   ];
   function event(eventName:string,at:number) {
     const identity=localStorage.getItem("byoo-web-onboarding-id")??crypto.randomUUID();
@@ -157,17 +160,44 @@ export function WebOnboarding() {
   }
   const page=pages[step]??pages[0]!;
   return <div className="walkthrough">
-    <aside className="walkthrough-media">{resumed && step===1 ? <div className="walkthrough-pledge"><Matrix quantity={32} target={40} interactive/></div>
-      : resumed && step===2 ? <div className="hold-diagram"><div className="hold-seal"><LockKeyhole size={50} strokeWidth={1.2}/></div><span>Simulated hold</span></div>
-      : <NeighborhoodModel/>}</aside>
-    <section className="panel form-panel stack onboarding-panel"><p className="eyebrow">Getting started {resumed ? `· Step ${step + 1} of ${pages.length}` : ""}</p><h1>{resumed?page.title:"Better buying starts together."}</h1>
-    {!resumed?<><p>Your neighborhood can unlock better prices on everyday essentials.</p><div className="actions"><button className="button" onClick={resume}>Discover Byoo</button><Link className="button secondary" href="/sign-in">I already have an account</Link></div></>:<>
-      <progress aria-label="Onboarding progress" value={step+1} max={4}/><p>{page.description}</p>
-      {step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}
-      <div className="actions">{step>0&&<button className="button secondary" onClick={()=>change(step-1)}>Back</button>}
-      {step<3?<button className="button" onClick={()=>change(step+1)}>Continue</button>:<Link className="button" href="/discover" onClick={()=>{saveSector(sector);localStorage.removeItem("byoo-web-onboarding-step");event("ONBOARDING_COMPLETED",step);}}>Explore nearby pools</Link>}
-      {step<3&&<Link className="text-link" href="/discover" onClick={()=>event("SCREEN_SKIPPED",step)}>Skip to discovery</Link>}</div>
-    </>}
+    <aside className="walkthrough-media">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={resumed ? `step-${step}` : "intro"}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          style={{ width: "100%", display: "grid", placeItems: "center" }}
+        >
+          {resumed && step===1 ? <div className="walkthrough-pledge"><Matrix quantity={32} target={40} interactive/></div>
+            : resumed && step===2 ? <div className="hold-diagram"><div className="hold-seal"><LockKeyhole size={46} strokeWidth={1.4}/></div><span>Simulated escrow hold</span></div>
+            : <NeighborhoodModel/>}
+        </motion.div>
+      </AnimatePresence>
+    </aside>
+    <section className="panel form-panel stack onboarding-panel">
+      <p className="eyebrow"><CheckCircle2 size={14} aria-hidden="true" /> Getting started {resumed ? `· Step ${step + 1} of ${pages.length}` : ""}</p>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={resumed ? `copy-${step}` : "copy-intro"}
+          className="stack"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <h1>{resumed?page.title:"Better buying starts together."}</h1>
+          {!resumed?<><p>See how Islamabad neighborhoods combine pantry orders to unlock wholesale pricing in under a minute.</p><div className="actions"><button className="button" onClick={resume}>Discover Byoo <ArrowRight size={16} aria-hidden="true" /></button><Link className="button secondary" href="/sign-in">I already have an account</Link></div></>:<>
+            <progress aria-label="Onboarding progress" value={step+1} max={4}/>
+            <p>{page.description}</p>
+            {step===3&&<SectorSelect value={sector} onChange={value=>{saveSector(value);setPosition(undefined);event("SECTOR_SELECTED",step);}}/>}
+            <div className="actions">{step>0&&<button className="button secondary" onClick={()=>change(step-1)}>Back</button>}
+            {step<3?<button className="button" onClick={()=>change(step+1)}>Continue <ArrowRight size={15} aria-hidden="true" /></button>:<Link className="button" href="/discover" onClick={()=>{saveSector(sector);localStorage.removeItem("byoo-web-onboarding-step");event("ONBOARDING_COMPLETED",step);}}>Explore nearby pools <ArrowRight size={15} aria-hidden="true" /></Link>}
+            {step<3&&<Link className="text-link" href="/discover" onClick={()=>event("SCREEN_SKIPPED",step)}>Skip to discovery</Link>}</div>
+          </>}
+        </motion.div>
+      </AnimatePresence>
   </section></div>;
 }
 
