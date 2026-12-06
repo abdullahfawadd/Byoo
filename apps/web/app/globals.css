@@ -1129,6 +1129,10 @@ progress::-moz-progress-bar {
   flex-shrink: 0;
 }
 
+.definition dt {
+  flex-shrink: 0;
+}
+
 .definition dd {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1217,7 +1221,7 @@ progress::-moz-progress-bar {
   background: transparent;
 }
 
-.orbit-toggle svg:first-child {
+.orbit-toggle > svg:first-child {
   width: 152px;
   height: 152px;
 }
@@ -1551,7 +1555,7 @@ progress::-moz-progress-bar {
   justify-items: center;
 }
 
-.walkthrough-pledge .orbit-toggle svg:first-child {
+.walkthrough-pledge .orbit-toggle > svg:first-child {
   width: 210px;
   height: 210px;
 }
@@ -1773,7 +1777,7 @@ progress::-moz-progress-bar {
   .walkthrough-media {
     min-height: 240px;
   }
-  .walkthrough-pledge .orbit-toggle svg:first-child {
+  .walkthrough-pledge .orbit-toggle > svg:first-child {
     width: 145px;
     height: 145px;
   }
