@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { estimateOrder, formatPkr, sectors, type Pool, type Product } from "@byoo/contracts";
 import { api } from "../lib/api";
 import { saveSector, useSector } from "../lib/preferences";
+import { useSharedPosition } from "../app/providers";
 import { HeroCanvas } from "./hero-canvas";
 import { ProductArt, pantryImage } from "./product-art";
 import { NeighborhoodModel } from "./neighborhood-model";
@@ -56,6 +57,7 @@ const revealProps = {
 
 export function Landing() {
   const sector = useSector();
+  const { setPosition } = useSharedPosition();
   const [quantity, setQuantity] = useState(2);
   const [sku, setSku] = useState(riceExample.sku);
 
@@ -280,7 +282,10 @@ export function Landing() {
                     type="button"
                     className="sector-pill"
                     aria-pressed={sector === itemSector.id}
-                    onClick={() => saveSector(itemSector.id)}
+                    onClick={() => {
+                      saveSector(itemSector.id);
+                      setPosition(undefined);
+                    }}
                   >
                     {itemSector.label}
                   </button>
