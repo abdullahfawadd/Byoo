@@ -560,12 +560,12 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--primary), #5b7cfa);
+  background: linear-gradient(90deg, var(--primary), #2f8f69);
   border-radius: var(--radius-pill);
 }
 
 progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--primary), #5b7cfa);
+  background: linear-gradient(90deg, var(--primary), #2f8f69);
   border-radius: var(--radius-pill);
 }
 
@@ -580,7 +580,7 @@ progress::-moz-progress-bar {
 .progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--primary), #6382fa);
+  background: linear-gradient(90deg, var(--primary), #2f8f69);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -866,10 +866,10 @@ progress::-moz-progress-bar {
 }
 
 .byoo-pin.selected span {
-  background: #254edb;
+  background: #145940;
   color: #ffffff;
   border-color: #ffffff;
-  box-shadow: 0 6px 18px rgba(37, 78, 219, 0.38);
+  box-shadow: 0 6px 18px rgba(20, 89, 64, 0.34);
   animation: map-pin-select 0.25s ease-out both;
 }
 
@@ -1188,7 +1188,7 @@ progress::-moz-progress-bar {
 .collective-panel {
   padding: clamp(20px, 2.5vw, 30px);
   border-radius: var(--radius-lg);
-  background: linear-gradient(155deg, #111624 0%, #1a2238 100%);
+  background: linear-gradient(155deg, #13211b 0%, #1b3027 100%);
   color: #f3f5fa;
   border: 1px solid rgba(147, 180, 255, 0.16);
 }
@@ -1239,17 +1239,17 @@ progress::-moz-progress-bar {
 }
 
 .segment {
-  stroke: #34405c;
+  stroke: #323c36;
   stroke-width: 5.4;
   stroke-linecap: round;
 }
 
 .segment.ink {
-  stroke: #93b4ff;
+  stroke: #63d4a5;
 }
 
 .segment.share {
-  stroke: #f0a994;
+  stroke: #f2a68a;
 }
 
 .orbit-percent {
@@ -1260,7 +1260,7 @@ progress::-moz-progress-bar {
 
 .orbit-caption {
   font: 500 8px var(--mono);
-  fill: #9aa3b8;
+  fill: #a8a196;
   letter-spacing: 1.2px;
 }
 
@@ -1275,7 +1275,7 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   gap: 8px;
   font-size: 0.8rem;
-  border-bottom: 1px solid rgba(147, 180, 255, 0.18);
+  border-bottom: 1px solid rgba(99, 212, 165, 0.18);
   padding-block: 8px;
 }
 
@@ -1298,11 +1298,11 @@ progress::-moz-progress-bar {
   width: 10px;
   height: 6px;
   border-radius: 3px;
-  background: #93b4ff;
+  background: #63d4a5;
 }
 
 .matrix-legend span:last-child i {
-  background: #f0a994;
+  background: #f2a68a;
 }
 
 .contribution,
@@ -1445,8 +1445,8 @@ progress::-moz-progress-bar {
   flex-direction: column;
   justify-content: flex-end;
   min-height: 380px;
-  color: #f3f5fa;
-  background: #121620 url("/pantry/tea-900g-3.webp") center / cover;
+  color: #f4f1ea;
+  background: #145940 url("/pantry/tea-900g-3.webp") center / cover;
 }
 
 .sign-in-aside::before {
@@ -1454,7 +1454,7 @@ progress::-moz-progress-bar {
   inset: 0;
   z-index: -1;
   content: "";
-  background: linear-gradient(180deg, rgba(11, 14, 20, 0.35) 0%, rgba(11, 14, 20, 0.92) 82%);
+  background: linear-gradient(180deg, rgba(20, 89, 64, 0.35) 0%, rgba(18, 17, 15, 0.92) 82%);
 }
 
 .sign-in-aside h2,
@@ -1533,7 +1533,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   padding: clamp(22px, 3.5vw, 48px);
-  background: linear-gradient(155deg, #0e1320 0%, #1a233a 100%);
+  background: linear-gradient(155deg, #13211b 0%, #1b3027 100%);
   color: #f3f5fa;
 }
 

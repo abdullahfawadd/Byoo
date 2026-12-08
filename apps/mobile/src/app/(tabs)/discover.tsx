@@ -7,6 +7,7 @@ import { sectors, type Category, type Pool, type Product } from '@byoo/contracts
 import { Brand, Chip, Status, T, between, face, row } from '@/components/ui';
 import { DiscoveryHero } from '@/components/discovery-hero';
 import { PoolCard, sectorLabel } from '@/components/market';
+import { ScalePress } from '@/components/motion';
 import { ProductPhoto } from '@/components/product-photo';
 import { PoolMap } from '@/components/pool-map';
 import { useByoo } from '@/lib/state';
@@ -97,10 +98,10 @@ export default function Discover() {
       </ScrollView><Status loading={categories.loading && !categories.data} error={categories.error} refresh={categories.refresh}/>
       {mode !== 'Catalog' && <><T kind="label">Distance</T><View style={row}>{[2.5, 5, 10].map(k => <Chip key={k} label={k + ' km'} active={radius === k} onPress={() => { setRadius(k); setSelected(null); }}/>)}</View></>}
     </View>}
-    <View accessibilityRole="tablist" style={[styles.tabs, { borderColor: colors.border }]}>{modes.map(item => {
+    <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.elevated, borderColor: colors.border }]}>{modes.map(item => {
       const chosen = mode === item;
       return <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: chosen }} onPress={() => changeMode(item)}
-        style={({ pressed }) => [styles.tab, { borderBottomColor: chosen ? colors.primary : 'transparent', opacity: pressed ? .68 : 1 }]}>
+        style={({ pressed }) => [styles.tab, { backgroundColor: chosen ? colors.surface : 'transparent', opacity: pressed ? .72 : 1 }]}>
         <T kind="label" color={chosen ? colors.primaryDeep : colors.muted}>{item}</T>
       </Pressable>;
     })}</View>
@@ -136,38 +137,39 @@ export default function Discover() {
           </Pressable>)}
         </ScrollView>
       </View>}
-      <Pressable accessibilityRole="button" accessibilityLabel="Start a neighbourhood pool" onPress={() => router.push('/create')}
-        style={({ pressed }) => [styles.start, { borderColor: colors.border, opacity: pressed ? .75 : 1 }]}>
-        <View style={{ flex: 1 }}><T kind="subhead">Start a pool</T><T kind="small" color={colors.muted}>Choose an essential for your sector.</T></View><ArrowUpRight color={colors.primaryDeep} size={24}/>
-      </Pressable>
+      <ScalePress accessibilityRole="button" accessibilityLabel="Start a neighbourhood pool" onPress={() => router.push('/create')}
+        style={[styles.start, { backgroundColor: colors.primary }]}>
+        <View style={{ flex: 1, gap: 3 }}><T kind="subhead" color={colors.onPrimary}>Start a pool</T><T kind="small" color={colors.onPrimary} style={{ opacity: 0.85 }}>Choose an essential for your sector.</T></View><View style={[styles.startIcon, { backgroundColor: colors.citrus }]}><ArrowUpRight color={colors.accentInk} size={20}/></View>
+      </ScalePress>
     </View>}/>;
 }
 
 function ProductRow({ product }: { product: Product }) {
   const { colors } = useByoo();
-  return <Pressable accessibilityRole="button" onPress={() => openProduct(product)} style={({ pressed }) => [styles.product, { borderColor: colors.border, opacity: pressed ? .74 : 1 }]}>
+  return <ScalePress accessibilityRole="button" onPress={() => openProduct(product)} scaleTo={0.985} style={[styles.product, { backgroundColor: colors.surface, borderColor: colors.border }]}>
     <ProductPhoto product={product} style={styles.thumb}/><View style={{ flex: 1, gap: 3 }}>
-      <T kind="subhead">{product.name}</T><T kind="small" color={colors.muted}>{product.unit}</T><T kind="label">{money(product.wholesalePrice)}</T>
+      <T kind="subhead">{product.name}</T><T kind="small" color={colors.muted}>{product.unit}</T><T kind="label" color={colors.primaryDeep}>{money(product.wholesalePrice)}</T>
     </View><ChevronRight size={18} color={colors.muted}/>
-  </Pressable>;
+  </ScalePress>;
 }
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 740, alignSelf: 'center', paddingHorizontal: 20 },
-  header: { gap: 14, marginBottom: 4 },
-  sector: { ...row, minHeight: 44, gap: 5, paddingHorizontal: 12, borderRadius: 22 },
-  circle: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, borderWidth: 1 },
-  search: { ...row, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
-  filters: { gap: 8, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
+  header: { gap: 14, marginBottom: 8 },
+  sector: { ...row, minHeight: 44, gap: 6, paddingHorizontal: 14, borderRadius: 999 },
+  circle: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1 },
+  search: { ...row, minHeight: 50, paddingHorizontal: 16, borderWidth: 1, borderRadius: 999 },
+  filters: { gap: 10, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: 999, borderWidth: 1, gap: 4 },
+  tab: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   sectorList: { gap: 5 },
   sectorRow: { ...row, minHeight: 57, borderBottomWidth: StyleSheet.hairlineWidth },
-  product: { ...row, gap: 14, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  thumb: { width: 77, height: 82, borderRadius: 10 },
+  product: { ...row, gap: 14, padding: 14, borderRadius: 22, borderWidth: 1, marginBottom: 10 },
+  thumb: { width: 74, height: 78, borderRadius: 14 },
   footer: { gap: 20, marginTop: 14 },
   link: { ...row, minHeight: 44, gap: 4 },
-  shelf: { width: 143, gap: 4 },
-  shelfPhoto: { width: 143, height: 152, borderRadius: 5, marginBottom: 3 },
-  start: { ...between, paddingVertical: 18, borderTopWidth: 1 },
+  shelf: { width: 148, gap: 5 },
+  shelfPhoto: { width: 148, height: 152, borderRadius: 20, marginBottom: 3 },
+  start: { ...between, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 26 },
+  startIcon: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
 });

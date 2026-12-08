@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { T, between, row } from '@/components/ui';
+import { EscrowShieldIllustration, SharedBasketIllustration } from '@/components/illustrations';
 import { ProductPhoto } from '@/components/product-photo';
-import { Quarter } from './quarter';
 import { money, riceExample } from '@/lib/format';
 import { useByoo } from '@/lib/state';
 
@@ -15,7 +15,7 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  return <Quarter/>;
+  return <SharedBasketIllustration height={230} />;
 }
 export function RetailArt() {
   const { colors } = useByoo();
@@ -150,8 +150,8 @@ export function HowItWorks() {
 
 export function ProtectionArt() {
   return <View style={styles.protection}>
-    <View style={styles.protectionIcon}><LockKeyhole color="#f3f5fa" size={45} strokeWidth={1.45}/></View>
-    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#93b4ff">SIMULATED CHECKOUT</T><T kind="subhead" color="#f3f5fa">Hold → Release or refund</T></View>
+    <EscrowShieldIllustration />
+    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#f3e1b6">SIMULATED CHECKOUT</T><T kind="subhead" color="#f4f1ea">Hold → Release or refund</T></View>
   </View>;
 }
 
@@ -193,9 +193,9 @@ export function ReadyArt({ sector, hasProfile }: { sector: string; hasProfile: b
 }
 
 const styles = StyleSheet.create({
-  stage: { borderRadius: 17, backgroundColor: '#eef3ff', overflow: 'hidden' },
-  photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: '#0e121be8', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 5 },
-  photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#f0a994' },
+  stage: { borderRadius: 24, backgroundColor: '#e6f2ec', overflow: 'hidden' },
+  photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: 'rgba(24, 23, 21, 0.85)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#f2a68a' },
   priceMode: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9 },
   priceAmount: { fontSize: 34, lineHeight: 42, letterSpacing: -1.7 },
   panel: { borderRadius: 16, padding: 18, gap: 13 },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
   instruction: { padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
   instructionIcon: { width: 45, height: 45, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  protection: { flexDirection: 'row', gap: 14, alignItems: 'center', padding: 19, borderRadius: 24, backgroundColor: '#121620' },
+  protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#145940' },
   protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#262f42', justifyContent: 'center', alignItems: 'center' },
   passSlots: { flexDirection: 'row', gap: 9 },
   passSlot: { flex: 1, height: 56, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
