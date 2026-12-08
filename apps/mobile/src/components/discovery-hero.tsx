@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { ArrowUpRight, Clock3 } from 'lucide-react-native';
-import type { Pool, Product } from '@byoo/contracts';
+import { estimateOrder, type Pool, type Product } from '@byoo/contracts';
 import { money, remaining } from '@/lib/format';
 import { useByoo } from '@/lib/state';
 import { ProgressBar, ScalePress } from './motion';
@@ -13,7 +13,7 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
   const { colors } = useByoo();
   const wholesale = pool?.wholesalePrice ?? product.wholesalePrice;
   const retail = pool?.retailPrice ?? product.retailPrice;
-  const unitSaving = Math.max(0, retail - wholesale);
+  const quote = estimateOrder(1, retail, wholesale);
 
   return (
     <ScalePress
@@ -32,10 +32,10 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
               {pool ? `POOL IN ${pool.sector}` : 'FROM THE CATALOG'}
             </T>
           </View>
-          {unitSaving > 0 && (
+          {quote.netSavings > 0 && (
             <View style={[styles.savingPill, { backgroundColor: colors.citrus }]}>
               <T kind="label" color={colors.accentInk} style={{ fontSize: 12 }}>
-                Save {money(unitSaving)}/pack
+                Save {money(quote.netSavings)}
               </T>
             </View>
           )}
