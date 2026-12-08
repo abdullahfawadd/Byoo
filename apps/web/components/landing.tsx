@@ -83,57 +83,33 @@ export function Landing() {
     <>
       <Nav />
       <main id="content" className="storefront">
-        {/* 1. IMMERSIVE 3D HERO */}
+        {/* 1. EDITORIAL HERO */}
         <section className="hero-stage" aria-labelledby="front-title">
-          <div className="hero-glow" aria-hidden="true" />
           <HeroCanvas />
 
           <div className="container hero-layout">
             <motion.div
               className="hero-copy"
-              initial={{ opacity: 0, y: 22 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: easeOutExpo }}
+              transition={{ duration: 0.6, ease: easeOutExpo }}
             >
-              <div className="hero-pill">
-                <span className="live-dot" aria-hidden="true" />
-                <span>Islamabad Neighborhood Wholesale</span>
-              </div>
-
               <h1 id="front-title">
                 Better buying, <em>together.</em>
               </h1>
 
               <p className="hero-deck">
-                Combine everyday pantry orders with neighbors in your Islamabad sector. Reach wholesale minimums collectively, authorize simulated escrow, and collect at your local hub.
+                Combine everyday pantry orders with neighbors in your Islamabad sector. Hit wholesale minimums collectively, hold payment in simulated escrow, and collect at your local hub.
               </p>
 
               <div className="actions hero-actions">
                 <Link href="/discover" className="button button-lg">
                   Find a pool <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
-                <Link href="/catalog" className="button secondary button-lg">
-                  Browse catalog
-                </Link>
-                <Link href="/onboarding" className="text-link">
-                  Interactive walkthrough <ArrowRight size={15} aria-hidden="true" />
+                <Link href="/catalog" className="text-link">
+                  Browse pantry catalog <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
-
-              <dl className="hero-metrics" aria-label="Byoo marketplace highlights">
-                <div>
-                  <dt>Wholesale spread</dt>
-                  <dd>~14.7%</dd>
-                </div>
-                <div>
-                  <dt>Platform fee</dt>
-                  <dd>Rs 40 flat</dd>
-                </div>
-                <div>
-                  <dt>Dynamic radius</dt>
-                  <dd>2.5–10 km</dd>
-                </div>
-              </dl>
             </motion.div>
 
             {/* Live Hero Product Preview Card */}

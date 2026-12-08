@@ -2,34 +2,17 @@
    BYOO LANDING PAGE & MOTION SHOWCASE STYLES
    ============================================================ */
 
-/* 1. IMMERSIVE 3D HERO */
+/* 1. EDITORIAL HERO */
 .hero-stage {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(580px, 84svh, 820px);
+  min-height: clamp(540px, 78svh, 760px);
   display: grid;
   align-items: center;
-  padding-block: clamp(44px, 6vw, 88px);
+  padding-block: clamp(48px, 6.5vw, 96px);
   border-bottom: 1px solid var(--border);
-  background:
-    radial-gradient(ellipse 80% 60% at 50% -10%, var(--glow-primary), transparent 70%),
-    radial-gradient(ellipse 50% 45% at 85% 85%, var(--glow-coral), transparent 70%),
-    var(--background);
-}
-
-.hero-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 56px 56px;
-  opacity: 0.35;
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 80%);
+  background: var(--background);
 }
 
 .hero-canvas {
@@ -39,7 +22,7 @@
   height: 100%;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.68;
 }
 
 .hero-layout {
@@ -127,12 +110,10 @@
 .hero-preview-card {
   display: grid;
   gap: 18px;
-  padding: clamp(20px, 2.5vw, 26px);
-  border-radius: var(--radius-lg);
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid var(--glass-border);
+  padding: clamp(22px, 2.5vw, 28px);
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
 }
 
@@ -445,16 +426,16 @@
 .district-block[data-inside] .block-wall { fill: #d79c88; }
 .district-block[data-inside] .block-side { fill: #a9705d; }
 .district-block path { transition: fill 0.32s ease; }
-.model-orbit { fill: none; stroke: #93b4ff; stroke-width: 1.5; transition: rx 0.36s ease, ry 0.36s ease, opacity 0.3s ease; }
-.map-gridline { stroke: #68738c; stroke-opacity: 0.35; }
-.map-tree-trunk { stroke: #838ca3; }
-.map-tree-canopy { fill: #8f9bb5; }
-.district-lot { fill: #242b3d; stroke: #3b4661; }
-.district-park { fill: #2c374f; stroke: #3b4661; }
-.map-roofline { stroke: #555f78; }
-.pledge-routes, .hub-label path { stroke: #93b4ff; }
-.hub-label circle { fill: #f0a994; stroke: #0e121b; }
-.hub-label text { fill: #f3f5fa; font-family: var(--body-font); font-weight: 600; }
+.model-orbit { fill: none; stroke: #63d4a5; stroke-width: 1.5; transition: rx 0.36s ease, ry 0.36s ease, opacity 0.3s ease; }
+.map-gridline { stroke: #6f6a60; stroke-opacity: 0.32; }
+.map-tree-trunk { stroke: #8a8378; }
+.map-tree-canopy { fill: #5c8a72; }
+.district-lot { fill: #1f2822; stroke: #314037; }
+.district-park { fill: #25332b; stroke: #314037; }
+.map-roofline { stroke: #545b56; }
+.pledge-routes, .hub-label path { stroke: #63d4a5; }
+.hub-label circle { fill: #f2a68a; stroke: #12110f; }
+.hub-label text { fill: #f4f1ea; font-family: var(--body-font); font-weight: 600; }
 
 .atlas-cover .neighborhood-model {
   display: grid;
@@ -477,34 +458,34 @@
   transition: opacity 0.4s ease;
 }
 
-.atlas-cover .district-lot { fill: #e6ebf5; stroke: #d1d8e8; }
-.atlas-cover .district-park { fill: #dae3f3; stroke: #cad4e6; }
+.atlas-cover .district-lot { fill: #efebe1; stroke: #ded7c9; }
+.atlas-cover .district-park { fill: #dfece4; stroke: #c9dfd2; }
 .atlas-cover .block-roof { fill: #ffffff; }
-.atlas-cover .block-wall { fill: #cdd4e3; }
-.atlas-cover .block-side { fill: #a5b0c7; }
-.atlas-cover .district-block[data-inside] .block-roof { fill: #dbe6ff; }
-.atlas-cover .district-block[data-inside] .block-wall { fill: #93b4ff; }
-.atlas-cover .district-block[data-inside] .block-side { fill: #4c72e4; }
-.atlas-cover .district-block[data-hub] .block-roof { fill: #254edb; }
-.atlas-cover .district-block[data-hub] .block-wall { fill: #1a3bb3; }
-.atlas-cover .district-block[data-hub] .block-side { fill: #112880; }
-.atlas-cover .model-orbit { stroke: #254edb; }
-.atlas-cover .pledge-routes, .atlas-cover .hub-label path { stroke: #254edb; }
-.atlas-cover .hub-label circle { fill: #ffffff; stroke: #254edb; }
-.atlas-cover .hub-label text { fill: #0e121b; }
+.atlas-cover .block-wall { fill: #d6cfc2; }
+.atlas-cover .block-side { fill: #b5ad9f; }
+.atlas-cover .district-block[data-inside] .block-roof { fill: #d9efe3; }
+.atlas-cover .district-block[data-inside] .block-wall { fill: #63d4a5; }
+.atlas-cover .district-block[data-inside] .block-side { fill: #1d7a58; }
+.atlas-cover .district-block[data-hub] .block-roof { fill: #145940; }
+.atlas-cover .district-block[data-hub] .block-wall { fill: #0e412e; }
+.atlas-cover .district-block[data-hub] .block-side { fill: #08291d; }
+.atlas-cover .model-orbit { stroke: #145940; }
+.atlas-cover .pledge-routes, .atlas-cover .hub-label path { stroke: #145940; }
+.atlas-cover .hub-label circle { fill: #ffffff; stroke: #145940; }
+.atlas-cover .hub-label text { fill: #181715; }
 
-[data-theme="dark"] .atlas-cover .district-lot { fill: #1a2030; stroke: #2a344c; }
-[data-theme="dark"] .atlas-cover .district-park { fill: #20293d; stroke: #2a344c; }
-[data-theme="dark"] .atlas-cover .block-roof { fill: #7f8ca8; }
-[data-theme="dark"] .atlas-cover .block-wall { fill: #4a556e; }
-[data-theme="dark"] .atlas-cover .block-side { fill: #353f54; }
-[data-theme="dark"] .atlas-cover .district-block[data-inside] .block-roof { fill: #f0a994; }
-[data-theme="dark"] .atlas-cover .district-block[data-inside] .block-wall { fill: #c47e6a; }
-[data-theme="dark"] .atlas-cover .district-block[data-hub] .block-roof { fill: #93b4ff; }
+[data-theme="dark"] .atlas-cover .district-lot { fill: #1c1a17; stroke: #2f2c26; }
+[data-theme="dark"] .atlas-cover .district-park { fill: #1c2922; stroke: #2b3f35; }
+[data-theme="dark"] .atlas-cover .block-roof { fill: #7f796e; }
+[data-theme="dark"] .atlas-cover .block-wall { fill: #4d4840; }
+[data-theme="dark"] .atlas-cover .block-side { fill: #37332d; }
+[data-theme="dark"] .atlas-cover .district-block[data-inside] .block-roof { fill: #f2a68a; }
+[data-theme="dark"] .atlas-cover .district-block[data-inside] .block-wall { fill: #c47c62; }
+[data-theme="dark"] .atlas-cover .district-block[data-hub] .block-roof { fill: #63d4a5; }
 [data-theme="dark"] .atlas-cover .pledge-routes,
 [data-theme="dark"] .atlas-cover .hub-label path,
-[data-theme="dark"] .atlas-cover .model-orbit { stroke: #93b4ff; }
-[data-theme="dark"] .atlas-cover .hub-label text { fill: #f3f5fa; }
+[data-theme="dark"] .atlas-cover .model-orbit { stroke: #63d4a5; }
+[data-theme="dark"] .atlas-cover .hub-label text { fill: #f4f1ea; }
 
 .atlas-cover .neighborhood-model[data-chapter="0"] > svg { opacity: 0; }
 
@@ -801,7 +782,7 @@
 .counter-receipt {
   padding: clamp(24px, 3.4vw, 40px);
   border-radius: var(--radius-lg);
-  background: linear-gradient(155deg, #0e1320 0%, #172038 100%);
+  background: linear-gradient(155deg, #13211b 0%, #1b3027 100%);
   color: #f3f5fa;
   border: 1px solid rgba(147, 180, 255, 0.2);
   box-shadow: var(--shadow-lg);
@@ -1080,9 +1061,9 @@
   align-items: center;
   gap: 24px;
   padding: clamp(30px, 4.5vw, 56px);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #10172a 0%, #1e3a8a 60%, #254edb 100%);
-  color: #ffffff;
+  border-radius: 32px;
+  background: #145940;
+  color: #f8f6f0;
   box-shadow: var(--shadow-lg);
 }
 
@@ -1090,7 +1071,7 @@
   font: 500 0.72rem var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #b8ceff;
+  color: #f3e1b6;
   margin-bottom: 8px;
 }
 
@@ -1100,19 +1081,19 @@
 }
 
 .cta-banner p:not(.cta-kicker) {
-  color: #dbe6ff;
+  color: #e6f2ec;
   margin-top: 8px;
   max-width: 48ch;
 }
 
 .cta-primary {
-  background: #ffffff;
-  color: #0e121b;
+  background: #f3e1b6;
+  color: #181715;
 }
 
 .cta-primary:hover:not(:disabled) {
-  background: #eef3ff !important;
-  color: #0e121b;
+  background: #ffffff !important;
+  color: #181715;
 }
 
 .cta-secondary {

@@ -141,8 +141,8 @@ export function HeroCanvas() {
           else ctx.lineTo(p.x, p.y);
         }
         ctx.strokeStyle = dark
-          ? `rgba(147, 180, 255, ${0.14 - idx * 0.03})`
-          : `rgba(37, 78, 219, ${0.13 - idx * 0.03})`;
+          ? `rgba(99, 212, 165, ${0.14 - idx * 0.03})`
+          : `rgba(20, 89, 64, ${0.12 - idx * 0.025})`;
         ctx.lineWidth = 1;
         ctx.stroke();
       });
@@ -161,7 +161,7 @@ export function HeroCanvas() {
       // Draw connecting arcs and traveling pledge pulses for active nodes
       for (const item of projected) {
         if (!item.node.active) continue;
-        const alpha = Math.max(0.08, Math.min(0.42, item.depth * 0.45));
+        const alpha = Math.max(0.08, Math.min(0.36, item.depth * 0.38));
         const ctrlX = (item.x + hub.x) * 0.5;
         const ctrlY = (item.y + hub.y) * 0.5 - 32 * item.depth;
 
@@ -169,8 +169,8 @@ export function HeroCanvas() {
         ctx.moveTo(item.x, item.y);
         ctx.quadraticCurveTo(ctrlX, ctrlY, hub.x, hub.y);
         ctx.strokeStyle = dark
-          ? `rgba(147, 180, 255, ${alpha})`
-          : `rgba(37, 78, 219, ${alpha * 0.9})`;
+          ? `rgba(99, 212, 165, ${alpha})`
+          : `rgba(20, 89, 64, ${alpha * 0.85})`;
         ctx.lineWidth = 1.1 * item.depth;
         ctx.stroke();
 
@@ -181,47 +181,47 @@ export function HeroCanvas() {
           const px = inv * inv * item.x + 2 * inv * t * ctrlX + t * t * hub.x;
           const py = inv * inv * item.y + 2 * inv * t * ctrlY + t * t * hub.y;
           ctx.beginPath();
-          ctx.arc(px, py, 2.4 * item.depth, 0, Math.PI * 2);
-          ctx.fillStyle = dark ? "#f0a994" : "#254edb";
+          ctx.arc(px, py, 2.5 * item.depth, 0, Math.PI * 2);
+          ctx.fillStyle = dark ? "#f2a68a" : "#145940";
           ctx.fill();
         }
       }
 
-      // Draw central glowing Islamabad Hub core
-      const hubGlow = ctx.createRadialGradient(hub.x, hub.y, 2, hub.x, hub.y, 44 * hub.depth);
+      // Draw central Islamabad Hub core
+      const hubGlow = ctx.createRadialGradient(hub.x, hub.y, 2, hub.x, hub.y, 38 * hub.depth);
       if (dark) {
-        hubGlow.addColorStop(0, "rgba(147, 180, 255, 0.72)");
-        hubGlow.addColorStop(0.45, "rgba(240, 169, 148, 0.22)");
-        hubGlow.addColorStop(1, "rgba(147, 180, 255, 0)");
+        hubGlow.addColorStop(0, "rgba(99, 212, 165, 0.55)");
+        hubGlow.addColorStop(0.5, "rgba(242, 166, 138, 0.18)");
+        hubGlow.addColorStop(1, "rgba(99, 212, 165, 0)");
       } else {
-        hubGlow.addColorStop(0, "rgba(37, 78, 219, 0.52)");
-        hubGlow.addColorStop(0.5, "rgba(240, 169, 148, 0.24)");
-        hubGlow.addColorStop(1, "rgba(37, 78, 219, 0)");
+        hubGlow.addColorStop(0, "rgba(20, 89, 64, 0.36)");
+        hubGlow.addColorStop(0.5, "rgba(243, 225, 182, 0.28)");
+        hubGlow.addColorStop(1, "rgba(20, 89, 64, 0)");
       }
       ctx.beginPath();
-      ctx.arc(hub.x, hub.y, 44 * hub.depth, 0, Math.PI * 2);
+      ctx.arc(hub.x, hub.y, 38 * hub.depth, 0, Math.PI * 2);
       ctx.fillStyle = hubGlow;
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(hub.x, hub.y, 7.5 * hub.depth, 0, Math.PI * 2);
-      ctx.fillStyle = dark ? "#f3f5fa" : "#254edb";
+      ctx.arc(hub.x, hub.y, 7 * hub.depth, 0, Math.PI * 2);
+      ctx.fillStyle = dark ? "#f4f1ea" : "#145940";
       ctx.fill();
 
       // Draw depth-sorted household nodes
       for (const item of projected) {
         const radius = item.node.size * item.depth;
-        const opacity = Math.max(0.22, Math.min(0.95, item.depth * 0.95));
+        const opacity = Math.max(0.22, Math.min(0.9, item.depth * 0.9));
         ctx.beginPath();
         ctx.arc(item.x, item.y, radius, 0, Math.PI * 2);
         if (item.node.active) {
           ctx.fillStyle = dark
-            ? `rgba(240, 169, 148, ${opacity})`
-            : `rgba(37, 78, 219, ${opacity})`;
+            ? `rgba(242, 166, 138, ${opacity})`
+            : `rgba(20, 89, 64, ${opacity})`;
         } else {
           ctx.fillStyle = dark
-            ? `rgba(154, 163, 184, ${opacity * 0.6})`
-            : `rgba(82, 90, 107, ${opacity * 0.45})`;
+            ? `rgba(168, 161, 150, ${opacity * 0.55})`
+            : `rgba(92, 87, 79, ${opacity * 0.42})`;
         }
         ctx.fill();
       }
