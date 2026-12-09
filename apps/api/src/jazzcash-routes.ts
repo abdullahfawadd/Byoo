@@ -5,6 +5,7 @@ import { db } from "./db.js";
 import { actor, admin, audit, check, lockPool } from "./http.js";
 import { submitWallet, verifyReply, walletConfig, type Outcome } from "./jazzcash-sandbox.js";
 import type { JazzCashSandboxAttempt } from "./generated/prisma/client.js";
+import { enforceRateLimit,rateLimit } from "./rate-limit.js";
 
 export const sandbox = Router();
 const base = "/escrow/jazzcash-sandbox";
@@ -47,9 +48,10 @@ sandbox.get(base+"/orders/:id",async(req,res)=>{
   res.json(receipt(attempt));
 });
 
-sandbox.post(base+"/checkout",async(req,res)=>{
+sandbox.post(base+"/checkout",rateLimit("wallet-checkout-client",40),async(req,res)=>{
   const owner = actor(req).user;
   check(owner.role === "CONSUMER",403,"FORBIDDEN","A consumer account is required.");
+  await enforceRateLimit(res,"wallet-checkout",owner.id,12,60);
   const cfg = config();
   const {orderId:id} = z.object({orderId}).strict().parse(req.body);
   const key = req.header("Idempotency-Key");
@@ -87,8 +89,9 @@ sandbox.post(base+"/checkout",async(req,res)=>{
 });
 
 // An operator can submit a signed original wallet response when the HTTP request timed out.
-sandbox.post(base+"/reconcile",async(req,res)=>{
+sandbox.post(base+"/reconcile",rateLimit("wallet-reconcile-client",40),async(req,res)=>{
   const operator = admin(req,true);
+  await enforceRateLimit(res,"wallet-reconcile",operator.id,12,60);
   const cfg = config();
   const {reference,response} = z.object({reference:z.string().max(20),response:z.record(z.string(),z.unknown())}).strict().parse(req.body);
   const attempt = await db.jazzCashSandboxAttempt.findUniqueOrThrow({where:{reference}});

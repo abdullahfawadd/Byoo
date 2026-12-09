@@ -11,14 +11,25 @@ import { emailSchema, issueCode, otpProvider, sendEmailCode } from "./email-otp.
 import { otpLifetimeSeconds } from "./sign-in-email.js";
 import { passwordBody, passwordIdentity, signupBody } from "./neon-password.js";
 import { verifiedGoogleIdentity } from "./neon-google.js";
+import { enforceRateLimit, rateLimit } from "./rate-limit.js";
 
 export const publicUser=(u:User)=>({id:u.id,phone:u.phone,email:u.email,name:u.name,sector:u.sector,role:u.role,preferences:u.preferences,profileComplete:!!(u.name&&u.sector)});
 const key=()=>new TextEncoder().encode(secret());
+// Keyed tags cover short-lived, attempt-limited challenges and opaque identifiers.
+// User passwords are sent to Managed Better Auth and are never stored by Byoo.
 export const hmac=(v:string)=>createHmac("sha256",secret()).update(v).digest("hex");
 const uuid=z.string().uuid();
 const cookieOptions=()=>({httpOnly:true,secure:process.env.NODE_ENV==="production" || process.env.COOKIE_SECURE==="true",sameSite:"strict" as const,path:"/"});
 export const cookies=(req:Request)=>Object.fromEntries((req.headers.cookie??"").split(";").map(s=>s.trim().split("=")).filter(a=>a.length===2));
-export const allowedOrigins=()=> (process.env.TRUSTED_ORIGINS??"http://localhost:3000,http://localhost:3001").split(",").map(s=>s.trim()).filter(Boolean);
+export function allowedOrigins() {
+  const production = process.env.NODE_ENV === "production";
+  const configured = process.env.TRUSTED_ORIGINS ?? (production ? "" : "http://localhost:3000,http://localhost:3001");
+  return configured.split(",").map(origin=>origin.trim()).filter(origin=>{
+    if (!URL.canParse(origin)) return false;
+    const parsed = new URL(origin);
+    return parsed.origin === origin && (parsed.protocol === "https:" || (!production && parsed.protocol === "http:"));
+  });
+}
 const validBrowserWrite=(req:Request,csrf:string)=> req.header("X-CSRF-Token")===csrf || allowedOrigins().includes(req.header("Origin")??"");
 const opts={algorithms:["HS256"],issuer:"byoo",audience:"byoo-api"};
 export async function authenticate(req:Request,res:Response,next:NextFunction) {
@@ -97,7 +108,7 @@ async function requestCode(email:string,subject="",previous=""){
   }
   return {challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30};
 }
-authRoutes.post("/auth/request-otp",async(req,res)=>{
+authRoutes.post("/auth/request-otp",rateLimit("email-code-request",60),async(req,res)=>{
   const {email,previousChallengeId}=z.object({email:emailSchema,previousChallengeId:uuid.optional()}).parse(req.body);
   res.json(await requestCode(email,"",previousChallengeId));
 });
@@ -118,7 +129,7 @@ async function linkVerifiedIdentity(tx:Tx,email:string,subject:string,name:strin
   check(linked.count===1,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
   return user;
 }
-authRoutes.post("/auth/verify-otp",async(req,res)=>{
+authRoutes.post("/auth/verify-otp",rateLimit("email-code-verify",90),async(req,res)=>{
   const {email,otp,challengeId,client}=z.object({email:emailSchema,challengeId:uuid,otp:z.string().regex(/^\d{6}$/),client:z.enum(["mobile","web"]).default("web")}).parse(req.body);
   otpProvider();
   const p=hmac(email);
@@ -131,20 +142,22 @@ authRoutes.post("/auth/verify-otp",async(req,res)=>{
     tx.user.upsert({where:{email},create:{email},update:{}}),subject?"PASSWORD_AND_EMAIL_CODE":"EMAIL_CODE");
 });
 for(const action of ["signup","signin"] as const){
-  authRoutes.post("/auth/password/"+action,async(req,res)=>{
+  authRoutes.post("/auth/password/"+action,rateLimit("password:"+action,40),async(req,res)=>{
     const body=action==="signup"?signupBody.parse(req.body):passwordBody.parse(req.body);
+    const email=body.email;
+    await enforceRateLimit(res,"password-account",email,10,600);
     const identity=await passwordIdentity(body,action==="signup");
     if(!identity){res.json({verificationRequired:true});return}
     const linked=await db.user.findUnique({where:{neonSubject:identity.subject}});
-    if(linked) check(linked.email===identity.email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
+    if(linked) check(linked.email===email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
     if(!identity.verified && (!linked || linked.role!=="CONSUMER")){
-      res.json({verificationRequired:true,...await requestCode(identity.email,identity.subject)});return;
+      res.json({verificationRequired:true,...await requestCode(email,identity.subject)});return;
     }
-    await completeLogin(res,body.client,tx=>linkVerifiedIdentity(tx,identity.email,identity.subject,identity.name),"MANAGED_PASSWORD");
+    await completeLogin(res,body.client,tx=>linkVerifiedIdentity(tx,email,identity.subject,identity.name),"MANAGED_PASSWORD");
   });
 }
 
-authRoutes.post("/auth/google/session",async(req,res)=>{
+authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,res)=>{
   res.setHeader("Cache-Control","no-store");
   check(process.env.NEON_AUTH_GOOGLE_ENABLED === "true" && process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_TRUSTED_ORIGIN,
     503,"GOOGLE_SIGN_IN_UNAVAILABLE","Google sign-in is temporarily unavailable.");
@@ -170,7 +183,7 @@ authRoutes.post("/auth/google/session",async(req,res)=>{
   }
 });
 
-authRoutes.post("/auth/refresh",async(req,res)=>{
+authRoutes.post("/auth/refresh",rateLimit("token-refresh",120),async(req,res)=>{
   const raw=req.body?.refreshToken??cookies(req).byoo_refresh;
   check(typeof raw==="string" && raw.length<=256,401,"INVALID_SESSION","Sign in again.");
   const session=await db.session.findUnique({where:{refreshHash:digest(raw)},include:{user:true}});
@@ -182,7 +195,7 @@ authRoutes.post("/auth/refresh",async(req,res)=>{
   res.json(await issue(res,session,session.user,next));
 });
 authRoutes.get("/auth/me",(req,res)=>res.json(publicUser(actor(req).user)));
-authRoutes.post("/auth/logout",async(req,res)=>{
+authRoutes.post("/auth/logout",rateLimit("token-logout",120),async(req,res)=>{
   const a=actor(req);
   await db.session.deleteMany({where:{id:a.sessionId}});
   for(const n of ["byoo_session","byoo_refresh","byoo_csrf"]) res.clearCookie(n,cookieOptions());
@@ -195,5 +208,6 @@ const profile=async(req:Request,res:Response)=>{
   check(a.user.role==="CONSUMER" || a.user.sector===data.sector,403,"FORBIDDEN","Admin sector assignments are managed separately.");
   res.json(publicUser(await db.user.update({where:{id:a.user.id},data})));
 };
-authRoutes.post("/auth/profile",profile);
-authRoutes.put("/users/profile",profile);
+const limitProfileWrites = rateLimit("profile-write",60);
+authRoutes.post("/auth/profile",limitProfileWrites,profile);
+authRoutes.put("/users/profile",limitProfileWrites,profile);

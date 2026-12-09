@@ -10,12 +10,45 @@ import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
 import { nearbyCompetitors } from "../src/ai.js";
 import { signWalletFields, walletEndpoint, type WalletFields } from "../src/jazzcash-sandbox.js";
+import { enforceRateLimit } from "../src/rate-limit.js";
 
 test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
   assert.match(new URL(process.env.DATABASE_URL??"").pathname,/_test$/,"Run migrations and seed against a dedicated *_test database.");
   const server=createApp().listen(0,"127.0.0.1");await once(server,"listening");
   t.after(async()=>{await new Promise<void>(r=>server.close(()=>r()));await redis.quit();await db.$disconnect()});
   const origin="http://127.0.0.1:"+(server.address() as AddressInfo).port+"/v1";
+  await t.test("credentialed CORS only responds to configured origins", async st=>{
+    const previous=process.env.TRUSTED_ORIGINS;
+    process.env.TRUSTED_ORIGINS="https://byoo.example";
+    st.after(()=>{
+      if (previous === undefined) delete process.env.TRUSTED_ORIGINS;
+      else process.env.TRUSTED_ORIGINS=previous;
+    });
+    const permitted=await fetch(origin+"/health",{method:"OPTIONS",headers:{Origin:"https://byoo.example"}});
+    assert.equal(permitted.status,204);
+    assert.equal(permitted.headers.get("Access-Control-Allow-Origin"),"https://byoo.example");
+    assert.equal(permitted.headers.get("Access-Control-Allow-Credentials"),"true");
+    assert.match(permitted.headers.get("Vary")??"",/Origin/);
+    const unknown=await fetch(origin+"/health",{headers:{Origin:"https://different.example"}});
+    assert.equal(unknown.status,403);
+    assert.equal(unknown.headers.get("Access-Control-Allow-Credentials"),null);
+    const uncredentialed=await fetch(origin+"/health");
+    assert.equal(uncredentialed.status,200);
+    assert.equal(uncredentialed.headers.get("Access-Control-Allow-Origin"),null);
+    const catalog=await fetch(origin+"/catalog/products");
+    assert.equal(catalog.status,200);
+    assert.match(catalog.headers.get("RateLimit")??"",/"api"/);
+  });
+  await t.test("concurrent operations share an atomic, expiring rate-limit bucket", async ()=>{
+    const subject=randomUUID();
+    const headers = new Map<string,string>();
+    const response = {setHeader:(key:string,value:string)=>headers.set(key,value)} as unknown as import("express").Response;
+    const results=await Promise.allSettled(Array.from({length:4},()=>enforceRateLimit(response,"integration",subject,3,10)));
+    assert.equal(results.filter(result=>result.status==="fulfilled").length,3);
+    const limit=results.find(result=>result.status==="rejected");
+    assert.equal(limit?.reason.status,429);
+    assert.ok(Number(headers.get("Retry-After"))>0);
+  });
   async function call(path:string,body?:object,token?:string,key?:string){
     const r=await fetch(origin+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(key?{"Idempotency-Key":key}:{})},body:body?JSON.stringify(body):undefined});
     return {status:r.status,headers:r.headers,json:await r.json()};

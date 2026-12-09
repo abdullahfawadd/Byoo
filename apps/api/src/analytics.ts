@@ -95,11 +95,11 @@ analytics.get("/ai/candidates",async(req,res)=>{
 });
 analytics.get("/ai/hot-opportunities",async(req,res)=>{
   const q=z.object({sector:z.string().max(20).optional(),productSku:z.string().max(50).optional(),limit:z.coerce.number().int().min(1).max(50).optional()}).parse(req.query);
-  const params=new URLSearchParams(Object.entries(q).map(([k,v])=>[k,String(v)]));
-  try{res.json(await ml("hot-opportunities?"+params))}catch{res.status(503).json({error:{code:"ML_UNAVAILABLE",message:"Opportunity predictions are temporarily unavailable.",requestId:req.requestId}})}
+  try{res.json(await ml("hot-opportunities",undefined,q))}catch{res.status(503).json({error:{code:"ML_UNAVAILABLE",message:"Opportunity predictions are temporarily unavailable.",requestId:req.requestId}})}
 });
-analytics.post(["/ai/predict-viability","/ai/optimize-radius"],async(req,res)=>{
-  actor(req);
-  const path=req.path.split("/").pop()!;
-  try{res.json(await ml(path,req.body))}catch{res.status(503).json({error:{code:"ML_UNAVAILABLE",message:"The model service is unavailable.",requestId:req.requestId}})}
-});
+for (const endpoint of ["predict-viability","optimize-radius"] as const) {
+  analytics.post("/ai/"+endpoint,async(req,res)=>{
+    actor(req);
+    try{res.json(await ml(endpoint,req.body))}catch{res.status(503).json({error:{code:"ML_UNAVAILABLE",message:"The model service is unavailable.",requestId:req.requestId}})}
+  });
+}

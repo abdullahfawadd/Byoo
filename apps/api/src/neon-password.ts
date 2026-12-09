@@ -48,7 +48,7 @@ export async function passwordIdentity(data:z.infer<typeof passwordBody> & {name
     const u=session.data?.user;
     check(u && typeof u.id==="string" && u.id.length>0 && u.email.toLowerCase()===data.email,
       401,"INVALID_SESSION","Sign in again to continue.");
-    return {subject:u.id,email:data.email,verified:u.emailVerified===true,name:u.name?.slice(0,80) || null};
+    return {subject:u.id,verified:u.emailVerified===true,name:u.name?.slice(0,80) || null};
   } finally {
     // Authentication transfers to Byoo's own revocable session; discard the one-time upstream session.
     await auth.signOut().catch(()=>undefined);
