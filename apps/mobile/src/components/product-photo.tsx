@@ -21,7 +21,7 @@ export function ProductPhoto({ product, landscape = false, style }: { product: S
   const { colors } = useByoo();
   const source = editions[product.sku]?.[landscape ? 1 : 0];
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.frame, { backgroundColor: colors.elevated }, style]}>
-    {source ? <Image source={source} resizeMode="cover" style={StyleSheet.absoluteFill}/> : <PackageOpen size={32} color={colors.muted}/>}
+    {source ? <Image source={source} resizeMode="contain" style={styles.photo}/> : <PackageOpen size={32} color={colors.muted}/>}
   </View>;
 }
 
@@ -44,7 +44,7 @@ export function ProductGallery({ product }: { product: Subject & { name: string 
     <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} directionalLockEnabled
       onMomentumScrollEnd={event => { if (width) setIndex(Math.max(0, Math.min(photos.length-1, Math.round(event.nativeEvent.contentOffset.x / width)))); }}
       style={{ backgroundColor: colors.elevated, borderRadius: 7 }}>
-      {width > 0 && photos.map((source, i) => <Image key={source} source={source} resizeMode="cover" accessible accessibilityLabel={product.name + ', ' + viewNames[i]} style={{ width, height: Math.min(380, width * .79) }}/>)}
+      {width > 0 && photos.map((source, i) => <Image key={source} source={source} resizeMode="contain" accessible accessibilityLabel={product.name + ', ' + viewNames[i]} style={{ width, height: Math.min(380, width * .9) }}/>)}
     </ScrollView>
     <View style={[between, { gap: 8 }]}><View style={[row, { gap: 6, flex: 1, flexWrap: 'wrap' }]}>{photos.map((_,i) => <View key={i} style={{ width: i===index?22:7, height:3, borderRadius:2, backgroundColor:i===index?colors.text:colors.border }}/>)}
       <T kind="small" color={colors.muted} accessibilityLiveRegion="polite" style={{ marginLeft:5 }}>{viewNames[index]}</T></View>
@@ -56,5 +56,6 @@ export function ProductGallery({ product }: { product: Subject & { name: string 
 }
 const styles = StyleSheet.create({
   frame: { alignItems:'center',justifyContent:'center',overflow:'hidden' },
+  photo: { width: '100%', height: '100%' },
   control: {width:44,height:44,borderRadius:22,borderWidth:StyleSheet.hairlineWidth,alignItems:'center',justifyContent:'center'},
 });

@@ -23,12 +23,13 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
       accessibilityLabel={pool ? `Open ${product.name} pool, ${money(wholesale)} per ${product.unit}` : `View ${product.name} in the catalog`}
       style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border }]}
     >
-      <View style={[styles.cover, { backgroundColor: colors.elevated }]}>
-        <ProductPhoto product={product} landscape style={StyleSheet.absoluteFill} />
-        <View style={styles.coverOverlay}>
-          <View style={styles.caption}>
-            <View style={[styles.light, { backgroundColor: pool ? colors.coral : '#ffffff' }]} />
-            <T kind="mono" color="#ffffff" style={styles.captionType}>
+      <ProductPhoto product={product} landscape style={styles.cover} />
+
+      <View style={styles.info}>
+        <View style={styles.labels}>
+          <View style={[styles.caption, { backgroundColor: colors.elevated }]}>
+            <View style={[styles.light, { backgroundColor: pool ? colors.coral : colors.muted }]} />
+            <T kind="mono" color={colors.text} style={styles.captionType}>
               {pool ? `POOL IN ${pool.sector}` : 'FROM THE CATALOG'}
             </T>
           </View>
@@ -40,9 +41,6 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
             </View>
           )}
         </View>
-      </View>
-
-      <View style={styles.info}>
         <View style={[between, { alignItems: 'flex-start', gap: 14 }]}>
           <View style={{ flex: 1, gap: 4 }}>
             <T kind="title" style={styles.title}>{product.name}</T>
@@ -85,9 +83,9 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
 
 const styles = StyleSheet.create({
   surface: { borderRadius: 28, overflow: 'hidden', borderWidth: 1 },
-  cover: { width: '100%', aspectRatio: 1.56, justifyContent: 'flex-end', padding: 14 },
-  coverOverlay: { ...between, flexWrap: 'wrap', gap: 8 },
-  caption: { ...row, backgroundColor: 'rgba(24, 23, 21, 0.82)', borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11, gap: 6 },
+  cover: { width: '100%', aspectRatio: 1.44 },
+  labels: { ...between, flexWrap: 'wrap', gap: 8 },
+  caption: { ...row, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11, gap: 6 },
   captionType: { fontSize: 10, lineHeight: 14, letterSpacing: 0.7 },
   savingPill: { borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 },
   light: { width: 6, height: 6, borderRadius: 3 },
