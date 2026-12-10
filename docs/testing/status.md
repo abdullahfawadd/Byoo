@@ -48,3 +48,9 @@ For local browser tests, use a fresh seeded demonstration database and an unused
 - Both shared palette contrast tests passed. The runtime dependency audit reported no known advisories after updating the three affected transitive dependencies.
 
 [Hosted website](https://byoo-market.vercel.app/) · [Android releases](https://github.com/abdullahfawadd/Byoo/releases/tag/byoo-latest) · [Dataset release](https://github.com/abdullahfawadd/Byoo/releases/tag/dataset-islamabad-v2)
+
+## December 10 storefront and collection regression
+
+- Playwright passed both scenarios against dedicated local PostgreSQL/PostGIS and Redis services. The browser checks exercised responsive discovery, an existing pledge, checkout, LBI approval and dispatch, incomplete inspection, the ready notification, masked collection evidence, handover, disputes and simulated settlement.
+- Expo's dependency check passed after aligning the Android dependencies with SDK 58. APK publication and device coverage are tracked separately from Metro export.
+- Render served the API hardening commit `2cba07d`. The public readiness endpoint confirmed Postgres and Redis were up, the catalog responded, and the anonymous platform dashboard request returned HTTP 401.

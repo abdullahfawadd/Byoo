@@ -5,7 +5,8 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { ArrowUpRight, X } from 'lucide-react-native';
 import { type Pool } from '@byoo/contracts';
 import { useByoo } from '@/lib/state';
-import { remaining, readable } from '@/lib/format';
+import { remaining } from '@/lib/format';
+import { poolLabel } from '@/lib/order-status';
 import { T, Pair, row, between } from './ui';
 
 function Dial({ quantity, target, proposed, size }: {quantity:number;target:number;proposed:number;size:number}) {
@@ -41,7 +42,7 @@ export function PoolLedger({pool,proposed=0}:{pool:Pool;proposed?:number}) {
     <BottomSheet isPresented={expanded} onDismiss={()=>setExpanded(false)} containerColor={colors.surface} contentPadding={{left:0,right:0,bottom:12}}>
       <RNHostView matchContents={{vertical:true}}>
         <View style={{paddingHorizontal:22,paddingBottom:16,gap:12,backgroundColor:colors.surface}}>
-          <View style={between}><View style={{flex:1}}><T kind="mono" color={colors.muted}>{pool.sector} · {readable(pool.status)}</T><T kind="title" accessibilityRole="header">Pool progress</T></View>
+          <View style={between}><View style={{flex:1}}><T kind="small" color={colors.muted}>{pool.sector} · {poolLabel(pool.status)}</T><T kind="title" accessibilityRole="header">Pool progress</T></View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close pool progress" onPress={()=>setExpanded(false)} style={[styles.close,{backgroundColor:colors.elevated}]}><X size={19} color={colors.text}/></Pressable></View>
           <View style={{alignItems:'center'}}><Dial size={168} quantity={pool.currentQuantity} target={pool.targetMoq} proposed={proposed}/></View>
           <Pair label="Pledged so far" value={pool.currentQuantity+' units'}/><Pair label="Wholesale target" value={pool.targetMoq+' units'}/>

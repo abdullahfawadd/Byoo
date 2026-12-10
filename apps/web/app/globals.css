@@ -560,12 +560,12 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--primary), #2f8f69);
+  background: linear-gradient(90deg, var(--primary), #456487);
   border-radius: var(--radius-pill);
 }
 
 progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--primary), #2f8f69);
+  background: linear-gradient(90deg, var(--primary), #456487);
   border-radius: var(--radius-pill);
 }
 
@@ -580,7 +580,7 @@ progress::-moz-progress-bar {
 .progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--primary), #2f8f69);
+  background: linear-gradient(90deg, var(--primary), #456487);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -866,7 +866,7 @@ progress::-moz-progress-bar {
 }
 
 .byoo-pin.selected span {
-  background: #145940;
+  background: #253d59;
   color: #ffffff;
   border-color: #ffffff;
   box-shadow: 0 6px 18px rgba(20, 89, 64, 0.34);
@@ -1188,7 +1188,7 @@ progress::-moz-progress-bar {
 .collective-panel {
   padding: clamp(20px, 2.5vw, 30px);
   border-radius: var(--radius-lg);
-  background: linear-gradient(155deg, #13211b 0%, #1b3027 100%);
+  background: linear-gradient(155deg, #192331 0%, #263545 100%);
   color: #f3f5fa;
   border: 1px solid rgba(147, 180, 255, 0.16);
 }
@@ -1239,13 +1239,13 @@ progress::-moz-progress-bar {
 }
 
 .segment {
-  stroke: #323c36;
+  stroke: #343b45;
   stroke-width: 5.4;
   stroke-linecap: round;
 }
 
 .segment.ink {
-  stroke: #63d4a5;
+  stroke: #aec9ed;
 }
 
 .segment.share {
@@ -1298,7 +1298,7 @@ progress::-moz-progress-bar {
   width: 10px;
   height: 6px;
   border-radius: 3px;
-  background: #63d4a5;
+  background: #aec9ed;
 }
 
 .matrix-legend span:last-child i {
@@ -1446,7 +1446,7 @@ progress::-moz-progress-bar {
   justify-content: flex-end;
   min-height: 380px;
   color: #f4f1ea;
-  background: #145940 url("/pantry/tea-900g-3.webp") center / cover;
+  background: #253d59 url("/pantry/tea-900g-3.webp") center / cover;
 }
 
 .sign-in-aside::before {
@@ -1533,7 +1533,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   padding: clamp(22px, 3.5vw, 48px);
-  background: linear-gradient(155deg, #13211b 0%, #1b3027 100%);
+  background: linear-gradient(155deg, #192331 0%, #263545 100%);
   color: #f3f5fa;
 }
 

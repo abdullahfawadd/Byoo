@@ -1,7 +1,8 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./api";
+import { useRef } from "react";
+import { useMutation, useQuery, useQueryClient, type MutateOptions } from "@tanstack/react-query";
+import { api, ApiError } from "./api";
 
 export function useRecords<T>(path: string) {
   return useQuery({
@@ -11,13 +12,52 @@ export function useRecords<T>(path: string) {
   });
 }
 
-export function useOperation<T = unknown>() {
+type Operation = { path: string; body?: unknown; idempotencyKey?: string };
+
+export function useOperation<T = unknown>(onConfirmed?: (result: T) => void) {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ path, body = {}, idempotencyKey }: { path: string; body?: unknown; idempotencyKey?: string }) =>
+  const active = useRef(false);
+  const unresolved = useRef<{ path: string; key: string } | null>(null);
+  const mutation = useMutation<T, Error, Operation>({
+    mutationFn: ({ path, body = {}, idempotencyKey }) =>
       api<T>(path, { method: "POST", body, idempotencyKey }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["operations"] }),
+    gcTime: 0,
+    onSuccess: async (result) => {
+      unresolved.current = null;
+      onConfirmed?.(result);
+      await client.invalidateQueries({ queryKey: ["operations"] });
+    },
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status > 0 && error.status < 500) {
+        unresolved.current = null;
+        if (["INVALID_TRANSITION", "ALREADY_CONFIRMED", "ALREADY_REVIEWING", "PASS_UNAVAILABLE"].includes(error.code)) {
+          await client.invalidateQueries({ queryKey: ["operations"] });
+        }
+      }
+    },
+    onSettled: () => { active.current = false; },
   });
+  const mutate = mutation.mutate;
+  const reset = mutation.reset;
+
+  return {
+    ...mutation,
+    mutate(operation: Operation, options?: MutateOptions<T, Error, Operation>) {
+      if (active.current) return;
+      active.current = true;
+      const previous = unresolved.current;
+      const retrying = previous?.path === operation.path
+        && JSON.stringify(mutation.variables?.body ?? {}) === JSON.stringify(operation.body ?? {});
+      const key = operation.idempotencyKey ?? (retrying ? previous.key : crypto.randomUUID());
+      unresolved.current = { path: operation.path, key };
+      mutate({ ...operation, idempotencyKey: key }, options);
+    },
+    reset() {
+      if (active.current) return;
+      unresolved.current = null;
+      reset();
+    },
+  };
 }
 
 export function sectorName(value: string) {

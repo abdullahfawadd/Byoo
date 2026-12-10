@@ -22,6 +22,8 @@ export default defineConfig({
   timeout: 150_000,
   expect: { timeout: 25_000 },
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  // The checkout test explicitly captures masked evidence. Automatic traces and
+  // screenshots can retain the revealed pass or typed staff verification code.
+  use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000", trace: "off", screenshot: "off" },
   webServer: applications.map(app => ({ ...app, timeout: 180_000, reuseExistingServer: !process.env.CI, env: apiEnv })),
 });

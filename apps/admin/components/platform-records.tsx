@@ -32,7 +32,7 @@ function NewProduct() {
       <label>Pool duration<select name="durationHours"><option value="48">48 hours</option><option value="72">72 hours</option></select></label>
     </div>
     <label>Description<textarea name="description" maxLength={1000}/></label>
-    <button className="action" disabled={create.isPending}>Create product</button>
+    <button className="action" disabled={create.isPending}>{create.isPending ? "Creating product…" : "Create product"}</button>
     <StatusMessage error={create.error} success={create.data && create.data.name + " added to the catalogue."}/>
   </form>}</Data>;
 }
@@ -64,7 +64,10 @@ export function SuppliersView() {
 }
 
 function Case({ item, expanded }: { item: Dispute; expanded: boolean }) {
-  const action = useOperation();
+  const [notice, setNotice] = useState("");
+  const action = useOperation<Dispute>(result => {
+    setNotice(result.status === "RESOLVED" ? "Dispute resolved. The decision has been recorded." : "Review started.");
+  });
   const [resolution, setResolution] = useState<DisputeResolution>("NO_REFUND");
   const open = item.status === "OPEN";
   const evidence = item.evidenceUrl && /^https?:\/\//i.test(item.evidenceUrl) ? item.evidenceUrl : null;
@@ -94,9 +97,9 @@ function Case({ item, expanded }: { item: Dispute; expanded: boolean }) {
             <option value="PARTIAL_REFUND">Partial simulated refund</option></select></label>}
           {!open && resolution === "PARTIAL_REFUND" && <label>Affected units<input name="quantity" type="number" min={1} step={1} required/></label>}
           <label>{open ? "Review notes" : "Resolution notes"}<textarea name="notes" required maxLength={2000}/></label>
-          <button className="action" disabled={action.isPending}>{open ? "Start review" : "Resolve dispute"}</button>
+          <button className="action" disabled={action.isPending}>{action.isPending ? "Saving decision…" : open ? "Start review" : "Resolve dispute"}</button>
         </form>}
-      <StatusMessage error={action.error}/>
+      <StatusMessage error={action.error} success={notice}/>
     </div>
   </details>;
 }

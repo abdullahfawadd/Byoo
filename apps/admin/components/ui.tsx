@@ -15,18 +15,40 @@ export function Data<T>({ query, children }: { query: UseQueryResult<T, Error>; 
   if (query.isPending) return <div className="feedback" role="status">
     <LoaderCircle className="spinner" size={19} aria-hidden="true"/><span>Loading records…</span>
   </div>;
-  if (query.isError) return <div className="feedback failed">
-    <CircleAlert size={20} aria-hidden="true"/><p role="alert">{errorText(query.error)}</p>
-    <button className="action secondary compact" onClick={() => { void query.refetch(); }}>Retry</button>
-  </div>;
+  if (query.isError) return <>
+    <div className="feedback failed">
+      <CircleAlert size={20} aria-hidden="true"/><p role="alert">{query.data === undefined ? errorText(query.error) : "Refresh failed. The last loaded records are still visible."}</p>
+      <button className="action secondary compact" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{query.isFetching ? "Retrying…" : "Retry"}</button>
+    </div>
+    {query.data !== undefined && children(query.data)}
+  </>;
   return children(query.data);
 }
+const statusNames: { [key: string]: string } = {
+  THRESHOLD_MET: "Minimum reached",
+  LBI_APPROVED: "Approved for fulfillment",
+  DISPATCHED_SIMULATED: "In transit to hub",
+  DELIVERED_AT_HUB: "Arrived at hub",
+  PLEDGED: "Pledged",
+  ESCROW_HELD: "Checkout authorized",
+  READY_FOR_PICKUP: "Ready for collection",
+  CANCELLED_CHECKOUT_TIMEOUT: "Checkout expired",
+  CANCELLED_UNPAID: "Cancelled before payment",
+  HOLD_SIMULATED: "Simulated hold",
+  RELEASED_SIMULATED: "Simulated release",
+  REFUNDED_SIMULATED: "Simulated refund",
+  CREATED: "Supplier confirmation due",
+  CONFIRMED: "Dispatch due",
+  DISPATCHED: "Hub inspection due",
+  AT_HUB: "At collection hub",
+  SETTLED: "Settled",
+};
 export function Badge({ value }: { value: string }) {
   const kind = /COMPLETE|RELEASED|COLLECTED|RESOLVED|SETTLED|^ACTIVE$/.test(value) ? "good" :
     /REFUND|CANCEL|REJECT/.test(value) ? "notice" :
     /OPEN|THRESHOLD_MET|PENDING|HOLD_SIMULATED/.test(value) ? "attention" : "";
   const label = value.toLowerCase().replaceAll("_", " ");
-  return <span className={`badge ${kind}`}>{label.charAt(0).toUpperCase() + label.slice(1)}</span>;
+  return <span className={`badge ${kind}`}>{statusNames[value] ?? label.charAt(0).toUpperCase() + label.slice(1)}</span>;
 }
 export function LocalTime({value}: {value:string}) {
   return <time dateTime={value}>{new Date(value).toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"})}</time>;

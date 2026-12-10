@@ -32,11 +32,11 @@ function useFloat(distance = 4, duration = 2600) {
 export function SharedBasketIllustration({ height = 220 }: { height?: number }) {
   const { colors, darkMode } = useByoo();
   const floatStyle = useFloat(5, 2800);
-  const bg = darkMode ? '#1b2620' : '#ebf4ee';
-  const blob = darkMode ? '#22362c' : '#d6eadf';
+  const bg = darkMode ? '#1f2833' : '#edf1f6';
+  const blob = darkMode ? '#26374b' : '#d9e5f1';
   const sun = darkMode ? '#3b3322' : '#f3e1b6';
-  const basketDark = darkMode ? '#0f3f2d' : '#145940';
-  const basketLight = darkMode ? '#246b50' : '#1e7656';
+  const basketDark = darkMode ? '#1a2f47' : '#253d59';
+  const basketLight = darkMode ? '#3b5b7b' : '#355b84';
 
   return (
     <View style={[styles.frame, { height, backgroundColor: bg }]} accessible accessibilityLabel="Illustrated neighborhood shared grocery basket">
@@ -92,15 +92,15 @@ export function SharedBasketIllustration({ height = 220 }: { height?: number }) 
           </G>
 
           {/* Soft floor shadow */}
-          <Ellipse cx="170" cy="186" rx="76" ry="11" fill={darkMode ? '#000000' : '#145940'} opacity={darkMode ? 0.35 : 0.12} />
+          <Ellipse cx="170" cy="186" rx="76" ry="11" fill={darkMode ? '#000000' : '#253d59'} opacity={darkMode ? 0.35 : 0.12} />
 
           {/* Pantry items nestled inside basket */}
           {/* Basmati rice sack */}
           <Rect x="122" y="64" width="52" height="64" rx="16" fill="url(#sackGrad)" stroke="#c7b89c" strokeWidth="1.5" />
-          <Path d="M134 86 H162 M138 96 H158" stroke="#145940" strokeWidth="2.5" strokeLinecap="round" opacity={0.75} />
+          <Path d="M134 86 H162 M138 96 H158" stroke="#253d59" strokeWidth="2.5" strokeLinecap="round" opacity={0.75} />
           {/* Cooking oil bottle */}
           <Rect x="176" y="54" width="32" height="72" rx="12" fill="#f3c969" stroke="#d4a238" strokeWidth="1.5" />
-          <Rect x="184" y="45" width="16" height="11" rx="4" fill="#145940" />
+          <Rect x="184" y="45" width="16" height="11" rx="4" fill="#253d59" />
           <Circle cx="192" cy="86" r="7" fill="#ffffff" opacity={0.65} />
           {/* Tea tin */}
           <Rect x="206" y="76" width="26" height="48" rx="9" fill={colors.coral} />
@@ -127,7 +127,7 @@ export function EscrowShieldIllustration() {
   const { colors, darkMode } = useByoo();
   const floatStyle = useFloat(3, 2400);
   return (
-    <View style={[styles.escrowWrap, { backgroundColor: darkMode ? '#18241e' : '#145940' }]} accessible accessibilityLabel="Simulated escrow protection illustration">
+    <View style={[styles.escrowWrap, { backgroundColor: darkMode ? '#1c2632' : '#253d59' }]} accessible accessibilityLabel="Simulated escrow protection illustration">
       <Animated.View style={floatStyle}>
         <Svg width="92" height="92" viewBox="0 0 92 92">
           <Circle cx="46" cy="46" r="42" fill="#ffffff" opacity={0.09} />
@@ -157,7 +157,7 @@ export function EmptyMarketIllustration() {
       <Svg width="140" height="104" viewBox="0 0 140 104">
         <Path
           d="M24 72 C18 46 38 18 72 16 C106 14 126 38 120 66 C114 90 32 94 24 72 Z"
-          fill={darkMode ? '#1e2c25' : '#e6f2ec'}
+          fill={darkMode ? '#232f3e' : '#e9eef4'}
         />
         <Circle cx="102" cy="28" r="11" fill={colors.citrus} />
         <Rect x="42" y="42" width="56" height="36" rx="14" fill={colors.surface} stroke={colors.primary} strokeWidth="2.5" />

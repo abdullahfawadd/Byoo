@@ -50,5 +50,25 @@ export async function api<T>(path: string, options?: RequestOptions): Promise<T>
   }
 }
 export function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "CHECKOUT_INCOMPLETE":
+        return "Consumer checkout is still open. Every pledged unit needs a simulated hold before approval.";
+      case "NO_ELIGIBLE_SUPPLIER":
+        return "No simulated supplier currently has enough stock for this pool.";
+      case "INVALID_HANDOVER":
+        return "That pass does not match this order. Check the order and the four digits with the customer.";
+      case "HANDOVER_LOCKED":
+        return "Verification is locked for this order. Try again after the 15-minute lockout.";
+      case "PASS_UNAVAILABLE":
+        return "This order is no longer eligible for pickup verification. Check its collection status.";
+      case "INVALID_TRANSITION":
+      case "ALREADY_CONFIRMED":
+        return "Another update changed this record. Check its current stage before taking action.";
+      case "SERVICE_UNAVAILABLE":
+        return "The service could not be reached. Check your connection and try again.";
+    }
+  }
+  if (error instanceof TypeError) return "The service could not be reached. Check your connection and try again.";
   return error instanceof Error ? error.message : "The request could not be completed.";
 }

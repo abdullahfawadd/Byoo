@@ -6,16 +6,13 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
-  Cpu,
   KeyRound,
   Layers,
-  MapPin,
   Minus,
   Plus,
   ShieldCheck,
   Sparkles,
   TrendingDown,
-  UsersRound,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +20,6 @@ import { estimateOrder, formatPkr, sectors, type Pool, type Product } from "@byo
 import { api } from "../lib/api";
 import { saveSector, useSector } from "../lib/preferences";
 import { useSharedPosition } from "../app/providers";
-import { HeroCanvas } from "./hero-canvas";
 import { ProductArt, pantryImage } from "./product-art";
 import { NeighborhoodModel } from "./neighborhood-model";
 import { Nav, SiteFooter } from "./nav";
@@ -75,9 +71,6 @@ export function Landing() {
   const choices = products.data?.length ? products.data : [riceExample];
   const item = choices.find((product) => product.sku === sku) ?? choices[0]!;
   const quote = estimateOrder(quantity, item.retailPrice, item.wholesalePrice);
-  const heroPool = pools.data?.[0];
-  const heroProduct = heroPool?.product ?? rice;
-  const heroQuote = estimateOrder(2, heroProduct.retailPrice, heroProduct.wholesalePrice);
 
   return (
     <>
@@ -85,8 +78,6 @@ export function Landing() {
       <main id="content" className="storefront">
         {/* 1. EDITORIAL HERO */}
         <section className="hero-stage" aria-labelledby="front-title">
-          <HeroCanvas />
-
           <div className="container hero-layout">
             <motion.div
               className="hero-copy"
@@ -99,95 +90,33 @@ export function Landing() {
               </h1>
 
               <p className="hero-deck">
-                Combine everyday pantry orders with neighbors in your Islamabad sector. Hit wholesale minimums collectively, hold payment in simulated escrow, and collect at your local hub.
+                Buy pantry staples at wholesale prices with your neighbors in Islamabad.
               </p>
 
               <div className="actions hero-actions">
                 <Link href="/discover" className="button button-lg">
                   Find a pool <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
-                <Link href="/catalog" className="text-link">
-                  Browse pantry catalog <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                <a href="#how" className="text-link">
+                  How it works <ArrowRight size={15} aria-hidden="true" />
+                </a>
               </div>
             </motion.div>
 
-            {/* Live Hero Product Preview Card */}
-            <motion.aside
-              className="hero-preview-card"
-              aria-label="Featured neighborhood pool"
-              initial={{ opacity: 0, y: 28, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.72, delay: 0.12, ease: easeOutExpo }}
+            <motion.figure
+              className="hero-pantry"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.48, ease: easeOutExpo }}
             >
-              <div className="preview-card-top">
-                <span className="preview-tag">
-                  <MapPin size={13} aria-hidden="true" /> {heroPool ? heroPool.sector : sector} ·{" "}
-                  {heroPool ? "Live forming pool" : "Baseline preview"}
-                </span>
-                <span className="preview-saving-pill">
-                  Save {formatPkr(heroQuote.netSavings)} / 2 packs
-                </span>
-              </div>
-
-              <div className="preview-product-row">
-                <div className="preview-thumb">
-                  <Image
-                    src={pantryImage(heroPool?.product.sku ?? "RICE-5KG", 1) ?? "/pantry/rice-5kg-1.webp"}
-                    alt={heroPool?.product.name ?? rice.name}
-                    width={160}
-                    height={160}
-                    priority
-                  />
-                </div>
-                <div className="preview-meta">
-                  <span className="preview-unit">{heroPool?.product.unit ?? rice.unit}</span>
-                  <h2>{heroPool?.product.name ?? rice.name}</h2>
-                  <div className="preview-pricing">
-                    <strong>{formatPkr(heroPool?.wholesalePrice ?? rice.wholesalePrice)}</strong>
-                    <s>{formatPkr(heroPool?.retailPrice ?? rice.retailPrice)}</s>
-                  </div>
-                </div>
-              </div>
-
-              <div className="preview-progress-block">
-                <div className="preview-progress-labels">
-                  <span>
-                    <UsersRound size={13} aria-hidden="true" />{" "}
-                    {heroPool ? `${heroPool.currentQuantity} of ${heroPool.targetMoq} units pledged` : "38 of 40 units pledged"}
-                  </span>
-                  <strong>
-                    {heroPool
-                      ? `${Math.min(100, Math.round((heroPool.currentQuantity / Math.max(1, heroPool.targetMoq)) * 100))}%`
-                      : "95%"}
-                  </strong>
-                </div>
-                <div className="progress-track" aria-hidden="true">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${
-                        heroPool
-                          ? Math.min(100, Math.round((heroPool.currentQuantity / Math.max(1, heroPool.targetMoq)) * 100))
-                          : 95
-                      }%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="preview-card-footer">
-                <span>
-                  <ShieldCheck size={14} aria-hidden="true" /> Simulated escrow protected
-                </span>
-                <Link
-                  href={heroPool ? `/pool/${heroPool.id}` : "/discover"}
-                  className="preview-link"
-                >
-                  {heroPool ? "Inspect pool" : "Explore pools"} <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
-            </motion.aside>
+              <Image
+                src="/pantry/pantry-cover.webp"
+                alt="Basmati rice and chana daal with Byoo’s patterned pantry bags"
+                fill
+                sizes="(max-width: 768px) 90vw, 56vw"
+                priority
+              />
+            </motion.figure>
           </div>
         </section>
 
@@ -249,7 +178,6 @@ export function Landing() {
           <div className="container">
             <motion.div className="board-header" {...revealProps}>
               <div>
-                <p className="market-kicker"><span /> Live neighborhood market</p>
                 <h2 id="live-pools-title">Pools near <em>{sector.replace("_", " ")}.</em></h2>
               </div>
               <div className="sector-pills" role="group" aria-label="Switch preview sector">
@@ -305,7 +233,7 @@ export function Landing() {
                         <Link href={`/pool/${pool.id}`} className="live-pool-card">
                           <div className="live-pool-media">
                             <ProductArt product={pool.product} decorative />
-                            <span className="live-pool-sector">{pool.sector}</span>
+                            <span className="live-pool-sector">{pool.sector}{pool.synthetic && " · Demo pool"}</span>
                             {packSavings > 0 && (
                               <span className="live-pool-save">Save {formatPkr(packSavings)}</span>
                             )}
@@ -494,39 +422,32 @@ export function Landing() {
         {/* 8. TRUST & TECHNICAL ARCHITECTURE */}
         <section id="architecture" className="container trust-section" aria-labelledby="trust-title">
           <motion.div className="section-header" {...revealProps}>
-            <p className="market-kicker"><span /> Built with real systems</p>
-            <h2 id="trust-title">Engineered for <em>transparency and reliability.</em></h2>
-            <p className="section-deck">
-              Every number on Byoo reflects real backend state — from spatial PostGIS matching to double-entry integer-paisa accounting and offline-evaluated ML models.
-            </p>
+            <h2 id="trust-title">Know what to expect.</h2>
           </motion.div>
 
           <div className="trust-grid">
             <motion.article className="trust-card" {...revealProps}>
-              <div className="trust-icon"><Cpu size={20} aria-hidden="true" /></div>
-              <h3>ML Pool Viability (v2)</h3>
+              <div className="trust-icon"><Layers size={20} aria-hidden="true" /></div>
+              <h3>A minimum for each pool</h3>
               <p>
-                Trained on 14,000 synthetic Islamabad pool lifecycles (758,427 hourly observations) using XGBoost, Random Forest, and Logistic Regression to score fill probability and trigger radius expansion.
+                See how many packs the group still needs and when pledges close.
               </p>
-              <span className="trust-meta">Synthetic research dataset · FastAPI inference</span>
             </motion.article>
 
             <motion.article className="trust-card" {...revealProps}>
               <div className="trust-icon"><ShieldCheck size={20} aria-hidden="true" /></div>
-              <h3>Simulated Escrow &amp; Ledger</h3>
+              <h3>Simulated checkout</h3>
               <p>
-                All financial states — holds, releases, and partial dispute refunds — are tracked in an auditable integer-paisa ledger with zero residual balance. No real consumer funds are moved in this demo.
+                Checkout shows the full price, including the Rs 40 fee. This academic demo uses simulated payments.
               </p>
-              <span className="trust-meta">Idempotent checkout · JazzCash / Easypaisa simulator</span>
             </motion.article>
 
             <motion.article className="trust-card" {...revealProps}>
               <div className="trust-icon"><Sparkles size={20} aria-hidden="true" /></div>
-              <h3>Real-Time PostGIS &amp; Sockets</h3>
+              <h3>Local collection</h3>
               <p>
-                Neighborhood discovery queries PostGIS spatial indices while WebSockets stream live pledge progress and milestone notifications across web, operations, and Android.
+                Find the hub, check its instructions and open your private pass when your order is ready.
               </p>
-              <span className="trust-meta">Web · Operations Console · Expo Android</span>
             </motion.article>
           </div>
         </section>

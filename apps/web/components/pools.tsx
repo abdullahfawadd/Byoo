@@ -6,9 +6,9 @@ import { ArrowLeft, ArrowRight, LockKeyhole, MapPin, ShieldCheck, UsersRound } f
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
-import { estimateOrder, formatPkr, type DisputeCategory, type Order, type PaymentMethod, type Pool, type Product, type Quote, type Sector, type Tracker, type User } from "@byoo/contracts";
+import { estimateOrder, formatPkr, isActivePledge, type DisputeCategory, type Order, type PaymentMethod, type Pool, type Product, type Quote, type Sector, type Tracker, type User } from "@byoo/contracts";
 import { api, ApiError, errorText } from "../lib/api";
-import { RequireUser } from "./account";
+import { RequireUser, useUser } from "./account";
 import { SectorSelect } from "./discovery";
 import { ProductArt, ProductGallery } from "./product-art";
 import { Matrix } from "./matrix";
@@ -18,7 +18,22 @@ import { useSharedPosition } from "../app/providers";
 export function dateLabel(value: string) {
   return new Date(value).toLocaleString("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"});
 }
-export function statusLabel(value:string) { return value.toLowerCase().replaceAll("_"," ").replace(/^./, first=>first.toUpperCase()); }
+const statusNames: Record<string,string> = {
+  FORMING: "Gathering contributions", THRESHOLD_MET: "Minimum reached", LBI_APPROVED: "Approved for fulfillment",
+  DISPATCHED_SIMULATED: "On the way to the hub", DELIVERED_AT_HUB: "Arrived at the hub",
+  READY_FOR_PICKUP: "Ready for collection", PLEDGED: "Pledge recorded", COLLECTED: "Collected",
+  ESCROW_HELD: "Simulated payment authorized", HOLD_SIMULATED: "Simulated payment held",
+  PENDING_CHECKOUT: "Awaiting checkout", RELEASED_SIMULATED: "Simulated settlement recorded",
+  REFUNDED_SIMULATED: "Simulated refund recorded", CANCELLED_UNPAID: "Cancelled unpaid",
+  CANCELLED_CHECKOUT_TIMEOUT: "Checkout expired", CANCELLED_EXPIRED: "Pool expired",
+  CANCELLED_MAX_RADIUS_UNVIABLE: "Pool cancelled at maximum radius", CANCELLED_LBI_REJECTED: "Pool rejected",
+};
+export function statusLabel(value:string) { return statusNames[value] ?? value.toLowerCase().replaceAll("_"," ").replace(/^./, first=>first.toUpperCase()); }
+
+function useMyOrders(userId?:string) {
+  return useQuery({queryKey:["my-pools",userId],enabled:!!userId,
+    queryFn:({signal})=>api<Order[]>("/pools/mine",{signal}),refetchInterval:20000});
+}
 
 function useBeforeDeadline(deadline?:string|null) {
   const end = deadline ? Date.parse(deadline) : 0;
@@ -55,6 +70,9 @@ function usePoolUpdates(poolId:string) {
 }
 
 export function PoolDetail({ id }: {id:string}) {
+  const session=useUser();
+  const orders=useMyOrders(session.data?.id);
+  const prior=orders.data?.find(order=>order.pool.id===id&&isActivePledge(order));
   const {data:pool,isPending,error}=useQuery({queryKey:["pool",id],queryFn:()=>api<Pool>(`/pools/${id}`),refetchInterval:15000});
   const [quantity,setQuantity]=useState(1);
   const accepting=useBeforeDeadline(pool?.expiresAt)&&pool?.status==="FORMING";
@@ -69,9 +87,9 @@ export function PoolDetail({ id }: {id:string}) {
     <div className="content-grid pool-detail">
       <section className="panel stack"><ProductGallery product={pool.product} />
       <div className="collective-panel stack"><p className="eyebrow"><UsersRound size={15} aria-hidden="true" /> Collective pledge</p><h2>{pool.currentQuantity} of {pool.targetMoq} units</h2>
-      <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={accepting&&validQuantity ? quantity : 0}/>
+      <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={!prior&&accepting&&validQuantity ? quantity : 0}/>
       <p>{available} units to reach the minimum · {pool.participants} participants</p>
-      {accepting&&validQuantity&&<div className="matrix-legend"><span><i /> Group pledge</span><span><i /> Your potential contribution</span></div>}</div>
+      {!prior&&accepting&&validQuantity&&<div className="matrix-legend"><span><i /> Group pledge</span><span><i /> Your potential contribution</span></div>}</div>
       <dl className="definition">
         <div><dt>Radius</dt><dd>{pool.radiusKm} km</dd></div>{pool.distanceKm!=null&&<div><dt>Distance</dt><dd>{pool.distanceKm.toFixed(1)} km</dd></div>}
         <div><dt>Expires</dt><dd>{dateLabel(pool.expiresAt)}</dd></div>
@@ -79,20 +97,41 @@ export function PoolDetail({ id }: {id:string}) {
         <div><dt>Demo hub</dt><dd>{pool.hub.name} · {pool.hub.address}</dd></div>
       </dl></section>
       <section className="panel contribution stack"><h2>Your contribution</h2>
+        {prior?<ExistingPledge order={prior} pool={pool}/>:session.isPending || (session.data && orders.isPending)?
+          <p role="status">Checking your participation…</p>:
+          session.isError || (session.data && orders.isError)?
+          <><p className="error" role="alert">Couldn’t check your participation.</p><button type="button" className="button secondary" onClick={()=>void (session.isError?session.refetch():orders.refetch())}>Try again</button></>:<>
         {accepting&&available>0&&<label>Quantity<input type="number" min={1} max={available} step={1} value={quantity||""} onChange={e=>setQuantity(Number(e.target.value))}/></label>}
         {validQuantity?<PriceQuote quote={estimateOrder(quantity,pool.retailPrice,pool.wholesalePrice)}/>:<p role="status">Choose a whole quantity from 1 to {available} to see your quote.</p>}
-        {accepting&&available>0?<RequireUser next={`/pool/${id}`}>{user=>user.sector&&user.name?<Join pool={pool} quantity={quantity} available={available} homeSector={user.sector}/>:<Link className="button" href={`/profile?next=/pool/${id}`}>Complete your profile</Link>}</RequireUser>:<p className="empty">This pool is closed to new pledges.</p>}
-        <p>Your pledge joins the pool. Simulated checkout opens once the target is reached.</p>
+        {accepting&&available>0?<RequireUser next={`/pool/${id}`}>{user=>user.sector&&user.name?<Join pool={pool} quantity={quantity} available={available} homeSector={user.sector} userId={user.id}/>:<Link className="button" href={`/profile?next=/pool/${id}`}>Complete your profile</Link>}</RequireUser>:<p className="empty">This pool is closed to new pledges.</p>}
+        {accepting&&<p>Simulated checkout opens once the pool reaches its minimum.</p>}</>}
       </section>
     </div>
   </>;
 }
 
-function Join({pool,quantity,available,homeSector}: {pool:Pool;quantity:number;available:number;homeSector:Sector}) {
+function ExistingPledge({order,pool}: {order:Order;pool:Pool}) {
+  const canCheckout=useBeforeDeadline(pool.checkoutDeadline)&&pool.status==="THRESHOLD_MET"&&order.status==="PLEDGED";
+  return <div className="stack">
+    <p className="success" role="status">Already joined</p>
+    <dl className="definition">
+      <div><dt>Your pledge</dt><dd>{order.quantity} × {pool.product.unit}</dd></div>
+      <div><dt>Status</dt><dd>{canCheckout?"Checkout available":statusLabel(order.status)}</dd></div>
+      <div><dt>Order total</dt><dd>{formatPkr(order.totalPayable)}</dd></div>
+    </dl>
+    <div className="actions">
+      {canCheckout&&<Link className="button" href={`/checkout/${order.id}`}>Continue checkout</Link>}
+      <Link className={canCheckout?"button secondary":"button"} href={`/my-pools#order-${order.id}`}>View your order</Link>
+    </div>
+  </div>;
+}
+
+function Join({pool,quantity,available,homeSector,userId}: {pool:Pool;quantity:number;available:number;homeSector:Sector;userId:string}) {
   const client=useQueryClient();
   const router=useRouter();
   const {position} = useSharedPosition();
   const key=useRef<{value:string;id:string}|null>(null);
+  const submitting=useRef(false);
   const join=useMutation({mutationFn:()=>{
     const body = {poolId:pool.id,quantity,...position};
     const value = JSON.stringify(body);
@@ -103,8 +142,12 @@ function Join({pool,quantity,available,homeSector}: {pool:Pool;quantity:number;a
     void client.invalidateQueries({queryKey:["my-pools"]});
     void client.invalidateQueries({queryKey:["pool",pool.id]});
     router.push(order.pool.status==="THRESHOLD_MET"?`/checkout/${order.id}`:"/my-pools?joined=1");
-  }});
-  return <><p>Joining radius checked from {position?"your shared location":`your home sector, ${homeSector.replace("_"," ")}`}.</p><button type="button" className="button" disabled={!Number.isInteger(quantity)||quantity<1||quantity>available||join.isPending} onClick={()=>join.mutate()}>Pledge {quantity>0?quantity:""} {quantity===1?"unit":"units"} <ArrowRight size={16}/></button>
+  },onError:async(error)=>{
+    if(error instanceof ApiError && ["DUPLICATE_JOIN","POOL_CLOSED","INSUFFICIENT_CAPACITY"].includes(error.code)) {
+      await Promise.all([client.invalidateQueries({queryKey:["my-pools",userId]}),client.invalidateQueries({queryKey:["pool",pool.id]})]);
+    }
+  },onSettled:()=>{submitting.current=false;}});
+  return <><p>Joining radius checked from {position?"your shared location":`your home sector, ${homeSector.replace("_"," ")}`}.</p><button type="button" className="button" disabled={!Number.isInteger(quantity)||quantity<1||quantity>available||join.isPending} onClick={()=>{if(!submitting.current){submitting.current=true;join.mutate();}}}>{join.isPending?"Adding your pledge…":`Pledge ${quantity>0?quantity:""} ${quantity===1?"unit":"units"}`} <ArrowRight size={16}/></button>
   {join.isError&&<p className="error" role="alert">{errorText(join.error)}</p>}</>;
 }
 
@@ -171,9 +214,24 @@ export function Checkout({id}: {id:string}) {
 
 function Handover({order}: {order:Order}) {
   const [revealed,setRevealed]=useState(false);
-  const code=useQuery({queryKey:["handover",order.id],queryFn:()=>api<{code:string;expiresAt:string|null}>(`/orders/${order.id}/handover`),enabled:revealed,gcTime:0});
+  useEffect(()=>{
+    const hide=()=>{if(document.visibilityState!=="visible")setRevealed(false);};
+    document.addEventListener("visibilitychange",hide);
+    return ()=>document.removeEventListener("visibilitychange",hide);
+  },[]);
   return <section className="panel stack"><h3>Handover pass</h3><p>{order.pool.hub.address}</p><p>{order.pool.hub.instructions}</p><a className="text-link" href={`https://www.openstreetmap.org/?mlat=${order.pool.hub.lat}&mlon=${order.pool.hub.lng}#map=17/${order.pool.hub.lat}/${order.pool.hub.lng}`} target="_blank" rel="noreferrer"><MapPin size={16}/> View hub directions</a>
-  {!revealed?<button className="button" onClick={()=>setRevealed(true)}>Reveal collection code</button>:code.isPending?<p role="status">Loading your pass…</p>:code.isError?<p className="error" role="alert">{errorText(code.error)}</p>:<div><p className="code" aria-live="polite">{code.data.code}</p><p>{code.data.expiresAt?`Valid through ${dateLabel(code.data.expiresAt)}.`:"Valid until collection at the hub."}</p><button type="button" className="text-link" onClick={()=>setRevealed(false)}>Hide collection code</button></div>}</section>;
+  {revealed?<RevealedPass orderId={order.id} hide={()=>setRevealed(false)}/>:<button className="button" type="button" onClick={()=>setRevealed(true)}>Reveal collection code</button>}</section>;
+}
+
+function RevealedPass({orderId,hide}: {orderId:string;hide:()=>void}) {
+  const code=useQuery({queryKey:["handover",orderId],queryFn:({signal})=>api<{code:string;expiresAt:string|null}>(`/orders/${orderId}/handover`,{signal}),gcTime:0,retry:false,refetchOnWindowFocus:false});
+  return <div className="stack">
+    {code.isPending?<p role="status">Loading your pass…</p>:code.isError?<><p className="error" role="alert">{errorText(code.error)}</p><button type="button" className="text-link" disabled={code.isFetching} onClick={()=>void code.refetch()}>Try again</button></>:<>
+      <p className="code" aria-live="polite">{code.data.code}</p>
+      <p>{code.data.expiresAt?`Valid through ${dateLabel(code.data.expiresAt)}.`:"Valid until collection at the hub."}</p>
+    </>}
+    <button type="button" className="text-link" onClick={hide}>Hide collection code</button>
+  </div>;
 }
 
 const filters=["All","Active","Awaiting checkout","In progress","Ready for pickup","Completed","Cancelled"] as const;
@@ -188,12 +246,13 @@ function orderStage(order:Order): typeof filters[number] {
 
 export function MyPools({ joined }: {joined:boolean}) {
   const [filter,setFilter]=useState<typeof filters[number]>("All");
-  const orders=useQuery({queryKey:["my-pools"],queryFn:()=>api<Order[]>("/pools/mine"),refetchInterval:20000});
+  const session=useUser();
+  const orders=useMyOrders(session.data?.id);
   const filtered=orders.data?.filter(order=>filter==="All"||orderStage(order)===filter);
   return <div className="stack"><div className="heading-row"><h2>My pools</h2><Link className="text-link" href="/discover">Discover more <ArrowRight size={16}/></Link></div>
     {joined&&<p className="success" role="status">Your pledge was added.</p>}
     <div className="actions" aria-label="Filter your pool orders">{filters.map(value=><button className={`button small ${filter===value?"":"secondary"}`} key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}</div>
-    {orders.isPending?<p role="status">Loading your pools…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!filtered?.length?<p className="empty">No orders in this view.</p>:filtered.map(order=><article key={order.id} className="panel stack">
+    {orders.isPending?<p role="status">Loading your pools…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!filtered?.length?<p className="empty">No orders in this view.</p>:filtered.map(order=><article key={order.id} id={`order-${order.id}`} className="panel stack">
       <div className="record" style={{padding:0,border:0}}><div><p className="eyebrow">{orderStage(order)}</p><h3>{order.pool.product.name}</h3><p>{order.quantity} pledged · {order.pool.currentQuantity} / {order.pool.targetMoq} collective units</p><p>{statusLabel(order.ledgerState)} · {formatPkr(order.totalPayable)}</p></div>
         <div className="actions"><Link className="button secondary small" href={`/tracker/${order.pool.id}`}>Tracker</Link>{orderStage(order)==="Awaiting checkout"&&<Link className="button small" href={`/checkout/${order.id}`}>Checkout</Link>}{["ESCROW_HELD","READY_FOR_PICKUP","COLLECTED"].includes(order.status)&&order.ledgerState!=="REFUNDED_SIMULATED"&&<Link className="text-link" href={`/dispute/${order.id}`}>Get help</Link>}</div></div>
       {order.status==="READY_FOR_PICKUP"&&<Handover order={order}/>}</article>)}</div>;

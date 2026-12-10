@@ -4,7 +4,7 @@ import { BottomSheet, RNHostView } from '@expo/ui';
 import { Check, X } from 'lucide-react-native';
 import type { Tracker } from '@byoo/contracts';
 import { useByoo } from '@/lib/state';
-import { readable } from '@/lib/format';
+import { poolLabel } from '@/lib/order-status';
 import { T, between } from './ui';
 
 export function ReviewSheet({visible,close,title,children,busy=false}:{visible:boolean;close:()=>void;title:string;children:ReactNode;busy?:boolean}) {
@@ -24,7 +24,7 @@ export function Timeline({events}:{events:Tracker['events']}) {
   return <View>{events.map((event,i)=><View key={event.id} style={styles.line}>
     <View style={{width:26,alignItems:'center'}}><View style={[styles.marker,{backgroundColor:colors.lavender}]}><Check size={12} color={colors.primaryDeep}/></View>
       {i<events.length-1&&<View style={{flex:1,width:1,backgroundColor:colors.border}}/>}</View>
-    <View style={{gap:4,flex:1,paddingBottom:15}}><T kind="label">{readable(event.type)}</T><T kind="small" color={colors.muted}>{new Date(event.timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</T></View>
+    <View style={{gap:4,flex:1,paddingBottom:15}}><T kind="label">{poolLabel(event.type)}</T><T kind="small" color={colors.muted}>{new Date(event.timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</T></View>
   </View>)}</View>;
 }
 const styles=StyleSheet.create({close:{width:44,height:44,borderRadius:22,justifyContent:'center',alignItems:'center'},line:{flexDirection:'row',gap:10},marker:{width:22,height:22,borderRadius:11,alignItems:'center',justifyContent:'center'}});

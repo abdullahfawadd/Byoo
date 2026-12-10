@@ -79,10 +79,24 @@ export async function audit(tx:Tx,poolId:string|null,actorId:string|null,type:st
 export async function milestone(tx:Tx,poolId:string,actorId:string|null,status:string) {
   await tx.pool.update({where:{id:poolId},data:{status}});
   await audit(tx,poolId,actorId,status);
-  const members=await tx.order.findMany({where:{poolId},select:{userId:true},distinct:["userId"]});
-  const title=status.toLowerCase().replaceAll("_"," ");
-  if(members.length) await tx.notification.createMany({data:members.map(({userId})=>({userId,poolId,title:"Pool update",body:"Your pool is now "+title+"."}))});
+  const members=await tx.order.findMany({
+    where:{poolId,...(status==="DELIVERED_AT_HUB"?{status:"READY_FOR_PICKUP" as const}:{})},
+    select:{userId:true},distinct:["userId"],
+  });
+  const message=milestoneMessages[status]??{title:"Pool update",body:"Open your pool tracker to see the latest status."};
+  if(members.length) await tx.notification.createMany({data:members.map(({userId})=>({userId,poolId,...message}))});
 }
+
+const milestoneMessages: Record<string,{title:string;body:string}> = {
+  THRESHOLD_MET:{title:"Pool minimum reached",body:"Open My pools to check your checkout deadline."},
+  LBI_APPROVED:{title:"Pool approved",body:"Track fulfillment and collection in My pools."},
+  DISPATCHED_SIMULATED:{title:"On the way to the hub",body:"The demo shipment has been dispatched. We’ll update My pools when collection opens."},
+  DELIVERED_AT_HUB:{title:"Ready for collection",body:"Open My pools for hub directions and your private collection pass."},
+  COMPLETED:{title:"Pool completed",body:"Collection is complete. Open My pools to see your order."},
+  CANCELLED_EXPIRED:{title:"Pool expired",body:"Open My pools to check your order and simulated payment status."},
+  CANCELLED_LBI_REJECTED:{title:"Pool cancelled",body:"Open My pools to check your order and simulated payment status."},
+  CANCELLED_MAX_RADIUS_UNVIABLE:{title:"Pool cancelled",body:"The group didn’t reach its minimum within the available radius."},
+};
 export function identify(req:Request,res:Response,next:NextFunction) {
   req.requestId=randomUUID();
   res.setHeader("X-Request-Id",req.requestId);

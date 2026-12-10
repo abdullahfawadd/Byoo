@@ -42,7 +42,12 @@ export async function hydrateSession() {
 }
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) { super(message); this.status = status; }
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
 }
 
 async function send(path: string, body?: unknown, token?: string, key?: string) {
@@ -63,7 +68,7 @@ async function send(path: string, body?: unknown, token?: string, key?: string) 
 }
 function read<T>(response: Awaited<ReturnType<typeof send>>): T {
   const { data } = response;
-  if (!response.ok) throw new ApiError(data?.error?.message || 'Request failed (' + response.status + ').', response.status);
+  if (!response.ok) throw new ApiError(data?.error?.message || 'Request failed (' + response.status + ').', response.status, data?.error?.code);
   return data as T;
 }
 async function refresh() {
@@ -79,10 +84,14 @@ async function refresh() {
 }
 export async function api<T>(path: string, body?: unknown, key?: string): Promise<T> {
   const oldToken = session?.accessToken;
+  const oldUserId = session?.user.id;
   let response = await send(path, body, oldToken, key);
   if (response.status === 401 && oldToken && !['/auth/refresh','/auth/logout','/auth/verify-otp','/auth/request-otp','/auth/password/signup','/auth/password/signin'].includes(path)) {
     if (oldToken === session?.accessToken) { rotate ??= refresh().finally(() => { rotate = undefined; }); await rotate; }
-    if (session) response = await send(path, body, session.accessToken, key);
+    if (session && session.user.id === oldUserId) response = await send(path, body, session.accessToken, key);
+  }
+  if (oldUserId && oldUserId !== session?.user.id) {
+    throw new ApiError('Your session changed. Sign in again to continue.', 401, 'SESSION_CHANGED');
   }
   return read<T>(response);
 }

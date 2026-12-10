@@ -71,8 +71,8 @@ function Login() {
   return <main id="content" className="login-screen">
     <header className="login-mast"><Brand/><div><Link href="/tour">Workspace tour</Link><ThemeSwitch/></div></header>
     <div className="login-poster">
-      <div className="poster-copy"><p className="poster-label">Islamabad field office</p><h1>Marketplace<br/><em>operations.</em></h1></div>
-      <figure className="packing-plate"><MarketCrate/><figcaption><span>Neighborhood fulfillment</span><span>Returnable crate study</span></figcaption></figure>
+      <div className="poster-copy"><p className="poster-label">Islamabad</p><h1>Marketplace<br/>operations.</h1></div>
+      <figure className="packing-plate"><MarketCrate/></figure>
     </div>
     <div className="login-content">
       <section className="login-card" aria-labelledby="sign-in-heading">
@@ -80,8 +80,8 @@ function Login() {
         <p>{challenge.isSuccess ? <>Enter the six-digit code sent to <strong>{address}</strong>.</> : "Use the email address assigned to your platform or LBI account."}</p>
         <form onSubmit={event=>{event.preventDefault();if(challenge.isSuccess)signIn.mutate();else challenge.mutate();}}>
           {!challenge.isSuccess?<label>Email address<input value={email} onChange={event=>setEmail(event.target.value)} autoComplete="email" type="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required disabled={challenge.isPending}/></label>:
-          <label>Verification code<input value={otp} onChange={event=>setOtp(event.target.value.replace(/\D/g,""))} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>}
-          <button className="action" disabled={challenge.isPending||signIn.isPending}>{challenge.isSuccess?"Verify code":"Send code"}<ArrowRight size={16} aria-hidden="true"/></button>
+          <label>Verification code<input value={otp} onChange={event=>setOtp(event.target.value.replace(/\D/g,""))} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required readOnly={signIn.isPending}/></label>}
+          <button className="action" disabled={challenge.isPending||signIn.isPending}>{signIn.isPending?"Verifying…":challenge.isPending?"Sending code…":challenge.isSuccess?"Verify code":"Send code"}<ArrowRight size={16} aria-hidden="true"/></button>
           {challenge.isSuccess&&<button className="action secondary" type="button" disabled={signIn.isPending} onClick={()=>{challenge.reset();signIn.reset();setOtp("");}}>Change email</button>}
           <StatusMessage error={signIn.error ?? challenge.error}/>
         </form>
@@ -161,7 +161,7 @@ export function Console() {
   if(session.isPending) return <main id="content" className="surface status-page"><Brand/><p role="status">Checking your session…</p></main>;
   if(session.isError) return <main id="content" className="surface status-page"><Brand/><p role="alert" className="danger">{errorText(session.error)}</p><button className="action" onClick={()=>{void session.refetch();}}>Retry</button></main>;
   if(!session.data)return <Login/>;
-  if(session.data.role==="CONSUMER")return <main id="content" className="surface status-page"><Brand/><h1>Operations access required</h1><p>Sign in with your assigned platform or simulated LBI account.</p><button className="action" onClick={()=>logout.mutate()}>Sign out</button></main>;
+  if(session.data.role!=="LBI_ADMIN" && session.data.role!=="PLATFORM_ADMIN")return <main id="content" className="surface status-page"><Brand/><h1>Operations access required</h1><p>Sign in with your assigned platform or simulated LBI account.</p><StatusMessage error={logout.error}/><button className="action" disabled={logout.isPending} onClick={()=>logout.mutate()}>{logout.isPending ? "Signing out…" : "Sign out"}</button></main>;
   const lbiRole=session.data.role==="LBI_ADMIN";
   const nav=lbiRole?lbi:platform;
   const active=nav.find(item=>item.id===selected)??nav[0]!;
@@ -218,7 +218,8 @@ export function Console() {
         <div className="breadcrumb"><button ref={menuToggle} className="icon menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="operations-navigation" onClick={() => menu ? closeMenu() : setMenu(true)}><Menu size={20}/></button>
           <span>Operations</span><ChevronRight className="breadcrumb-divider" size={14} aria-hidden="true"/><strong>{active.label}</strong>
         </div>
-        <div><ThemeSwitch/><button className="action secondary compact sign-out" onClick={() => logout.mutate()} disabled={logout.isPending}><LogOut size={16} aria-hidden="true"/> Sign out</button></div>
+        <div><span className="signed-in-operator" title={session.data.email ?? undefined}>{session.data.name || session.data.email}</span>
+          <ThemeSwitch/><button className="action secondary compact sign-out" onClick={() => logout.mutate()} disabled={logout.isPending}><LogOut size={16} aria-hidden="true"/> {logout.isPending ? "Signing out…" : "Sign out"}</button></div>
       </header>
       <main id="content" className="ops-main" aria-labelledby="page-heading" ref={content} tabIndex={-1}>
         <StatusMessage error={logout.error}/>

@@ -71,6 +71,12 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   await page.getByRole("spinbutton",{name:"Quantity"}).fill("2");
   await page.getByRole("button",{name:"Pledge 2 units"}).click();
   await expect(page.getByRole("heading",{name:"Authorize mock escrow"})).toBeVisible();
+  const checkoutUrl=page.url();
+  await page.goto("/pool/"+poolId);
+  await expect(page.getByText("Already joined",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:/^Pledge \d+ units?$/})).toHaveCount(0);
+  await page.getByRole("link",{name:"Continue checkout"}).click();
+  await expect(page).toHaveURL(checkoutUrl);
   await page.getByRole("button",{name:"Authorize Rs 4,220"}).click();
   await expect(page.getByText("Simulated payment authorized.",{exact:true})).toBeVisible();
   await page.screenshot({path:"artifacts/qa/web-checkout.png",fullPage:true});
@@ -102,14 +108,21 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   await shipment.getByLabel("Packaging intact").check();
   await shipment.getByLabel("Seal verified").check();
   await shipment.getByLabel("Quantity matches the manifest").check();
+  await shipment.getByLabel("Units inspected").fill("39");
+  await expect(shipment.getByRole("button",{name:"Record inspection"})).toBeDisabled();
   await shipment.getByLabel("Units inspected").fill("40");
   await lbiPage.screenshot({path:"artifacts/qa/lbi-hub-inspection.png",fullPage:true});
   await shipment.getByRole("button",{name:"Record inspection"}).click();
+  await expect(lbiPage.getByText(/passed inspection and is ready for collection/i)).toBeVisible();
+  await page.goto("/activity");
+  await expect(page.getByText("Ready for collection",{exact:true})).toBeVisible();
   await page.goto("/my-pools");
   await page.getByRole("button",{name:"Reveal collection code"}).click();
   await expect(page.locator(".code")).toHaveText(/^\d{4}$/);
   const code = (await page.locator(".code").innerText()).trim();
   await page.screenshot({path:"artifacts/qa/web-handover.png",fullPage:true,mask:[page.locator(".code")]});
+  await page.getByRole("button",{name:"Hide collection code"}).click();
+  await expect(page.locator(".code")).toHaveCount(0);
 
   await page.goto("/dispute/"+orderId);
   await page.getByLabel("Issue category").selectOption("QUANTITY_MISMATCH");

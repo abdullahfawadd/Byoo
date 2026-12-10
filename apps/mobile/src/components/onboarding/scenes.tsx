@@ -193,7 +193,7 @@ export function ReadyArt({ sector, hasProfile }: { sector: string; hasProfile: b
 }
 
 const styles = StyleSheet.create({
-  stage: { borderRadius: 24, backgroundColor: '#e6f2ec', overflow: 'hidden' },
+  stage: { borderRadius: 24, backgroundColor: '#e9eef4', overflow: 'hidden' },
   photoLabel: { ...row, gap: 6, position: 'absolute', bottom: 13, left: 13, backgroundColor: 'rgba(24, 23, 21, 0.85)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
   photoDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#f2a68a' },
   priceMode: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9 },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
   instruction: { padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
   instructionIcon: { width: 45, height: 45, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#145940' },
+  protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#253d59' },
   protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#262f42', justifyContent: 'center', alignItems: 'center' },
   passSlots: { flexDirection: 'row', gap: 9 },
   passSlot: { flex: 1, height: 56, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

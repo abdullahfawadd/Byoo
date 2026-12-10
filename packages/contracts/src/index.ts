@@ -97,6 +97,11 @@ export interface Order extends Quote {
   refundedAmount: number;
 }
 export interface TrackerEvent { id: string; type: string; label: string; timestamp: string }
+/** Matches the database predicate for an existing pledge in the same pool. */
+export function isActivePledge(order: Pick<Order, "status">): boolean {
+  return order.status !== "CANCELLED_CHECKOUT_TIMEOUT" && order.status !== "CANCELLED_UNPAID";
+}
+
 export interface Tracker { pool: Pool; events: TrackerEvent[] }
 export interface Notification { id: string; type: string; title: string; message: string; poolId: string | null; readAt: string | null; createdAt: string }
 export interface Dispute {
