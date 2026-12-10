@@ -1,0 +1,20 @@
+// Limit the staged repository to the two verified Foojay coordinates.
+def repositoryDir = new File(System.getenv('BYOO_FOOJAY_REPOSITORY'))
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        gradlePluginPortal()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'ByooVerifiedFoojay'
+                    url = repositoryDir.toURI()
+                }
+            }
+            filter {
+                includeVersion('org.gradle.toolchains.foojay-resolver-convention',
+                    'org.gradle.toolchains.foojay-resolver-convention.gradle.plugin', '1.0.0')
+                includeVersion('org.gradle.toolchains', 'foojay-resolver', '1.0.0')
+            }
+        }
+    }
+}

@@ -68,6 +68,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Prepare the verified Gradle toolchain plugin
+        if: inputs.mode == 'gradle-debug' || inputs.mode == 'gradle-standalone'
+        run: |
+          repository="$RUNNER_TEMP/byoo-foojay"
+          bash scripts/release/android-foojay.sh "$repository"
+          echo "BYOO_FOOJAY_REPOSITORY=$repository" >> "$GITHUB_ENV"
       - name: Build a Gradle debug APK
         if: inputs.mode == 'gradle-debug'
         working-directory: apps/mobile
@@ -76,7 +82,8 @@ jobs:
         run: |
           pnpm exec expo prebuild --platform android --no-install
           cd android
-          bash gradlew --no-daemon --max-workers=2 :app:assembleDebug
+          bash gradlew --init-script "$GITHUB_WORKSPACE/scripts/release/android-foojay.init.gradle" \
+            --no-daemon --max-workers=2 :app:assembleDebug
           cp -- app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/candidate.apk"
       - name: Build the standalone demonstration with the Android debug certificate
         if: inputs.mode == 'gradle-standalone'
@@ -88,20 +95,9 @@ jobs:
           node ../../scripts/release/apk.mjs hosted-api
           pnpm exec expo prebuild --platform android --no-install
           cd android
-          assemble() {
-            bash gradlew --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 \
-              -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
-          }
-          gradle_log="$RUNNER_TEMP/byoo-assemble.log"
-          set -o pipefail
-          if ! assemble 2>&1 | tee "$gradle_log"; then
-            if ! grep -Fq "org.gradle.toolchains.foojay-resolver-convention" "$gradle_log" ||
-               ! grep -Fq "could not resolve plugin artifact" "$gradle_log"; then
-              exit 1
-            fi
-            echo "Retrying after Gradle could not resolve the Foojay plugin."
-            assemble
-          fi
+          bash gradlew --init-script "$GITHUB_WORKSPACE/scripts/release/android-foojay.init.gradle" \
+            --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64 \
+            -Pandroid.enableMinifyInReleaseBuilds=false :app:assembleRelease
           cp -- app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/candidate.apk"
           keytool -exportcert -keystore app/debug.keystore -alias androiddebugkey -storepass android \
             -file "$RUNNER_TEMP/standalone-cert.der"
