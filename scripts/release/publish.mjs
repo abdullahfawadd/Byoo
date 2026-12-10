@@ -21,6 +21,7 @@ export async function releaseFiles(dir, tag, commit) {
     assert.match(info.easBuildId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i);
   }
   assert.equal(info.packageName, 'pk.byoo.mobile');
+  assert.ok(versionTag.test('v' + info.versionName), 'Invalid release version');
   assert.equal(info.commit, commit);
   assert.equal(info.ref, tag === 'byoo-latest' ? 'main' : tag);
   assert.equal(info.file, file);
@@ -142,11 +143,11 @@ export async function promote(gh, tag, info, files) {
       rollback.push(() => gh.moveTag(tag, originalSha));
     }
     const buildDescription = info.profile === 'gradle-standalone'
-      ? `Standalone ARM64 demonstration for Android 10+. Signed with the Android debug certificate. Connects to ${info.apiOrigin} automatically. Payments and fulfillment are simulated.`
+      ? `Standalone demonstration for Android 10+ (ARM64 and x86_64). Signed with the Android debug certificate. Connects to ${info.apiOrigin} automatically. Payments and fulfillment are simulated.`
       : `EAS build \`${info.easBuildId}\`.`;
     await gh.edit(release.id, {
-      draft: false, prerelease: rolling, make_latest: rolling ? 'false' : 'true',
-      target_commitish: info.commit, name: rolling ? 'Byoo latest Android preview' : 'Byoo ' + tag,
+      draft: false, prerelease: false, make_latest: rolling ? 'true' : 'false',
+      target_commitish: info.commit, name: rolling ? 'Byoo Android v' + info.versionName : 'Byoo ' + tag,
       body: `[Download the Android APK](https://github.com/abdullahfawadd/Byoo/releases/download/${tag}/${info.file})\n\n${buildDescription}\n\nCommit \`${info.commit}\`\n\nAPK SHA-256 \`${info.sha256}\`\n\n[Build run](${info.runUrl})`
     });
   } catch (error) {

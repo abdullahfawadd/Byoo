@@ -12,7 +12,7 @@ const previous = '1'.repeat(40);
 const id = '2464c1a7-a9f4-400f-9c08-9234e3c2dad3';
 const pkg = 'pk.byoo.mobile';
 const tag = 'byoo-latest';
-const info = { commit, easBuildId: id, sha256: 'b'.repeat(64), runUrl: 'https://example.org/run' };
+const info = { commit, versionName: '1.5.2', easBuildId: id, sha256: 'b'.repeat(64), runUrl: 'https://example.org/run' };
 const files = ['Byoo-latest.apk', 'Byoo-latest.apk.sha256', 'build-info.json'].map((name, index) => ({
   name, size: 8 + index, digest: 'sha256:' + String(index).repeat(64)
 }));
@@ -52,6 +52,8 @@ test('refuses altered workflow artifacts, incorrect commit, and debug provenance
   await writeManifest(data);
   assert.equal((await releaseFiles(dir, tag, commit)).files.length, 4);
   await assert.rejects(releaseFiles(dir, tag, previous));
+  await writeManifest({ ...data, versionName: 'unknown' });
+  await assert.rejects(releaseFiles(dir, tag, commit), /Invalid release version/);
   await writeFile(metadata, JSON.stringify({ ...data, profile: 'gradle-debug' }));
   await assert.rejects(releaseFiles(dir, tag, commit));
   const standalone = { ...data, profile: 'gradle-standalone', easBuildId: null, embeddedBundle: 'Hermes',
@@ -106,7 +108,9 @@ test('stages all three files before changing names, verifies promotion and skips
   assert.deepEqual(gh.trace.slice(0, 3).map(t => t.split(':')[0]), ['upload', 'upload', 'upload']);
   assert.equal(await gh.tagCommit(tag), commit);
   assert.deepEqual((await gh.assets()).map(a => a.name), files.map(f => f.name));
-  assert.equal(gh.release.prerelease, true);
+  assert.equal(gh.release.prerelease, false);
+  assert.equal(gh.release.make_latest, 'true');
+  assert.equal(gh.release.name, 'Byoo Android v1.5.2');
   const writes = gh.trace.length;
   await promote(gh, tag, { ...info, commit: previous }, files);
   assert.equal(gh.trace.length, writes);
@@ -138,6 +142,7 @@ test('a published version refuses any replacement and permits an identical retry
   assert.equal(gh.trace.length, 0);
   const first = remote({ sha: commit, draft: true, initial: [] });
   await promote(first, 'v1.0.0', info, files);
+  assert.equal(first.release.make_latest, 'false');
   const writes = first.trace.length;
   await promote(first, 'v1.0.0', info, files);
   assert.equal(first.trace.length, writes);
