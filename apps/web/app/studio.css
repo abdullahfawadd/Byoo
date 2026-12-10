@@ -335,28 +335,6 @@
 [data-theme="dark"] .atlas-cover .model-orbit { stroke: #aec9ed; }
 [data-theme="dark"] .atlas-cover .hub-label text { fill: #f4f1ea; }
 
-.atlas-cover .neighborhood-model[data-chapter="0"] > svg { opacity: 0; }
-
-.pantry-plate {
-  grid-area: 1 / 1;
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.pantry-plate img {
-  object-fit: cover;
-  object-position: center;
-  transition: transform 0.7s cubic-bezier(0.22, 0.75, 0.16, 1), opacity 0.45s ease;
-}
-
-.neighborhood-model:not([data-chapter="0"]) .pantry-plate img {
-  transform: scale(1.04);
-  opacity: 0;
-}
-
 .atlas-cover .neighborhood-model figcaption {
   grid-area: 2 / 1;
   border: 0;
@@ -390,7 +368,6 @@
   opacity: 1;
 }
 
-.neighborhood-model[data-story][data-chapter="0"] .model-orbit,
 .neighborhood-model[data-story]:not([data-chapter="2"]) .hub-label {
   opacity: 0;
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 
 const blocks = Array.from({ length: 81 }, (_, index) => {
   const column = index % 9 - 4;
@@ -37,12 +36,10 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
     return ()=>{window.removeEventListener("scroll",queue);window.removeEventListener("resize",queue);motion.removeEventListener("change",queue);cancelAnimationFrame(frame)};
   },[scrollDriven]);
   const [radius, setRadius] = useState(2.5);
+  const [previewedRadius, setPreviewedRadius] = useState(false);
   const id = useId().replaceAll(":", "");
   return <figure className="neighborhood-model" ref={figure} data-chapter={chapter} data-story={scrollDriven || undefined}>
-    {scrollDriven && <div className="pantry-plate" aria-hidden="true">
-      <Image src="/pantry/pantry-cover.webp" alt="" fill sizes="(max-width:1270px) 91vw, 1160px" priority/>
-    </div>}
-    <svg viewBox="0 0 640 430" role="img" aria-hidden={scrollDriven && chapter === 0 || undefined} aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
+    <svg viewBox="0 0 640 430" role="img" aria-label={`Illustrated neighborhood with a ${radius} km radius around the collection hub`}>
       <defs>
         <pattern id={id+"grid"} width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 32 0 64 16 32 32Z" className="map-gridline" fill="none" strokeWidth=".75"/></pattern>
         <g id={id+"tree"}><path d="M0 1v6" className="map-tree-trunk"/><circle r="3.4" cy="-1" className="map-tree-canopy"/></g>
@@ -53,7 +50,7 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
           const inside = distance <= radius * .61;
           const hub = column === 0 && row === 0;
           const park = (column * 7 + row * 5) % 8 === 0 && !hub;
-          return <g key={column+","+row} transform={`translate(${x} ${y})`} className="district-block" data-hub={hub || undefined} data-inside={(chapter>0 ? inside : column===-1 && row===0) || undefined}>
+          return <g key={column+","+row} transform={`translate(${x} ${y})`} className="district-block" data-hub={hub || undefined} data-inside={(chapter > 0 || previewedRadius ? inside : column === -1 && row === 0) || undefined}>
             <path d="m0 -13 26 13 -26 13 -26 -13Z" className={park ? "district-park" : "district-lot"} strokeWidth=".55"/>
             {park ? <>{[-9,1,10].map((offset,i)=><use key={offset} href={"#"+id+"tree"} x={offset} y={i%2 ? -3 : 1}/>)}</> :
               <g transform={hub ? "scale(1.28)" : undefined}>
@@ -73,9 +70,9 @@ export function NeighborhoodModel({ scrollDriven = false }: { scrollDriven?: boo
         <text x="43" y="-99" fontSize="13">Collection hub</text></g>
       </g>
     </svg>
-    <figcaption><div><span>{scrollDriven && chapter === 0 ? "Neighborhood preview" : scrollDriven ? chapterNames[chapter] : "Radius preview"}</span></div>
+    <figcaption><div><span>{scrollDriven && !(chapter === 0 && previewedRadius) ? chapterNames[chapter] : "Radius preview"}</span></div>
       <div className="model-options" role="group" aria-label="Preview discovery radius">{[2.5,5,10].map(value=>
-        <button key={value} type="button" aria-pressed={(!scrollDriven || chapter > 0) && radius===value} onClick={()=>{setRadius(value);if(scrollDriven)setChapter(1)}}>{value} km</button>)}</div>
+        <button key={value} type="button" aria-pressed={radius === value} onClick={() => { setRadius(value); setPreviewedRadius(true); }}>{value} km</button>)}</div>
     </figcaption>
   </figure>;
 }

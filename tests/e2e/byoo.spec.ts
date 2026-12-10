@@ -39,6 +39,14 @@ test("landing, catalog and the Islamabad map stay usable across desktop and mobi
   await expect(page.getByRole("heading",{name:/better buying,\s*together\./i})).toBeVisible();
   await expect(page.getByText("Rs 680 saved",{exact:true})).toBeVisible();
   await expect(page.getByText("Loading neighborhood pools…")).toHaveCount(0);
+  const preview = page.getByRole("group", {name:"Preview discovery radius"});
+  const model = page.getByRole("img", {name:/illustrated neighborhood/i});
+  await expect(model).toHaveCSS("opacity", "1");
+  await expect(preview.getByRole("button",{name:"2.5 km"})).toHaveAttribute("aria-pressed","true");
+  await preview.getByRole("button",{name:"10 km",exact:true}).click();
+  await expect(model).toHaveAccessibleName(/10 km/);
+  await expect(preview.getByRole("button",{name:"10 km",exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({path:"artifacts/qa/web-landing-desktop.png",fullPage:true});
   await page.getByRole("link",{name:"Find a pool"}).first().click();
   await expect(page.getByRole("heading",{name:"Buy with your neighborhood."})).toBeVisible();

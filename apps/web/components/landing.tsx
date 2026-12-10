@@ -45,8 +45,8 @@ const riceExample = {
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
 const revealProps = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
+  initial: { y: 12 },
+  whileInView: { y: 0 },
   viewport: { once: true, amount: 0.16 },
   transition: { duration: 0.55, ease: easeOutExpo },
 };
@@ -81,8 +81,8 @@ export function Landing() {
           <div className="container hero-layout">
             <motion.div
               className="hero-copy"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ y: 12 }}
+              animate={{ y: 0 }}
               transition={{ duration: 0.6, ease: easeOutExpo }}
             >
               <h1 id="front-title">
@@ -103,12 +103,7 @@ export function Landing() {
               </div>
             </motion.div>
 
-            <motion.figure
-              className="hero-pantry"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.48, ease: easeOutExpo }}
-            >
+            <figure className="hero-pantry">
               <Image
                 src="/pantry/pantry-cover.webp"
                 alt="Basmati rice and chana daal with Byoo’s patterned pantry bags"
@@ -116,7 +111,7 @@ export function Landing() {
                 sizes="(max-width: 768px) 90vw, 56vw"
                 priority
               />
-            </motion.figure>
+            </figure>
           </div>
         </section>
 
