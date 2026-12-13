@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   total: { paddingTop: 12, marginTop: 1, borderTopWidth: 1 },
   savings: { ...between, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14 },
   pack: { width: 68, height: 74, borderRadius: 14 },
-  pool: { gap: 12, padding: 16, borderRadius: 24, borderWidth: 1, marginBottom: 12 },
-  cover: { width: 76, height: 80, borderRadius: 16 },
+  pool: { gap: 12, padding: 14, borderRadius: 12, borderBottomWidth: 1, marginBottom: 6 },
+  cover: { width: 84, height: 92, borderRadius: 14, borderTopLeftRadius: 34 },
   pctPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
 });

@@ -203,6 +203,24 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
   </Panel>;
 }
 
+function SandboxSummary({orders}:{orders:LedgerOverview["orders"]}){
+  const payments=orders.flatMap(order=>order.payment?[order.payment]:[]);
+  const paid=payments.filter(payment=>payment.paidAt);
+  const amount=paid.reduce((sum,payment)=>sum+payment.amount,0);
+  const refunds=paid.reduce((sum,payment)=>sum+payment.refunded,0);
+  return <Panel title="Stripe sandbox">
+    {!payments.length?<Empty>No Stripe test payments recorded.</Empty>:<dl className="facts money-facts">
+      <div><dt>Confirmed gross</dt><dd>{formatPkr(amount)}</dd></div>
+      <div><dt>Confirmed payments</dt><dd>{paid.length}</dd></div>
+      <div><dt>Awaiting confirmation</dt><dd>{payments.filter(p=>!p.paidAt&&!["failed","canceled"].includes(p.state)).length}</dd></div>
+      <div><dt>Refunded</dt><dd>{formatPkr(refunds)}</dd></div>
+      <div><dt>Partial refunds</dt><dd>{payments.filter(p=>p.state==="partial_refund").length}</dd></div>
+      <div><dt>Disputed</dt><dd>{payments.filter(p=>p.state==="disputed").length}</dd></div>
+      <div><dt>Transfers</dt><dd>{payments.filter(p=>p.transferState==="transferred").length}</dd></div>
+    </dl>}
+  </Panel>;
+}
+
 export function LedgerView() {
   const ledger = useRecords<LedgerOverview>("/admin/ledger");
   return <><Heading title="Payments and settlement" description="Local accounting in PKR, including historical simulations. Stripe sandbox statuses reflect the last provider sync."/>
@@ -211,6 +229,7 @@ export function LedgerView() {
         <Metric label="Released" value={formatPkr(d.totals.released)} icon={<CircleCheck size={19}/>}/>
         <Metric label="Refunded" value={formatPkr(d.totals.refunded)} icon={<HandCoins size={19}/>}/>
         <Metric label="Ledger residual" value={formatPkr(d.totals.residual)} icon={<BarChart3 size={19}/>} tone={d.totals.residual !== 0 ? "attention" : undefined}/></div>
+      <SandboxSummary orders={d.orders}/>
       <OrderLedger data={d}/>
       <Panel title="Local accounting balances"><dl className="facts money-facts">
         {([["Supplier", d.totals.supplier], ["LBI margin", d.totals.lbi], ["Platform fees", d.totals.platform]] as const)

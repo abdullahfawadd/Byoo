@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
   instruction: { padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
   instructionIcon: { width: 45, height: 45, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#253d59' },
+  protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#13513c' },
   protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#262f42', justifyContent: 'center', alignItems: 'center' },
   passSlots: { flexDirection: 'row', gap: 9 },
   passSlot: { flex: 1, height: 56, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

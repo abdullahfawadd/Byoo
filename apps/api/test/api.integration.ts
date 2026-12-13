@@ -1,3 +1,5 @@
+import type Stripe from "stripe";
+import { reconcile } from "../src/payments.js";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -151,6 +153,42 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   await evaluate(expired.id);const refunded=await expect("/escrow/orders/"+o.id,undefined,token);
   assert.equal(refunded.ledgerState,"REFUNDED_SIMULATED");assert.equal(refunded.refundedAmount,213000);
   assert.equal((await expect("/admin/ledger",undefined,platform)).totals.residual,0);
+  await t.test("provider snapshots are idempotent across duplicate, stale, disputed and refunded deliveries",async()=>{
+    const pool=await db.pool.create({data:{productId:await product(2),creatorId:u.json.user.id,sector:"G-9",
+      status:"THRESHOLD_MET",moq:2,quantity:2,lat:33.6875,lng:73.0357,wholesale:209000,retail:245000,
+      expiresAt:new Date(Date.now()+hours(2)),checkoutDeadline:new Date(Date.now()+hours(1))}});
+    const order=await db.order.create({data:{poolId:pool.id,userId:u.json.user.id,quantity:2,wholesale:209000,retail:245000}});
+    const orderId=order.id, intent="pi_"+orderId,amount=422000;
+    await db.stripePayment.create({data:{orderId,amount,intent}});
+    const charge={id:"ch_"+orderId,amount,currency:"pkr",captured:true,paid:true,disputed:false,livemode:false,
+      payment_intent:intent,created:Math.floor(Date.now()/1000),amount_refunded:0,receipt_url:null};
+    const snapshot={id:intent,amount,currency:"pkr",amount_received:amount,status:"succeeded",livemode:false,
+      metadata:{orderId},latest_charge:charge};
+    const provider={paymentIntents:{retrieve:async()=>snapshot}} as unknown as Stripe;
+    const deliver=(kind:string)=>reconcile(provider,intent,{id:orderId+kind,kind,objectId:intent});
+    const read=()=>db.stripePayment.findUniqueOrThrow({where:{orderId}});
+    await Promise.all([deliver("payment_intent.succeeded"),deliver("payment_intent.succeeded")]);
+    await deliver("payment_intent.payment_failed");
+    assert.equal((await read()).state,"paid");
+    assert.equal(await db.ledgerEntry.count({where:{orderId,action:"STRIPE_TEST_CAPTURE"}}),2);
+    assert.equal(await db.stripeEvent.count({where:{orderId}}),2);
+    charge.disputed=true;
+    await deliver("charge.dispute.created");
+    assert.equal((await read()).state,"disputed");
+    await expect("/lbi/pools/"+pool.id+"/approve",{},lbi,409);
+    charge.disputed=false;
+    charge.amount_refunded=209000;
+    await deliver("refund.updated");
+    assert.equal((await read()).state,"partial_refund");
+    charge.amount_refunded=amount;
+    await deliver("charge.refunded");
+    assert.equal((await read()).state,"refunded");
+    assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).refunded,amount);
+    assert.equal((await db.ledgerEntry.aggregate({where:{orderId},_sum:{amount:true}}))._sum.amount,0);
+    snapshot.amount++;
+    await assert.rejects(deliver("mismatch"),{code:"STRIPE_MISMATCH"});
+    assert.equal(await db.stripeEvent.count({where:{orderId,kind:"mismatch"}}),0);
+  });
   // Render may restart after the wall-clock expiry but before the next lifecycle sweep.
   const stale=await db.pool.findFirstOrThrow({where:{status:"FORMING",sector:"G-9",productId:"RICE-5KG"}});
   const refresh=process.env.BYOO_REFRESH_DEMO_POOLS;

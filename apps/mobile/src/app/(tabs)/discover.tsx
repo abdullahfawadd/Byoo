@@ -76,7 +76,8 @@ export default function Discover() {
       </Pressable>
     </View>
     <View style={[between, { alignItems: 'flex-end' }]}><View style={{ flex: 1, gap: 1 }}>
-      <T kind="mono" color={colors.muted}>{sectorLabel(sector).toUpperCase()} · ISLAMABAD</T><T kind="hero" accessibilityRole="header" style={{ fontSize: 41, lineHeight: 49 }}>The market</T>
+      <T kind="small" color={colors.muted}>Islamabad · {sectorLabel(sector)}</T>
+      <T kind="hero" accessibilityRole="header" style={{ fontSize: 33, lineHeight: 40 }}>{mode==='Catalog'?'Pantry':mode==='Map'?'Pool map':mode==='Sectors'?'Sectors':'Near you'}</T>
     </View><View style={[row, { gap: 4 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Search the market" accessibilityState={{ expanded: searchOpen }}
         onPress={() => { if (searchOpen) setSearch(''); setSearchOpen(!searchOpen); }}

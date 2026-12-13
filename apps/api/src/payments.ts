@@ -27,7 +27,7 @@ payments.post("/payments/intent",async(req,res)=>{
     const pool=await lockPool(tx,order.poolId);
     const current=await tx.order.findUniqueOrThrow({where:{id:orderId}});
     check(current.status==="PLEDGED" && current.escrowState==="PENDING_CHECKOUT" && pool.status==="THRESHOLD_MET" &&
-      pool.checkoutDeadline && pool.checkoutDeadline>new Date(),409,"CHECKOUT_WINDOW_CLOSED","Checkout is closed.");
+      pool.expiresAt>new Date() && pool.checkoutDeadline && pool.checkoutDeadline>new Date(),409,"CHECKOUT_WINDOW_CLOSED","Checkout is closed.");
     return tx.stripePayment.upsert({where:{orderId},create:{orderId,amount:total(current)},update:{}});
   });
   // An order has exactly one intent across devices and client retries. Never cache the secret in Replay.
@@ -50,7 +50,7 @@ export function paymentState(intent:Stripe.PaymentIntent,charge:Stripe.Charge|nu
   if(charge.amount_refunded===intent.amount)return "refunded";
   return charge.amount_refunded?"partial_refund":"paid";
 }
-async function reconcile(stripe:Stripe,intentId:string,event?:Delivery) {
+export async function reconcile(stripe:Stripe,intentId:string,event?:Delivery) {
   const payment=await db.stripePayment.findUnique({where:{intent:intentId},include:{order:true}});
   if(!payment)return;
   const {orderId,order}=payment;
@@ -74,14 +74,17 @@ async function reconcile(stripe:Stripe,intentId:string,event?:Delivery) {
     }
     let refundTarget=row.refundTarget;
     if(!row.paidAt){
-      const timely=current.status==="PLEDGED" && pool.status==="THRESHOLD_MET" && pool.checkoutDeadline && pool.checkoutDeadline>new Date();
+      const timely=pool.expiresAt>new Date() && current.status==="PLEDGED" && pool.status==="THRESHOLD_MET" && pool.checkoutDeadline && pool.checkoutDeadline>new Date();
       await post(tx,current,"STRIPE_TEST_CAPTURE",{CONSUMER:-row.amount,CONSUMER_HOLD:row.amount},null);
       await tx.order.update({where:{id:orderId},data:{method:"STRIPE",escrowState:"HOLD_SIMULATED",...(timely?{status:"ESCROW_HELD"}:{})}});
       if(!timely)refundTarget=row.amount;
     }
     const refunded=charge.amount_refunded;
+    check(charge.currency==="pkr" && charge.amount===row.amount && !charge.livemode && charge.payment_intent===pi.id,
+      409,"CHARGE_MISMATCH","Review provider charge.");
     check(refunded>=row.refunded && refunded<=row.amount,409,"REFUND_MISMATCH","Review provider refunds.");
     if(refunded>row.refunded){
+      check(refunded===row.amount || refunded<=order.quantity*order.wholesale,409,"REFUND_MISMATCH","Review the fee allocation.");
       const updated=await tx.order.findUniqueOrThrow({where:{id:orderId}});
       await postRefund(tx,updated,refunded-row.refunded,null);
     }
@@ -143,7 +146,15 @@ payments.post("/admin/payments/:action",async(req,res)=>{
     const account=await stripe.accounts.retrieve(destination);
     check(account.capabilities?.transfers==="active",409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
     const amount=subtotalSplit(p.order.quantity*p.order.wholesale-p.refunded).supplier;
-    const t=await stripe.transfers.create({amount,currency:"pkr",destination,source_transaction:p.charge,transfer_group:pool.id,
+    check(amount>0,409,"NO_BALANCE","There is no supplier balance.");
+    // A prior response may have been lost after Stripe committed the transfer.
+    // Check the provider even after its idempotency retention window.
+    const prior=await stripe.transfers.list({transfer_group:pool.id,limit:100});
+    check(!prior.has_more,409,"REVIEW_TRANSFERS","Reconcile the complete provider transfer list before release.");
+    const existing=prior.data.find(t=>t.source_transaction===p.charge);
+    check(!existing || (existing.destination===destination && existing.amount===amount && existing.currency==="pkr" &&
+      existing.metadata.orderId===orderId && !existing.amount_reversed),409,"TRANSFER_MISMATCH","Review the existing transfer.");
+    const t=existing??await stripe.transfers.create({amount,currency:"pkr",destination,source_transaction:p.charge,transfer_group:pool.id,
       metadata:{orderId}},{idempotencyKey:"supplier-"+orderId});
     await tx.stripePayment.update({where:{orderId},data:{destination,transfer:t.id,transferState:"transferred"}});
     await audit(tx,pool.id,user.id,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount});

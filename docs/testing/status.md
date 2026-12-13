@@ -2,7 +2,7 @@
 
 ## V3 sandbox branch
 
-Fresh WSL PostgreSQL 17 / PostGIS and Redis databases passed migration and all three API integration checks. These tests retain historical ledger fixtures. They do not exercise provider charges. The Playwright layout pass covered 25 route and viewport combinations without horizontal overflow, including the disconnected operations state. Native Android export is separate from APK verification.
+Fresh WSL PostgreSQL 17 / PostGIS and Redis databases passed migration and all four API integration checks, including duplicated and out-of-order events with controlled Stripe snapshots. These tests retain historical ledger fixtures. They do not exercise provider charges. The Playwright layout pass covered 25 route and viewport combinations without horizontal overflow, including the disconnected operations state. The two Playwright scenarios passed separately against production web builds and local services. The checkout test verifies disabled Stripe handling and continues with explicitly seeded historical records. All 25 unit tests passed. Native Android export is separate from APK verification.
 
 ## Prior releases
 
