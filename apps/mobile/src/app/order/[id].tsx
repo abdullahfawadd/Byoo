@@ -2,14 +2,14 @@ import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
-import type { Order, PaymentMethod, Tracker } from '@byoo/contracts';
+import type { Order, Tracker } from '@byoo/contracts';
 import { CollectionPass } from '@/components/collection-pass';
-import { JazzCashSandbox } from '@/components/jazzcash-sandbox';
+import { initStripe, initPaymentSheet, presentPaymentSheet } from '@stripe/stripe-react-native';
 import { AuthGate, QuoteRows } from '@/components/market';
 import { Reveal } from '@/components/motion';
 import { ReviewSheet, Timeline } from '@/components/order-ledger';
 import { ProductPhoto } from '@/components/product-photo';
-import { Badge, Back, Button, Card, Chip, ErrorLine, Page, Pair, Status, T, row } from '@/components/ui';
+import { Badge, Back, Button, Card, ErrorLine, Page, Pair, Status, T, row } from '@/components/ui';
 import { ApiError, api, requestKey } from '@/lib/api';
 import { money, remaining } from '@/lib/format';
 import { useLivePool } from '@/lib/live';
@@ -18,7 +18,6 @@ import { enablePush } from '@/lib/push';
 import { useAction, useResource, useScreenClock } from '@/lib/resource';
 import { useByoo } from '@/lib/state';
 
-const wallets: Record<PaymentMethod, string> = { JAZZCASH: 'JazzCash', EASYPAISA: 'Easypaisa' };
 
 function CollectionHub({ order, refresh }: { order: Order; refresh: () => void }) {
   const { colors, user } = useByoo();
@@ -50,7 +49,7 @@ export default function OrderScreen() {
   const resource = useResource<Order>(user ? '/escrow/orders/'+encodeURIComponent(id) : null, 15000, user?.id);
   const order = resource.data;
   const tracker = useResource<Tracker>(order ? '/pools/'+order.pool.id+'/tracker' : null, 15000);
-  const [method, setMethod] = useState<PaymentMethod>('JAZZCASH');
+  const [submitted,setSubmitted]=useState(false);
   const [showReview, setReview] = useState(false);
   const [dismiss, setDismiss] = useState(false);
   const checkout = useAction();
@@ -72,11 +71,17 @@ export default function OrderScreen() {
       refresh();
       throw new Error('Checkout has closed. Check the latest order status.');
     }
-    const signature = [user?.id, id, method].join('|');
+    const signature = [user?.id, id].join('|');
     if (key.current.signature !== signature) key.current = { signature, id: requestKey() };
     try {
-      const updated = await api<Order>('/escrow/checkout', { orderId:id, method }, key.current.id);
-      resource.replace(updated);
+      const config=await api<{publishableKey:string;clientSecret:string}>('/payments/intent',{orderId:id},key.current.id);
+      await initStripe({publishableKey:config.publishableKey,urlScheme:'byoo'});
+      const setup=await initPaymentSheet({merchantDisplayName:'Byoo · Test payment',paymentIntentClientSecret:config.clientSecret,returnURL:'byoo://stripe-redirect'});
+      if(setup.error)throw new Error(setup.error.message);
+      const result=await presentPaymentSheet();
+      if(result.error)throw new Error(result.error.message);
+      setSubmitted(true);
+      refresh();
       setReview(false);
       void tracker.refresh();
     } catch (error) {
@@ -111,25 +116,23 @@ export default function OrderScreen() {
           {joined==='1'&&<T kind="label" accessibilityLiveRegion="polite">Your pledge has been added.</T>}
           <Pair label="Group progress" value={order.pool.currentQuantity+' of '+order.pool.targetMoq+' units'}/>
           <Pair label="Pool status" value={poolLabel(order.pool.status)}/>
-          <Pair label="Payment" value={paymentLabels[order.ledgerState]}/>
+          <Pair label="Payment" value={order.payment ? 'Stripe test · '+order.payment.state.replaceAll('_',' ') : order.method?'Historical demo':paymentLabels[order.ledgerState]}/>
         </View>
         {ready&&<CollectionHub order={order} refresh={refresh}/>}
         {checkoutAvailable&&deadline&&<Card>
-          <T kind="subhead">Simulated checkout</T>
-          <T kind="small" color={colors.muted}>Choose a simulated wallet to confirm your order.</T>
+          <T kind="subhead">Stripe sandbox</T>
+          <T kind="small" color={colors.muted}>No real money moves. Use test cards only.</T>
           <Pair label="Time left" value={remaining(deadline, now)}/>
-          <View style={[row,{flexWrap:'wrap'}]}>
-            {(Object.keys(wallets) as PaymentMethod[]).map(wallet=><Chip key={wallet} active={method===wallet} label={wallets[wallet]} onPress={()=>{setMethod(wallet);checkout.setError('');}}/>)}
-          </View>
+          {submitted&&order.payment?.state!=='failed'&&<T accessibilityLiveRegion="polite">Waiting for Stripe confirmation. Pull down to refresh.</T>}
           <Button label="Review checkout" onPress={()=>{checkout.setError('');setReview(true);}}/>
         </Card>}
         {!showReview&&<ErrorLine message={checkout.error}/>}
         <ReviewSheet title="Review checkout" visible={showReview} close={()=>setReview(false)} busy={checkout.busy}>
           <T color={colors.muted}>{order.pool.product.name} · {order.quantity} × {order.pool.product.unit}</T>
           <QuoteRows quote={order}/>
-          <Pair label="Simulated wallet" value={wallets[method]}/>
+          <Pair label="Provider" value="Stripe sandbox"/>
           <ErrorLine message={checkout.error || (!checkoutAvailable ? 'Checkout has closed.' : undefined)}/>
-          <Button label="Confirm simulated payment" busy={checkout.busy} disabled={!checkoutAvailable} onPress={()=>void checkout.run(pay)}/>
+          <Button label="Pay with Stripe · Test" busy={checkout.busy} disabled={!checkoutAvailable} onPress={()=>void checkout.run(pay)}/>
         </ReviewSheet>
         {order.status==='PLEDGED'&&order.pool.status==='FORMING'&&<Card>
           <T kind="subhead">Waiting for the group</T>
@@ -137,11 +140,14 @@ export default function OrderScreen() {
         </Card>}
         {!checkoutAvailable && order.status==='PLEDGED' && order.pool.status==='THRESHOLD_MET' && <T color={colors.muted}>The checkout deadline has passed. The tracker will update when the pool finishes processing unpaid orders.</T>}
         {order.paymentReference&&<Card>
-          <Reveal identity={order.ledgerState}><View style={row}><ShieldCheck color={colors.success}/><T kind="subhead">Payment receipt</T></View></Reveal>
-          <Pair label="Wallet" value={order.method ? wallets[order.method] : 'Simulated payment'}/>
+          <Reveal identity={order.ledgerState}><View style={row}><ShieldCheck color={colors.success}/><T kind="subhead">Payment details</T></View></Reveal>
+          <Pair label="Provider" value={order.payment?'Stripe sandbox':'Historical demo'}/>
+          {order.payment?.paidAt&&<Pair label="Paid" value={new Date(order.payment.paidAt).toLocaleString()}/>}
+          {order.payment?.receipt&&<Button secondary label="Open Stripe receipt" onPress={()=>void Linking.openURL(order.payment!.receipt!)}/>}
+          <Pair label="Total" value={money(order.totalPayable)}/>
           <T selectable kind="mono">{order.paymentReference}</T>
         </Card>}
-        <Card><T kind="subhead">Your order</T><QuoteRows quote={order}/>{order.refundedAmount>0&&<Pair label="Simulated refund" value={money(order.refundedAmount)}/>}</Card>
+        <Card><T kind="subhead">Your order</T><QuoteRows quote={order}/>{order.refundedAmount>0&&<Pair label="Refund" value={money(order.refundedAmount)}/>}</Card>
         {joined==='1'&&!local.pushEnabled&&!dismiss&&<Card>
           <T kind="subhead">Get pool updates</T>
           <T color={colors.muted}>Receive a notification when checkout or collection is ready.</T>
@@ -149,7 +155,6 @@ export default function OrderScreen() {
           <Button label="Enable notifications" busy={push.busy} onPress={()=>void push.run(async()=>{await enablePush();setLocal({pushEnabled:true});})}/>
           <Button secondary label="Maybe later" onPress={()=>setDismiss(true)}/>
         </Card>}
-        <JazzCashSandbox key={user.id+':'+id} orderId={id} eligible={checkoutAvailable}/>
         <Card><T kind="subhead">Pool timeline</T>
           <Status loading={tracker.loading&&!tracker.data} error={tracker.error} refresh={tracker.refresh} empty={tracker.data?.events.length===0?'The first milestone will appear here.':undefined}/>
           {tracker.data&&<Timeline events={tracker.data.events}/>}

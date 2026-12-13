@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db,hours,Prisma,type Tx } from "./db.js";
 import { actor,check,lockPool,audit,mutate,milestone,scopeAdmin } from "./http.js";
 import { poolView,poolInclude,orderView,orderInclude,categoryView,productView,fetchOrder,fetchPool,notificationView,disputeView,disputeInclude } from "./views.js";
-import { hold,codeFor } from "./ledger.js";
+import { codeFor } from "./ledger.js";
 import { features,predict,nearbyCompetitors } from "./ai.js";
 import type { Pool,Sector,User } from "./generated/prisma/client.js";
 
@@ -106,17 +106,6 @@ consumer.get("/pools/:id/tracker",async(req,res)=>{
   const timeline=["FORMING","THRESHOLD_MET","LBI_APPROVED","DISPATCHED_SIMULATED","DELIVERED_AT_HUB","COMPLETED","CANCELLED_EXPIRED","CANCELLED_MAX_RADIUS_UNVIABLE","CANCELLED_LBI_REJECTED","RADIUS_EXPANDED"];
   const events=await db.audit.findMany({where:{poolId:pool.id,type:{in:timeline}},orderBy:{createdAt:"asc"}});
   res.json({pool,events:events.map(e=>({id:e.id,type:e.type,label:e.type.toLowerCase().replaceAll("_"," "),timestamp:e.createdAt.toISOString()}))});
-});
-consumer.post("/escrow/checkout",async(req,res)=>{
-  const a=actor(req).user;
-  const b=z.object({orderId:id,method:z.enum(["JAZZCASH","EASYPAISA"])}).parse(req.body);
-  res.json(await mutate(req,"checkout",async tx=>{
-    const order=await tx.order.findFirstOrThrow({where:{id:b.orderId,userId:a.id}});
-    const pool=await lockPool(tx,order.poolId);
-    check(pool.status==="THRESHOLD_MET" && pool.checkoutDeadline && pool.checkoutDeadline>new Date(),409,"CHECKOUT_WINDOW_CLOSED","Checkout is available after MOQ and before its deadline.");
-    await hold(tx,order,b.method,a.id);
-    return fetchOrder(tx,order.id);
-  }));
 });
 consumer.get(["/escrow/orders/:id","/orders/:id"],async(req,res)=>res.json(orderView(await db.order.findFirstOrThrow({where:{id:routeId(req),userId:actor(req).user.id},include:orderInclude}))));
 consumer.get("/orders/:id/handover",async(req,res)=>{

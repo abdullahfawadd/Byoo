@@ -5,7 +5,7 @@ import { ArrowUpRight } from 'lucide-react-native';
 import { isActivePledge, type Order } from '@byoo/contracts';
 import { Badge, Button, Page, Status, T, between, row } from '@/components/ui';
 import { AuthGate, sectorLabel } from '@/components/market';
-import { ScalePress } from '@/components/motion';
+import { ScalePress, ProgressBar } from '@/components/motion';
 import { ProductPhoto } from '@/components/product-photo';
 import { useResource, useScreenClock } from '@/lib/resource';
 import { useByoo } from '@/lib/state';
@@ -24,8 +24,12 @@ export default function MyPools() {
   const list = orders.data?.filter(order => completed(order) === (tab === 'History')).map(order=>({order, progress:orderProgress(order,now)}));
   if (tab === 'Active') list?.sort((a,b)=>a.progress.priority-b.progress.priority);
 
+  const active=orders.data?.filter(order=>!completed(order));
+  const ready=active?.filter(order=>order.status==='READY_FOR_PICKUP');
+  const due=active?.filter(order=>orderProgress(order,now).priority===1);
   return <Page refresh={orders.refresh} refreshing={orders.loading && Boolean(orders.data)}><View style={{ gap: 5 }}>
     <T kind="hero" accessibilityRole="header">My Pools</T>
+    {!!active?.length&&<T color={colors.muted}>{active.length} active · {ready?.length} ready to collect · {due?.length} awaiting checkout</T>}
   </View>
     {!user ? <AuthGate title="Your first pledge starts here" description="Sign in to follow a pool from your first pledge through checkout and collection."/> : <>
       <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.elevated, borderColor: colors.border }]}>{(['Active', 'History'] as const).map(label =>
@@ -38,13 +42,15 @@ export default function MyPools() {
       {list?.map(({order,progress}) => <ScalePress key={order.id} accessibilityRole="button" accessibilityLabel={`${order.pool.product.name}, ${progress.label}, ${progress.action}`}
         onPress={() => router.push({ pathname: '/order/[id]', params: { id: order.id } })}
         scaleTo={0.985}
-        style={[styles.order, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        style={[styles.order, { backgroundColor: progress.priority===0?colors.lavender:colors.background, borderColor: colors.border }]}>
         <View style={[row, { gap: 13 }]}><ProductPhoto product={order.pool.product} style={styles.photo}/>
           <View style={{ flex: 1, gap: 5 }}><Badge accent={progress.priority<2?'citrus':'lavender'}>{progress.label}</Badge><T kind="subhead">{order.pool.product.name}</T>
             <T kind="small" color={colors.muted}>{sectorLabel(order.pool.sector)} · {order.quantity} × {order.pool.product.unit}</T>
             {progress.priority===0&&<T kind="small" color={colors.muted}>{order.pool.hub.name}</T>}
             {progress.priority===2&&order.pool.status==='FORMING'&&<T kind="small" color={colors.muted}>{order.pool.currentQuantity} of {order.pool.targetMoq} units pledged</T>}
           </View></View>
+        {order.pool.status==='FORMING'&&<ProgressBar fraction={order.pool.currentQuantity/Math.max(1,order.pool.targetMoq)}/>}
+        {order.payment&&<T kind="small" color={colors.muted}>Stripe sandbox · {order.payment.state.replaceAll('_',' ')}</T>}
         <View style={[between, styles.orderFoot, { borderColor: colors.border }]}><T kind="label">{money(order.totalPayable)}</T><View style={[row, styles.action]}><T kind="label" color={colors.primaryDeep} style={{flexShrink:1}}>{progress.action}</T><ArrowUpRight size={17} color={colors.primaryDeep}/></View></View>
       </ScalePress>)}
       <Button label="Discover pools" arrow onPress={() => router.navigate('/discover')}/>
@@ -55,8 +61,8 @@ export default function MyPools() {
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', padding: 4, borderRadius: 999, borderWidth: 1, gap: 4 },
   tab: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  order: { padding: 16, borderRadius: 24, borderWidth: 1, gap: 14 },
+  order: { paddingVertical: 17, paddingHorizontal: 10, borderBottomWidth: 1, gap: 14 },
   orderFoot: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, flexWrap: 'wrap' },
   action: { flexShrink: 1 },
-  photo: { width: 76, height: 84, borderRadius: 16 },
+  photo: { width: 86, height: 96, borderRadius: 14, borderTopLeftRadius: 36 },
 });

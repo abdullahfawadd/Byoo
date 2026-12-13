@@ -1,19 +1,19 @@
 :root,
 [data-theme="light"] {
-  --primary: #253d59;
-  --primary-deep: #182b41;
-  --lavender: #e9eef4;
-  --background: #f8f6f0;
+  --primary: #13513c;
+  --primary-deep: #103d30;
+  --lavender: #e1efdf;
+  --background: #fbfaf4;
   --surface: #ffffff;
-  --elevated: #efebe1;
-  --text: #181715;
-  --muted: #5c574f;
-  --border: #e3ddd1;
-  --coral: #f2a68a;
-  --citrus: #f3e1b6;
-  --accent-ink: #181715;
+  --elevated: #f1efe3;
+  --text: #182d25;
+  --muted: #526258;
+  --border: #dce2d6;
+  --coral: #ffaa80;
+  --citrus: #ffe295;
+  --accent-ink: #182d25;
   --on-primary: #ffffff;
-  --success: #253d59;
+  --success: #13513c;
   --warning: #9a5b13;
   --error: #b83227;
   --info: #1d5b79;
@@ -28,20 +28,20 @@
 }
 
 [data-theme="dark"] {
-  --primary: #aec9ed;
-  --primary-deep: #c6daf3;
-  --lavender: #222c3b;
-  --background: #12110f;
-  --surface: #1b1916;
-  --elevated: #26231e;
+  --primary: #9edeb9;
+  --primary-deep: #c3f4d4;
+  --lavender: #223d31;
+  --background: #101d18;
+  --surface: #192922;
+  --elevated: #23372c;
   --text: #f4f1ea;
   --muted: #a8a196;
   --border: #322e28;
-  --coral: #f2a68a;
-  --citrus: #f3e1b6;
-  --accent-ink: #181715;
+  --coral: #ffaa80;
+  --citrus: #ffe295;
+  --accent-ink: #182d25;
   --on-primary: #141c27;
-  --success: #aec9ed;
+  --success: #9edeb9;
   --warning: #f2c178;
   --error: #f2948a;
   --info: #7ec4de;
@@ -57,20 +57,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --primary: #aec9ed;
-    --primary-deep: #c6daf3;
-    --lavender: #222c3b;
-    --background: #12110f;
-    --surface: #1b1916;
-    --elevated: #26231e;
+    --primary: #9edeb9;
+    --primary-deep: #c3f4d4;
+    --lavender: #223d31;
+    --background: #101d18;
+    --surface: #192922;
+    --elevated: #23372c;
     --text: #f4f1ea;
     --muted: #a8a196;
     --border: #322e28;
-    --coral: #f2a68a;
-    --citrus: #f3e1b6;
-    --accent-ink: #181715;
+    --coral: #ffaa80;
+    --citrus: #ffe295;
+    --accent-ink: #182d25;
     --on-primary: #141c27;
-    --success: #aec9ed;
+    --success: #9edeb9;
     --warning: #f2c178;
     --error: #f2948a;
     --info: #7ec4de;

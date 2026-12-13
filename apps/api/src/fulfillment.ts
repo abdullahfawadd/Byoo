@@ -24,7 +24,8 @@ ops.post("/lbi/pools/:id/approve",async(req,res)=>{
     scopeAdmin(a,p.sector);
     check(p.status==="THRESHOLD_MET",409,"INVALID_TRANSITION","This pool is not pending approval.");
     const held=await tx.order.aggregate({where:{poolId:p.id,status:"ESCROW_HELD",escrowState:"HOLD_SIMULATED"},_sum:{quantity:true}});
-    check(held._sum.quantity===p.moq,409,"CHECKOUT_INCOMPLETE","All MOQ units must have simulated holds.");
+    const blocked=await tx.stripePayment.count({where:{order:{poolId:p.id,status:"ESCROW_HELD"},state:{not:"paid"}}});
+    check(!blocked && held._sum.quantity===p.moq,409,"CHECKOUT_INCOMPLETE","All units require confirmed checkout.");
     const stocks=await tx.$queryRaw<{supplierId:string;score:number}[]>`SELECT st."supplierId", ST_Distance(ST_SetSRID(ST_MakePoint(s.lng,s.lat),4326)::geography,p.center)/1000*1.5+(5-s.rating)*20 AS score FROM "Stock" st JOIN "Supplier" s ON s.id=st."supplierId" CROSS JOIN "Pool" p WHERE p.id=${p.id}::uuid AND st."productId"=p."productId" AND st.available>=p.quantity AND s.active ORDER BY score,s.id LIMIT 1 FOR UPDATE OF st`;
     const best=stocks[0];
     if(!best){await audit(tx,p.id,a.id,"NO_ELIGIBLE_SUPPLIER_FOUND");return null}

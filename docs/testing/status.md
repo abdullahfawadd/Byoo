@@ -1,5 +1,17 @@
 # Verification ledger
 
+## V3 sandbox branch
+
+Fresh WSL PostgreSQL 17 / PostGIS and Redis databases passed migration and all five API integration checks, including mobile verifier and replay checks plus duplicated and out-of-order events with controlled Stripe snapshots. These tests retain historical ledger fixtures. They do not exercise provider charges. The Playwright layout pass covered 25 route and viewport combinations without horizontal overflow, including the disconnected operations state. The two Playwright scenarios passed separately against production web builds and local services. The checkout test verifies disabled Stripe handling and continues with explicitly seeded historical records. All 25 unit tests passed. Native Android export is separate from APK verification.
+
+### Illustrated Android candidate
+
+The c156dd1 ARM64 review build passed workflow 49141124525. The downloaded APK matched the build SHA-256. All 11 illustration and 18 catalog WebP files matched their source bytes. This was a debug-signed review build before the 1.6.0 version bump. It is not a public release. The local Windows x86 build encountered a Ninja path-length error.
+
+CI 49141624341 passed at bebe61c after the web icon import fix. The onboarding, sign-in and operations previews returned HTTP 200. Neon accepted Google sign-in initiation. Resend's delivery simulator reported delivery for a hosted sign-in code and a Neon SMTP test. Real mailbox verification, the OAuth return and provider checkout still need end-to-end validation.
+
+## Prior releases
+
 Status is based on executed tests in the development workspace. Evaluation on synthetic records and checks of hosted systems are recorded separately.
 
 ## Test design

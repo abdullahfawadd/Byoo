@@ -19,10 +19,9 @@ import { ArrowLeft, ArrowRight, Minus, Plus, RotateCcw } from 'lucide-react-nati
 
 import { router } from 'expo-router';
 import { useByoo } from '@/lib/state';
-import { EmptyMarketIllustration } from './illustrations';
 import { ScalePress } from './motion';
 
-export const face = { display: 'SoraBold', body: 'Inter', bold: 'InterBold', mono: 'DMMono' };
+export const face = { display: 'SoraBold', body: 'Inter', bold: 'InterBold', mono: 'InterBold' };
 type TextKind = 'hero' | 'title' | 'subhead' | 'body' | 'small' | 'label' | 'mono' | 'value';
 const type: Record<TextKind, TextStyle> = {
   hero: { fontFamily: face.display, fontSize: 36, lineHeight: 43, letterSpacing: -1.6 },
@@ -31,7 +30,7 @@ const type: Record<TextKind, TextStyle> = {
   body: { fontFamily: face.body, fontSize: 15, lineHeight: 23 },
   small: { fontFamily: face.body, fontSize: 13, lineHeight: 19 },
   label: { fontFamily: face.bold, fontSize: 14, lineHeight: 20 },
-  mono: { fontFamily: face.mono, fontSize: 12, lineHeight: 17, letterSpacing: 0.35 },
+  mono: { fontFamily: face.mono, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   value: { fontFamily: face.mono, fontSize: 22, lineHeight: 29, letterSpacing: -0.7 },
 };
 
@@ -93,7 +92,7 @@ export function Card({ children, style }: React.PropsWithChildren<{ style?: Styl
         {
           padding: 18,
           gap: 12,
-          borderRadius: 24,
+          borderRadius: 16,
           backgroundColor: colors.surface,
           borderColor: colors.border,
           borderWidth: 1,
@@ -223,7 +222,7 @@ export function Status({ loading, error, empty, refresh }: { loading?: boolean; 
   if (loading) return <View accessibilityLabel="Loading" style={{ padding: 24 }}><ActivityIndicator color={colors.primary} /></View>;
   return empty ? (
     <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
-      <EmptyMarketIllustration />
+      <Image accessible={false} source={require('../../assets/empty.webp')} style={{width:132,height:132,borderRadius:66,alignSelf:'center'}}/>
       <T color={colors.muted} style={{ textAlign: 'center', maxWidth: 280 }}>{empty}</T>
     </Card>
   ) : null;

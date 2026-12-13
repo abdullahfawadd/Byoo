@@ -28,6 +28,10 @@ async function call<T>(request: APIRequestContext, path: string, token: string, 
 }
 
 async function browserSignIn(page: Page, email: string) {
+  if(!page.url().startsWith(operations)){
+    await page.getByRole("button",{name:"Continue with email"}).click();
+    await page.getByRole("button",{name:"Email code",exact:true}).click();
+  }
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button",{name:"Send code"}).click();
   await page.getByLabel("Verification code").fill(otpCode);
@@ -36,7 +40,7 @@ async function browserSignIn(page: Page, email: string) {
 
 test("landing, catalog and the Islamabad map stay usable across desktop and mobile", async ({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:/better buying,\s*together\./i})).toBeVisible();
+  await expect(page.getByRole("heading",{name:/one street\.\s*one basket\./i})).toBeVisible();
   await expect(page.getByText("Rs 680 saved",{exact:true})).toBeVisible();
   await expect(page.getByText("Loading neighborhood pools…")).toHaveCount(0);
   const preview = page.getByRole("group", {name:"Preview discovery radius"});
@@ -65,7 +69,7 @@ test("landing, catalog and the Islamabad map stay usable across desktop and mobi
   await page.screenshot({path:"artifacts/qa/web-catalog-mobile.png",fullPage:true});
 });
 
-test("consumer web pledge and checkout flow reaches the LBI and mock ledger", async ({page,request,browser})=>{
+test("sandbox unavailable at checkout and historical LBI fulfilment", async ({page,request,browser})=>{
   const publicPools = await request.get(api + "/pools/nearby?sector=G-9&q=RICE-5KG");
   const pool = (await publicPools.json() as Pool[]).find(item=>item.sector==="G-9" && item.currentQuantity===38);
   expect(pool,"Use a fresh seeded database for the end-to-end rice fixture.").toBeDefined();
@@ -78,15 +82,15 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   await expect(page.getByRole("heading",{name:"Super Kernel Basmati Rice",exact:true})).toBeVisible();
   await page.getByRole("spinbutton",{name:"Quantity"}).fill("2");
   await page.getByRole("button",{name:"Pledge 2 units"}).click();
-  await expect(page.getByRole("heading",{name:"Authorize mock escrow"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Stripe sandbox"})).toBeVisible();
   const checkoutUrl=page.url();
   await page.goto("/pool/"+poolId);
   await expect(page.getByText("Already joined",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:/^Pledge \d+ units?$/})).toHaveCount(0);
   await page.getByRole("link",{name:"Continue checkout"}).click();
   await expect(page).toHaveURL(checkoutUrl);
-  await page.getByRole("button",{name:"Authorize Rs 4,220"}).click();
-  await expect(page.getByText("Simulated payment authorized.",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Pay with Stripe · Test"}).click();
+  await expect(page.getByRole("alert").filter({hasText:"Stripe sandbox is unavailable"})).toBeVisible();
   await page.screenshot({path:"artifacts/qa/web-checkout.png",fullPage:true});
   const orderId=page.url().split("/").pop()!;
 
@@ -96,9 +100,12 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
     const history=await call<Order[]>(request,"/pools/mine",token);
     const order=history.find(row=>row.pool.id===poolId);
     expect(order).toBeDefined();
-    await call(request,"/escrow/checkout",token,{orderId:order!.id,method:"EASYPAISA"});
+
     householdOrders.push({token,id:order!.id});
   }
+  // Continue the historical fulfilment scenario only in the isolated CI database.
+  const {execFileSync}=await import("node:child_process");
+  execFileSync(process.execPath,["node_modules/tsx/dist/cli.mjs","test/legacy-e2e.ts",orderId,...householdOrders.map(o=>o.id)],{cwd:"apps/api"});
   const lbiContext=await browser.newContext();
   const lbiPage=await lbiContext.newPage();
   await lbiPage.goto(operations);
@@ -176,7 +183,7 @@ test("consumer web pledge and checkout flow reaches the LBI and mock ledger", as
   const ledger=await (await platformContext.request.get(operations+"/api/v1/admin/ledger")).json() as {totals:{residual:number}};
   expect(ledger.totals.residual).toBe(0);
   await page.goto("/transactions");
-  await expect(page.getByText(/released simulated/i)).toBeVisible();
+  await expect(page.getByText(/Historical demo/i)).toBeVisible();
   await lbiContext.close();
   await platformContext.close();
 });

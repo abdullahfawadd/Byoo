@@ -3,7 +3,7 @@ import { emailSchema } from "../src/email-otp.js";
 import { sectors } from "@byoo/contracts";
 import { hours } from "../src/db.js";
 import { audit } from "../src/http.js";
-import { hold,newPass,settle } from "../src/ledger.js";
+import { post,total,newPass,settle } from "../src/ledger.js";
 import type { Tx } from "../src/db.js";
 
 const catalog=[
@@ -85,7 +85,10 @@ export async function seed(tx:Tx){
       const o=await tx.order.create({data:{userId:user.id,poolId:p.id,quantity:q,wholesale,retail,createdAt:new Date(createdAt.getTime()+hours(1+i))}});
       ownerRows.push(o);
       await audit(tx,p.id,user.id,"ORDER_PLEDGED",{orderId:o.id,quantity:q});
-      if(!isForming) await hold(tx,o,"JAZZCASH",user.id);
+      if(!isForming) {
+        await post(tx,o,"HOLD_SIMULATED",{CONSUMER:-total(o),CONSUMER_HOLD:total(o)},user.id);
+        await tx.order.update({where:{id:o.id},data:{method:"JAZZCASH",mockRef:"JC-SBX-"+o.id,status:"ESCROW_HELD",escrowState:"HOLD_SIMULATED"}});
+      }
     }
     if(isForming || status==="THRESHOLD_MET") continue;
     const dispatched=status!=="LBI_APPROVED";

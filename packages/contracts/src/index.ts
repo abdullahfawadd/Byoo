@@ -15,7 +15,7 @@ export type Role = "CONSUMER" | "LBI_ADMIN" | "PLATFORM_ADMIN";
 export type PoolState = "FORMING" | "THRESHOLD_MET" | "LBI_APPROVED" | "DISPATCHED_SIMULATED" | "DELIVERED_AT_HUB" | "COMPLETED" | "CANCELLED_EXPIRED" | "CANCELLED_MAX_RADIUS_UNVIABLE" | "CANCELLED_LBI_REJECTED";
 export type LedgerState = "PENDING_CHECKOUT" | "HOLD_SIMULATED" | "RELEASED_SIMULATED" | "REFUNDED_SIMULATED" | "CANCELLED_UNPAID";
 export type OrderState = "PLEDGED" | "ESCROW_HELD" | "CANCELLED_CHECKOUT_TIMEOUT" | "CANCELLED_UNPAID" | "READY_FOR_PICKUP" | "COLLECTED";
-export type PaymentMethod = "JAZZCASH" | "EASYPAISA";
+export type PaymentMethod = "STRIPE" | "JAZZCASH" | "EASYPAISA";
 export type DisputeCategory = "NON_DELIVERY" | "WRONG_PRODUCT" | "QUANTITY_MISMATCH" | "PAYMENT_ISSUE";
 export type DisputeResolution = "NO_REFUND" | "FULL_REFUND" | "PARTIAL_REFUND";
 
@@ -90,6 +90,7 @@ export interface Order extends Quote {
   quantity: number;
   status: OrderState;
   ledgerState: LedgerState;
+  payment?: {state:string; paidAt:string|null; receipt:string|null; transferState:string; refunded:number; amount:number} | null;
   paymentReference: string | null;
   method: PaymentMethod | null;
   createdAt: string;
@@ -125,7 +126,7 @@ export interface Fulfillment {
   supplier: { id: string; name: string };
   quantity: number;
   status: "CREATED" | "CONFIRMED" | "DISPATCHED" | "AT_HUB" | "SETTLED";
-  orders?: { id: string; status: OrderState; quantity: number; consumerName: string | null }[];
+  orders?: { id: string; status: OrderState; quantity: number; consumerName: string | null; paymentStatus?: string }[];
   createdAt: string;
 }
 export interface Dashboard {
@@ -164,9 +165,4 @@ export interface AiFeatures {
   targetMoq: number; participantCount: number; joinVelocity: number; recentJoinVelocity: number;
   competingActivePools: number; elapsedHours: number; remainingHours: number;
   radiusExpansionsCount: number; weekday: number; hourOfDay: number;
-}
-
-export interface JazzCashSandboxAttempt {
-  status: 'PENDING' | 'VERIFIED' | 'DECLINED' | 'UNKNOWN';
-  reference: string;
 }

@@ -992,3 +992,40 @@
     position: static;
   }
 }
+
+.street{display:grid;grid-template-columns:46% 54%;align-items:center;max-width:1480px;margin:20px auto 0;width:96%;border-radius:32px;overflow:hidden;background:#ffe397;color:#103d30}
+.street-copy{padding:48px 0 48px 11%;z-index:1}
+.street h1{font-size:clamp(54px,7.55vw,114px);letter-spacing:-.079em;line-height:.94;margin:0;color:inherit}
+.street h1 em{font:italic 1.14em/.96 "Instrument Serif",Georgia,serif;letter-spacing:-.045em;color:inherit}
+.street p{max-width:37ch;font-size:clamp(17px,1.48vw,22px);line-height:1.48;margin:26px 0;color:inherit}
+.street .button{background:#103d30;color:white;padding:17px 26px;border-radius:40px}
+.street-art{width:100%;height:auto;mask-image:linear-gradient(to right,transparent,#000 7%)}
+.street-path{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;max-width:1260px;padding:46px 5%;margin:auto;counter-reset:steps;list-style:none}
+.street-path li{display:grid;grid-template-columns:auto 1fr;column-gap:16px;color:var(--muted);line-height:1.5}
+.street-path b{font-size:19px;color:var(--text);letter-spacing:-.04em}
+.street-path li:before{counter-increment:steps;content:counter(steps);grid-row:span 2;width:40px;height:40px;display:grid;place-items:center;background:var(--lavender);color:var(--primary);border-radius:50%;font-weight:700}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+ .street-path li:before{animation:arrive linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+ @keyframes arrive{from{transform:translateY(18px) rotate(-35deg)}to{transform:none}}
+ }}
+.market-head{padding-block:30px;border-bottom:1px solid var(--border)}
+.market-head h1{font-size:clamp(36px,4.5vw,68px);letter-spacing:-.065em}
+.explorer-filters{background:var(--lavender);padding:20px;border-radius:18px}
+.sign-in-grid .sign-in-aside{background:#103d30 url("/hub.webp") center/cover;border:0;box-shadow:none}
+.market-kicker,.eyebrow{font-family:inherit;text-transform:none;letter-spacing:0;font-weight:600;font-size:14px}
+@media(max-width:760px){
+ .street{grid-template-columns:1fr;margin-top:8px;border-radius:22px}
+ .street-copy{padding:34px 18px 0;text-align:center}
+ .street h1{font-size:clamp(52px,14vw,80px)}
+ .street p{margin:16px auto;font-size:16px}
+ .street-art{mask-image:linear-gradient(transparent,#000 12%);margin-top:-10px}
+ .street-path{grid-template-columns:1fr;padding:32px 6%;gap:22px}
+ .explorer-filters{padding:14px}
+}
+
+.walkthrough .walkthrough-media{background:#174637}
+.walkthrough-scene{width:min(100%,420px,58vh);height:auto;border-radius:50% 50% 16% 16%}
+.profile-scene{width:100%;height:148px;object-fit:cover;border-radius:18px}
+.market-scene{width:128px;height:auto;border-radius:50%;display:block;margin:0 auto 16px}
+@media(max-width:760px){.walkthrough-scene{width:min(60vw,240px)}}

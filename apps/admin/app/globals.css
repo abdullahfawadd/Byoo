@@ -488,3 +488,13 @@ body { background: var(--canvas); }
   :root:not([data-theme]) .ops-mark .mark-dark { display:block; }
   :root:not([data-theme]) .ops-mark .mark-light { display:none; }
 }
+
+/* Keep dense records flat and reserve colour for navigation and attention. */
+:root{--mono:var(--body);--edge:var(--border)}
+.panel,.metric{box-shadow:none;border-radius:14px}
+thead th{background:var(--lavender);color:var(--text);font:600 13px var(--body);letter-spacing:0;text-transform:none}
+tbody tr:hover td{background:var(--lavender)}
+td small{display:block;line-height:1.5;overflow-wrap:anywhere}
+.sidebar nav button[aria-current="page"]{background:var(--primary);color:var(--on-primary);box-shadow:none;border-color:var(--primary)}
+.sidebar nav button[aria-current="page"] > svg:first-child{color:inherit}
+@media(max-width:680px){.action{min-height:44px}td,th{padding:12px}}

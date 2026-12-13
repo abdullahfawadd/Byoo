@@ -1,18 +1,19 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, LockKeyhole, MapPin, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
-import { estimateOrder, formatPkr, isActivePledge, type DisputeCategory, type Order, type PaymentMethod, type Pool, type Product, type Quote, type Sector, type Tracker, type User } from "@byoo/contracts";
+import { estimateOrder, formatPkr, isActivePledge, type DisputeCategory, type Order, type Pool, type Product, type Quote, type Sector, type Tracker, type User } from "@byoo/contracts";
 import { api, ApiError, errorText } from "../lib/api";
 import { RequireUser, useUser } from "./account";
 import { SectorSelect } from "./discovery";
 import { ProductArt, ProductGallery } from "./product-art";
 import { Matrix } from "./matrix";
-import { JazzCashSandbox } from "./jazzcash-sandbox";
+import { StripeCheckout } from "./stripe-checkout";
 import { useSharedPosition } from "../app/providers";
 
 export function dateLabel(value: string) {
@@ -22,7 +23,7 @@ const statusNames: Record<string,string> = {
   FORMING: "Gathering contributions", THRESHOLD_MET: "Minimum reached", LBI_APPROVED: "Approved for fulfillment",
   DISPATCHED_SIMULATED: "On the way to the hub", DELIVERED_AT_HUB: "Arrived at the hub",
   READY_FOR_PICKUP: "Ready for collection", PLEDGED: "Pledge recorded", COLLECTED: "Collected",
-  ESCROW_HELD: "Simulated payment authorized", HOLD_SIMULATED: "Simulated payment held",
+  ESCROW_HELD: "Test payment authorized", HOLD_SIMULATED: "Test payment held",
   PENDING_CHECKOUT: "Awaiting checkout", RELEASED_SIMULATED: "Simulated settlement recorded",
   REFUNDED_SIMULATED: "Simulated refund recorded", CANCELLED_UNPAID: "Cancelled unpaid",
   CANCELLED_CHECKOUT_TIMEOUT: "Checkout expired", CANCELLED_EXPIRED: "Pool expired",
@@ -104,7 +105,7 @@ export function PoolDetail({ id }: {id:string}) {
         {accepting&&available>0&&<label>Quantity<input type="number" min={1} max={available} step={1} value={quantity||""} onChange={e=>setQuantity(Number(e.target.value))}/></label>}
         {validQuantity?<PriceQuote quote={estimateOrder(quantity,pool.retailPrice,pool.wholesalePrice)}/>:<p role="status">Choose a whole quantity from 1 to {available} to see your quote.</p>}
         {accepting&&available>0?<RequireUser next={`/pool/${id}`}>{user=>user.sector&&user.name?<Join pool={pool} quantity={quantity} available={available} homeSector={user.sector} userId={user.id}/>:<Link className="button" href={`/profile?next=/pool/${id}`}>Complete your profile</Link>}</RequireUser>:<p className="empty">This pool is closed to new pledges.</p>}
-        {accepting&&<p>Simulated checkout opens once the pool reaches its minimum.</p>}</>}
+        {accepting&&<p>Test checkout opens once the pool reaches its minimum.</p>}</>}
       </section>
     </div>
   </>;
@@ -181,35 +182,24 @@ export function CreatePool({ user, productId }: {user:User;productId?:string}) {
       {existing.data?<Link className="button" href={`/pool/${existing.data.id}`}>Join the existing pool <ArrowRight size={16}/></Link>:<button className="button" disabled={!product||existing.isPending||create.isPending}>Start simulated pool</button>}
       {create.isError&&<p className="error" role="alert">{errorText(create.error)}</p>}
     </form></section>
-    <section className="panel stack"><h2>Pool terms</h2><p>One product per pool. The initial radius is 2.5 km from the selected neighborhood.</p>
+    <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/savings.webp"/><h2>Pool terms</h2><p>One product per pool. The initial radius is 2.5 km from the selected neighborhood.</p>
     {product&&<><p>{product.targetMoq} units needed · {formatPkr(product.wholesalePrice)} per {product.unit}</p>{Number.isInteger(quantity)&&quantity>0&&quantity<=product.targetMoq&&<PriceQuote quote={estimateOrder(quantity,product.retailPrice,product.wholesalePrice)}/>}</>}<p>Collection is simulated at the {sector.replace("_"," ")} neighborhood hub.</p></section></div></>;
 }
 
 export function Checkout({id}: {id:string}) {
-  const order=useQuery({queryKey:["order",id],queryFn:()=>api<Order>(`/escrow/orders/${id}`)});
+  const order=useQuery({queryKey:["order",id],refetchInterval:5000,queryFn:()=>api<Order>(`/escrow/orders/${id}`)});
   const beforeDeadline=useBeforeDeadline(order.data?.pool.checkoutDeadline);
-  const [method,setMethod]=useState<PaymentMethod>("JAZZCASH");
-  const [paid,setPaid]=useState(false);
-  const key=useRef<{method:PaymentMethod;id:string}|null>(null);
-  const client=useQueryClient();
-  const pay=useMutation({mutationFn:()=>{
-    if(!key.current||key.current.method!==method) key.current={method,id:crypto.randomUUID()};
-    return api<Order>("/escrow/checkout",{method:"POST",body:{orderId:id,method},idempotencyKey:key.current.id});
-  },onSuccess:data=>{client.setQueryData(["order",id],data);void client.invalidateQueries({queryKey:["my-pools"]});void client.invalidateQueries({queryKey:["transactions"]});setPaid(true);}});
   if(order.isPending)return <p role="status">Loading checkout…</p>;
   if(order.isError)return <p className="error" role="alert">{errorText(order.error)}</p>;
   const value=order.data;
   const canCheckout=value.status==="PLEDGED"&&value.pool.status==="THRESHOLD_MET"&&beforeDeadline;
-  return <><div className="page-head market-head"><div><p className="eyebrow">Simulated payment</p><h1>Checkout</h1></div></div>
+  return <><div className="page-head market-head"><div><p className="eyebrow">Test payment</p><h1>Checkout</h1></div></div>
     <div className="content-grid"><section className="panel checkout-receipt"><div className="checkout-product"><ProductArt product={value.pool.product} decorative /><div><p className="eyebrow">Order summary · {value.pool.sector}</p><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p></div></div><PriceQuote quote={value}/></section>
-    <section className="panel stack"><div className="protection"><LockKeyhole size={36}/></div><h2>Authorize mock escrow</h2><p>Escrow status: {statusLabel(value.ledgerState)}.</p>
-    {value.pool.checkoutDeadline&&<p>Authorize by {dateLabel(value.pool.checkoutDeadline)}.</p>}
-    {canCheckout?<>
-      <fieldset className="payment-options"><legend>Payment simulator</legend>{(["JAZZCASH","EASYPAISA"] as const).map(value=><label key={value}><input type="radio" name="method" checked={value===method} onChange={()=>setMethod(value)}/>{value==="JAZZCASH"?"JazzCash simulator":"Easypaisa simulator"}</label>)}</fieldset>
-      <button className="button" disabled={pay.isPending} onClick={()=>pay.mutate()}>Authorize {formatPkr(value.totalPayable)}</button>
-    </>:<Link className="button" href={`/tracker/${value.pool.id}`}>Track this pool</Link>}
-    {paid&&<p role="status" className="success">Simulated payment authorized.</p>}{pay.isError&&<p className="error" role="alert">{errorText(pay.error)}</p>}<p>Byoo records the simulated hold internally. No real funds move.</p></section>
-    <JazzCashSandbox key={id} orderId={id} eligible={canCheckout}/></div></>;
+    <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/payment.webp"/><h2>Stripe sandbox</h2>
+      <p>Test cards only. No real money moves. Report missing or damaged items from My pools for refund review.</p>
+      <p role="status">{value.payment?.state.replaceAll("_"," ")??statusLabel(value.ledgerState)}</p>
+      {canCheckout?<StripeCheckout orderId={id}/>:<Link className="button" href="/my-pools">View orders</Link>}
+      </section></div></>;
 }
 
 function Handover({order}: {order:Order}) {
@@ -219,7 +209,7 @@ function Handover({order}: {order:Order}) {
     document.addEventListener("visibilitychange",hide);
     return ()=>document.removeEventListener("visibilitychange",hide);
   },[]);
-  return <section className="panel stack"><h3>Handover pass</h3><p>{order.pool.hub.address}</p><p>{order.pool.hub.instructions}</p><a className="text-link" href={`https://www.openstreetmap.org/?mlat=${order.pool.hub.lat}&mlon=${order.pool.hub.lng}#map=17/${order.pool.hub.lat}/${order.pool.hub.lng}`} target="_blank" rel="noreferrer"><MapPin size={16}/> View hub directions</a>
+  return <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/ready.webp"/><h3>Handover pass</h3><p>{order.pool.hub.address}</p><p>{order.pool.hub.instructions}</p><a className="text-link" href={`https://www.openstreetmap.org/?mlat=${order.pool.hub.lat}&mlon=${order.pool.hub.lng}#map=17/${order.pool.hub.lat}/${order.pool.hub.lng}`} target="_blank" rel="noreferrer"><MapPin size={16}/> View hub directions</a>
   {revealed?<RevealedPass orderId={order.id} hide={()=>setRevealed(false)}/>:<button className="button" type="button" onClick={()=>setRevealed(true)}>Reveal collection code</button>}</section>;
 }
 
@@ -253,7 +243,7 @@ export function MyPools({ joined }: {joined:boolean}) {
     {joined&&<p className="success" role="status">Your pledge was added.</p>}
     <div className="actions" aria-label="Filter your pool orders">{filters.map(value=><button className={`button small ${filter===value?"":"secondary"}`} key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}</div>
     {orders.isPending?<p role="status">Loading your pools…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!filtered?.length?<p className="empty">No orders in this view.</p>:filtered.map(order=><article key={order.id} id={`order-${order.id}`} className="panel stack">
-      <div className="record" style={{padding:0,border:0}}><div><p className="eyebrow">{orderStage(order)}</p><h3>{order.pool.product.name}</h3><p>{order.quantity} pledged · {order.pool.currentQuantity} / {order.pool.targetMoq} collective units</p><p>{statusLabel(order.ledgerState)} · {formatPkr(order.totalPayable)}</p></div>
+      <div className="record" style={{padding:0,border:0}}><div><p className="eyebrow">{orderStage(order)}</p><h3>{order.pool.product.name}</h3><p>{order.quantity} pledged · {order.pool.currentQuantity} / {order.pool.targetMoq} collective units</p><p>{order.payment?"Stripe test · "+order.payment.state.replaceAll("_"," "):statusLabel(order.ledgerState)} · {formatPkr(order.totalPayable)}</p></div>
         <div className="actions"><Link className="button secondary small" href={`/tracker/${order.pool.id}`}>Tracker</Link>{orderStage(order)==="Awaiting checkout"&&<Link className="button small" href={`/checkout/${order.id}`}>Checkout</Link>}{["ESCROW_HELD","READY_FOR_PICKUP","COLLECTED"].includes(order.status)&&order.ledgerState!=="REFUNDED_SIMULATED"&&<Link className="text-link" href={`/dispute/${order.id}`}>Get help</Link>}</div></div>
       {order.status==="READY_FOR_PICKUP"&&<Handover order={order}/>}</article>)}</div>;
 }

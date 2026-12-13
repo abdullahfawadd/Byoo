@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -70,7 +71,7 @@ export function Discovery({initialCategory = ""}: {initialCategory?: string}) {
     <div className="explorer" data-mobile-view={view}>
       <div className="explorer-list"><div className="explorer-results"><h2>Nearby pools</h2>{pools.data && <span aria-live="polite">{pools.data.length} {pools.data.length === 1 ? "result" : "results"}</span>}</div>
         {pools.isPending ? <p className="empty" role="status">Loading pools…</p> : pools.isError ? <p className="error" role="alert">{errorText(pools.error)} <button type="button" className="text-link" onClick={() => void pools.refetch()}>Try again</button></p> :
-          !pools.data.length ? <p className="empty">No matching pools. Try another category or sector, or start a pool.</p> :
+          !pools.data.length ? <p className="empty"><Image alt="" className="market-scene" width={128} height={128} src="/empty.webp"/>No matching pools. Try another category or sector, or start a pool.</p> :
           <ul className="pool-list">{pools.data.map(pool => <li key={pool.id} className="pool-list-item">
             <button type="button" onClick={() => setSelected(pool.id)} aria-pressed={active?.id === pool.id}>
               <ProductArt product={pool.product} decorative />

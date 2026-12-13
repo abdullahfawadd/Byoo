@@ -94,18 +94,12 @@ Set NEON_AUTH_BASE_URL and NEON_AUTH_TRUSTED_ORIGIN on the API. Allow the exact 
 
 For CLI synchronization, run neon login, neon link --project-id frosty-shadow-93272875 --branch production, then neon deploy. Generated local env files are ignored by Git.
 
-## JazzCash merchant sandbox
+## Stripe test environment
 
-The optional wallet test is separate from Byoo escrow. Enable it only with test credentials assigned by JazzCash. Configure these keys on the Render API. Keep them out of Android, Vercel client bundles, Git and chat.
+Apply the additive 202612130001 migration before deploying the new API. Configure STRIPE_TEST_KEY (restricted sandbox key), STRIPE_TEST_PUBLIC_KEY and STRIPE_TEST_WEBHOOK_SECRET on the API only. Subscribe the sandbox endpoint /v1/stripe/webhook on the API host to payment_intent.*, charge.refunded, refund.*, charge.dispute.* and transfer.*. Use the Stripe CLI with the sandbox profile and forward to http://localhost:4000/v1/stripe/webhook for local verification. Configure its own signing secret locally. Leave STRIPE_TEST_PKR_ENABLED false until test charges, currency support, signatures and refunds are verified. No currency conversion is implemented.
 
-| Variable | Value |
-|---|---|
-| JAZZCASH_SANDBOX_ENABLED | 1 after configuring the test merchant |
-| JAZZCASH_SANDBOX_MERCHANT_ID | Sandbox merchant ID |
-| JAZZCASH_SANDBOX_PASSWORD | Sandbox merchant password |
-| JAZZCASH_SANDBOX_INTEGRITY_SALT | Sandbox integrity salt |
-| JAZZCASH_SANDBOX_TEST_MOBILE | Provider-assigned simulator wallet number |
-| JAZZCASH_SANDBOX_TEST_CNIC_LAST6 | Provider-assigned test identity suffix |
-| JAZZCASH_SANDBOX_WALLET_URL | Official HTTPS wallet purchase endpoint for that test merchant |
+Use the supplier assigned to the purchase order. Provision Supplier.stripeAccount only after verifying the sandbox connected account belongs to that supplier. Never infer ownership from a matching email. The admin ledger supports manual sync, approved refunds and supplier transfer after local completion. Reconcile unknown results against provider records before retrying. Do not enable live keys. The platform is responsible for fees, disputes, reversals and negative balances. Transfer groups do not segregate funds.
 
-The platform's ledger and refunds remain simulated. An unknown provider result must be reconciled by transaction reference before another attempt. [JazzCash test API documentation](https://sandbox.jazzcash.com.pk/SandboxDocumentation/v4.2/ApiReferences.html)
+## Android sign-in
+
+Set EXPO_PUBLIC_MARKET_ORIGIN to the HTTPS consumer domain and EXPO_PUBLIC_API_URL to its corresponding hosted API. Configure Neon Google, trusted origins and callback allowed domains on the same branch as the password identity store. Enable the managed Email OTP plugin for password recovery. For signup verification, select Verify at Sign-up and Verification code in Neon and configure six digits. Configure Byoo Resend OTP for local mailbox challenges. Keep demo OTP disabled on hosted services. Use a native build with the byoo scheme. The browser exchanges its verified session for a 60-second code bound to an S256 verifier. No session token is sent through the deep link.

@@ -65,10 +65,10 @@ export function SiteFooter() {
         <div className="footer-brand-col">
           <Brand />
           <p className="footer-tagline">
-            Collective neighborhood wholesale buying for Islamabad households. Simulated escrow, ML viability scoring, and verified hub collection.
+            Buy pantry staples with neighbours in Islamabad and collect your share at a local hub.
           </p>
           <span className="footer-badge">
-            <Compass size={13} aria-hidden="true" /> Islamabad Pilot · Simulated Ledger
+            <Compass size={13} aria-hidden="true" /> Islamabad · Test payments
           </span>
         </div>
 
@@ -86,7 +86,7 @@ export function SiteFooter() {
           <h3>Household</h3>
           <ul>
             <li><Link href="/my-pools">My pools</Link></li>
-            <li><Link href="/transactions">Simulated ledger</Link></li>
+            <li><Link href="/transactions">Payment history</Link></li>
             <li><Link href="/activity">Activity feed</Link></li>
             <li><Link href="/profile">Account &amp; sector</Link></li>
           </ul>
@@ -97,7 +97,7 @@ export function SiteFooter() {
           <ul>
             <li><Link href="/#how">How pooling works</Link></li>
             <li><Link href="/#compare">Savings calculator</Link></li>
-            <li><Link href="/#architecture">ML &amp; escrow architecture</Link></li>
+            <li><Link href="/#architecture">How checkout works</Link></li>
             <li>
               <Link className="footer-cta-link" href="/discover">
                 Explore Islamabad <ArrowUpRight size={14} aria-hidden="true" />
@@ -108,8 +108,8 @@ export function SiteFooter() {
       </div>
 
       <div className="container footer-bottom">
-        <p>Byoo · Islamabad academic product demonstration. Catalog, escrow holds, and fulfillment are simulated.</p>
-        <p>Integer-paisa ledger · PostGIS spatial matching</p>
+        <p>Byoo · Islamabad academic product demonstration. Sample catalogue and fulfilment. Stripe payments are test-only.</p>
+        <p>Prices in PKR · Islamabad, Pakistan</p>
       </div>
     </footer>
   );
