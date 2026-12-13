@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { T, between, row } from '@/components/ui';
@@ -13,7 +13,10 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  return <Image source={require('../../../assets/welcome.webp')} accessibilityLabel="A shopper carrying groceries in Islamabad" style={{width:'100%',aspectRatio:1.22,borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
+  const { width, height } = useWindowDimensions();
+  // Both dimensions must override Metro's intrinsic square image on Android.
+  const size = Math.max(1, Math.min(width - 44, Math.round(height * 0.44), 440));
+  return <Image source={require('../../../assets/welcome.webp')} accessibilityLabel="A shopper carrying groceries in Islamabad" resizeMode="contain" style={{width:size,height:size,alignSelf:'center',borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
 }
 export function RetailArt() {
   const { colors } = useByoo();
