@@ -49,6 +49,8 @@ export function SignIn({next="/discover"}: {next?:string}) {
   const [sent,setSent]=useState<{email:string;challenge:Challenge;resendAt:number}>();
   const [now,setNow]=useState(0);
   const [method,setMethod]=useState<SignInMethod>("code");
+  const [recovery,setRecovery]=useState(false);
+  const [emailOpen,setEmailOpen]=useState(false);
   const [passwordBusy,setPasswordBusy]=useState(false);
   const [passwordError,setPasswordError]=useState("");
   const [notice,setNotice]=useState("");
@@ -57,7 +59,7 @@ export function SignIn({next="/discover"}: {next?:string}) {
     router.replace(user.name&&user.sector?safeNext(next):`/profile?next=${encodeURIComponent(safeNext(next))}`);
   }
   function changeMethod(value:SignInMethod) {
-    setMethod(value);setPasswordError("");setNotice("");request.reset();verify.reset();
+    setRecovery(false);setMethod(value);setPasswordError("");setNotice("");request.reset();verify.reset();
   }
   async function submitPassword(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,6 +70,10 @@ export function SignIn({next="/discover"}: {next?:string}) {
     emailForm.setValue("email",email);
     setPasswordError("");setNotice("");setPasswordBusy(true);
     try {
+      if(recovery){
+        await api("/auth/password/recovery",{method:"POST",body:{email,otp:fields.get("reset"),password:fields.get("password")}});
+        form.reset();setRecovery(false);setNotice("Password updated. Sign in with your new password.");return;
+      }
       const body={email,password:String(fields.get("password")??""),client:"web",
         ...(method==="signup" && {name:String(fields.get("name")??"").trim()})};
       const result=await api<{user:User}|({verificationRequired:true}&Partial<Challenge>)>(`/auth/password/${method}`,{method:"POST",body});
@@ -100,7 +106,8 @@ export function SignIn({next="/discover"}: {next?:string}) {
   const wait=sent?Math.max(0,Math.ceil((sent.resendAt-now)/1000)):0;
   return <div className="content-grid sign-in-grid"><section className="panel form-panel stack">
     <p className="eyebrow"><ShieldCheck size={14} aria-hidden="true" /> Byoo household account</p>
-    <h1>{sent?"Check your email":method==="signup"?"Create your account":"Sign in to Byoo"}</h1>
+    <h1>{sent?"Check your email":emailOpen&&method==="signup"?"Create your account":"Sign in to Byoo"}</h1>
+    {!emailOpen?<><GoogleSignIn next={next}/><button className="button" onClick={()=>{changeMethod("signin");setEmailOpen(true)}}>Continue with email</button></>:<>
     {!sent&&<div className="auth-tabs" role="group" aria-label="Sign-in method">
       <button type="button" aria-pressed={method==="code"} disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("code")}>Email code</button>
       <button type="button" aria-pressed={method==="signin"} disabled={passwordBusy||request.isPending} onClick={()=>changeMethod("signin")}>Password</button>
@@ -117,10 +124,22 @@ export function SignIn({next="/discover"}: {next?:string}) {
     </form> : method!=="code" ? <form className="form" key={method} onSubmit={submitPassword}>
       {method==="signup"&&<label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={80} placeholder="Your full name" required/></label>}
       <label>Email address<input name="email" type="email" autoComplete="username" defaultValue={emailForm.getValues("email")} autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required/></label>
-      <label>Password<input name="password" type="password" autoComplete={method==="signup"?"new-password":"current-password"} minLength={method==="signup"?8:1} maxLength={128} placeholder={method==="signup"?"At least 8 characters":"Enter your password"} required aria-describedby={method==="signup"?"byoo-password-hint":undefined}/></label>
+      {recovery&&<label>Reset code<input name="reset" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required/></label>}
+      <label>{recovery?"New password":"Password"}<input name="password" type="password" autoComplete={recovery||method==="signup"?"new-password":"current-password"} minLength={method==="signup"?8:1} maxLength={128} placeholder={method==="signup"?"At least 8 characters":"Enter your password"} required aria-describedby={method==="signup"?"byoo-password-hint":undefined}/></label>
       {method==="signup"&&<small id="byoo-password-hint">Use at least 8 characters.</small>}
       {passwordError&&<p className="error" role="alert">{passwordError}</p>}
-      <button className="button" disabled={passwordBusy}>{method==="signup"?"Create account":"Sign in with password"} <ArrowRight size={16} aria-hidden="true"/></button>
+      <button className="button" disabled={passwordBusy}>{recovery?"Save password":method==="signup"?"Create account":"Sign in with password"} <ArrowRight size={16} aria-hidden="true"/></button>
+      {method==="signin"&&!recovery&&<button type="button" className="text-link" disabled={passwordBusy} onClick={async event=>{
+        const form=event.currentTarget.form!;
+        const email=String(new FormData(form).get("email")??"").trim();
+        if(!email){setPasswordError("Enter your email first.");return;}
+        setPasswordBusy(true);setPasswordError("");
+        try{
+          await api("/auth/password/recovery",{method:"POST",body:{email}});
+          (form.elements.namedItem("password") as HTMLInputElement).value="";
+          setRecovery(true);setNotice("Enter the code from your email and a new password.");
+        }catch(e){setPasswordError(errorText(e));}finally{setPasswordBusy(false);}
+      }}>Forgot password?</button>}
     </form> : <form className="form" onSubmit={emailForm.handleSubmit(value=>request.mutate(value))}>
       <p>We&apos;ll send a one-time six-digit sign-in code straight to your inbox.</p>
       <label>Email address<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="you@example.com" required {...emailForm.register("email")}/></label>
@@ -128,7 +147,7 @@ export function SignIn({next="/discover"}: {next?:string}) {
       <button className="button" disabled={request.isPending}>Send code <ArrowRight size={16}/></button>
     </form>}
     {(request.isError||verify.isError) && <p className="error" role="alert">{errorText(verify.error??request.error)}</p>}
-    {!sent&&<GoogleSignIn next={next}/>}
+    {!sent&&<button className="text-link" onClick={()=>{setRecovery(false);setEmailOpen(false)}}>Back to sign in</button>}</>}
   </section><aside className="panel stack sign-in-aside"><p className="eyebrow"><Sparkles size={14} aria-hidden="true" /> Islamabad pantry</p><h2>Find your next grocery pool.</h2><p>Explore live wholesale prices, neighbor pledges, and collection hubs before you commit. All checkout and fulfillment are simulated.</p><Link className="text-link" href="/discover">Browse nearby pools <ArrowRight size={16} aria-hidden="true" /></Link></aside></div>;
 }
 
@@ -140,7 +159,7 @@ export function WebOnboarding() {
   const pages = [
     {title:"Discover Byoo", description:"Nearby households in Islamabad combine demand for everyday essentials to unlock wholesale pricing without buying in bulk alone."},
     {title:"Reach the minimum together", description:"Your quantity joins the collective pledge. Try adding your share to this sample 40-unit rice pool."},
-    {title:"Understand the mock hold", description:"Checkout opens at the wholesale minimum. Simulated funds stay held in the integer-paisa ledger through inspected pickup and four-digit handover."},
+    {title:"Review your checkout", description:"Checkout opens at the wholesale minimum. Stripe accepts test cards only. Collect your order with your four-digit code after inspection."},
     {title:"Pick your neighborhood", description:"Choose your Islamabad sector to personalize nearby pools and collection hubs. You can browse before creating an account."},
   ];
   function event(eventName:string,at:number) {
@@ -231,7 +250,7 @@ export function Activity() {
 
 export function Transactions() {
   const orders=useQuery({queryKey:["transactions"],queryFn:()=>api<Order[]>("/escrow/transactions")});
-  return <div className="stack"><h2>Simulated transactions</h2>{orders.isPending?<p role="status">Loading transactions…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!orders.data.length?<p className="empty">Your simulated checkout history will appear here.</p>:orders.data.map(order=><article className="panel stack" key={order.id}><h3>{order.pool.product.name}</h3><p>{formatPkr(order.totalPayable)} · {order.ledgerState.replaceAll("_"," ")} · {new Date(order.updatedAt).toLocaleDateString("en-PK",{timeZone:"Asia/Karachi"})}</p><p>Reference {order.paymentReference??"Pending"} · Order {order.id.slice(0,8)}</p><details><summary>Receipt</summary><p>{order.quantity} units · Wholesale {formatPkr(order.wholesaleSubtotal)} · Fee {formatPkr(order.platformFee)} · Refunded {formatPkr(order.refundedAmount)}</p><Link href={`/tracker/${order.pool.id}`}>Open pool tracker</Link></details></article>)}</div>;
+  return <div className="stack"><h2>Payment history</h2>{orders.isPending?<p role="status">Loading transactions…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!orders.data.length?<p className="empty">Your checkout history will appear here.</p>:orders.data.map(order=><article className="panel stack" key={order.id}><h3>{order.pool.product.name}</h3><p>{formatPkr(order.totalPayable)} · {order.payment?"Stripe test · "+order.payment.state.replaceAll("_"," "):order.method?"Historical demo":"Awaiting checkout"} · {new Date(order.updatedAt).toLocaleDateString("en-PK",{timeZone:"Asia/Karachi"})}</p><p>Reference {order.paymentReference??"Pending"} · Order {order.id.slice(0,8)}</p>{order.payment?.receipt&&<a href={order.payment.receipt}>Stripe test receipt</a>}<details><summary>Receipt</summary><p>{order.quantity} units · Wholesale {formatPkr(order.wholesaleSubtotal)} · Fee {formatPkr(order.platformFee)} · Refunded {formatPkr(order.refundedAmount)}</p><Link href={`/tracker/${order.pool.id}`}>Open pool tracker</Link></details></article>)}</div>;
 }
 
 export function Disputes() {

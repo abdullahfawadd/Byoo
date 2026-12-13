@@ -6,13 +6,11 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
-  KeyRound,
   Layers,
   Minus,
   Plus,
   ShieldCheck,
   Sparkles,
-  TrendingDown,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +23,7 @@ import { NeighborhoodModel } from "./neighborhood-model";
 import { Nav, SiteFooter } from "./nav";
 
 const shelves = [
-  { title: "Staples", slug: "staples", photo: "ATTA-10KG", caption: "Basmati rice & chakki atta", tag: "Most pooled" },
+  { title: "Staples", slug: "staples", photo: "ATTA-10KG", caption: "Basmati rice & chakki atta", tag: "Pantry staples" },
   { title: "Oils & ghee", slug: "oils", photo: "OIL-5L", caption: "Cooking oil & desi ghee", tag: "5L wholesale" },
   { title: "Beverages", slug: "beverages", photo: "TEA-900G", caption: "Pantry black tea blends", tag: "900g packs" },
   { title: "Pulses", slug: "pulses", photo: "DAAL-5KG", caption: "Chana daal & lentils", tag: "5kg sacks" },
@@ -66,8 +64,6 @@ export function Landing() {
     queryFn: () => api<Product[]>("/catalog/products"),
   });
 
-  const rice = products.data?.find((product) => product.sku === riceExample.sku) ?? riceExample;
-  const riceQuote = estimateOrder(2, rice.retailPrice, rice.wholesalePrice);
   const choices = products.data?.length ? products.data : [riceExample];
   const item = choices.find((product) => product.sku === sku) ?? choices[0]!;
   const quote = estimateOrder(quantity, item.retailPrice, item.wholesalePrice);
@@ -76,89 +72,24 @@ export function Landing() {
     <>
       <Nav />
       <main id="content" className="storefront">
-        {/* 1. EDITORIAL HERO */}
-        <section className="hero-stage" aria-labelledby="front-title">
-          <div className="container hero-layout">
-            <motion.div
-              className="hero-copy"
-              initial={{ y: 12 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.6, ease: easeOutExpo }}
-            >
-              <h1 id="front-title">
-                Better buying, <em>together.</em>
-              </h1>
-
-              <p className="hero-deck">
-                Buy pantry staples at wholesale prices with your neighbors in Islamabad.
-              </p>
-
-              <div className="actions hero-actions">
-                <Link href="/discover" className="button button-lg">
-                  Find a pool <ArrowUpRight size={17} aria-hidden="true" />
-                </Link>
-                <a href="#how" className="text-link">
-                  How it works <ArrowRight size={15} aria-hidden="true" />
-                </a>
-              </div>
-            </motion.div>
-
-            <figure className="hero-pantry">
-              <Image
-                src="/pantry/pantry-cover.webp"
-                alt="Basmati rice and chana daal with Byoo’s patterned pantry bags"
-                fill
-                sizes="(max-width: 768px) 90vw, 56vw"
-                priority
-              />
-            </figure>
+        <section className="street" aria-labelledby="front-title">
+          <div className="street-copy">
+            <h1 id="front-title">One street.<br/><em>One basket.</em></h1>
+            <p>Join your Islamabad neighbours to buy rice, flour and everyday staples at wholesale prices.</p>
+            <Link className="button" href="/discover">Find a pool <ArrowRight size={19} aria-hidden="true"/></Link>
           </div>
+          <Image className="street-art" src="/neighbours.webp" width={1240} height={1240} sizes="(max-width: 760px) 100vw, 55vw" priority alt="Two neighbours sharing a basket of rice and oil below the Margalla Hills"/>
         </section>
-
-        {/* 2. THE PROBLEM & SOLUTION BENTO */}
-        <section className="bento-section" aria-labelledby="why-title">
-          <div className="container">
-            <motion.div className="section-header" {...revealProps}>
-              <p className="market-kicker"><span /> Why Byoo exists</p>
-              <h2 id="why-title">Wholesale prices shouldn&apos;t require <em>buying 40 bags alone.</em></h2>
-              <p className="section-deck">
-                Individual households pay steep retail markups on staples every month. Byoo coordinates neighborhood demand in Islamabad so every family unlocks wholesale tiers without overbuying.
-              </p>
-            </motion.div>
-
-            <div className="bento-grid">
-              <motion.article className="bento-card bento-wide" {...revealProps}>
-                <div className="bento-icon"><TrendingDown size={20} aria-hidden="true" /></div>
-                <h3>Direct wholesale pricing, one flat fee</h3>
-                <p>
-                  Every order carries a single Rs 40 platform fee regardless of pack count. On two 5 kg bags of Super Kernel Basmati, households save {formatPkr(riceQuote.netSavings)} net compared to retail benchmarks.
-                </p>
-              </motion.article>
-
-              <motion.article className="bento-card" {...revealProps}>
-                <div className="bento-icon"><Layers size={20} aria-hidden="true" /></div>
-                <h3>One product, one clear target</h3>
-                <p>
-                  Each pool focuses on a single staple with a transparent MOQ, closing timer, and live fill counter.
-                </p>
-              </motion.article>
-
-              <motion.article className="bento-card" {...revealProps}>
-                <div className="bento-icon"><KeyRound size={20} aria-hidden="true" /></div>
-                <h3>Verified 4-digit hub handover</h3>
-                <p>
-                  Local Business Intermediaries inspect incoming wholesale batches before issuing private four-digit pickup codes.
-                </p>
-              </motion.article>
-            </div>
-          </div>
-        </section>
-
+        <ol className="street-path" aria-label="How group buying works">
+          <li><b>Pick your share</b>Choose the packs your household needs.</li>
+          <li><b>Meet the minimum</b>When the pool fills, Stripe test checkout opens.</li>
+          <li><b>Collect nearby</b>After inspection, show your four-digit pickup code.</li>
+        </ol>
         {/* 3. SCROLL-DRIVEN NEIGHBORHOOD POOLING MODEL */}
         <section className="atlas-cover" aria-labelledby="neighborhood-title">
           <div className="container atlas-cover-inner">
             <div className="atlas-intro">
-              <p className="market-kicker"><span /> Spatial demand pooling</p>
+              <p className="market-kicker"><span /> Your neighbourhood</p>
               <h2 id="neighborhood-title">See a pool <em>grow across your sector.</em></h2>
               <p className="section-deck">
                 Pools start within a 2.5 km neighborhood radius and expand dynamically up to 10 km when needed to reach wholesale minimums before expiry.
@@ -398,9 +329,9 @@ export function Landing() {
               </motion.li>
               <motion.li className="how-card" {...revealProps}>
                 <span className="how-step">02</span>
-                <h3>Pledge packs &amp; authorize escrow</h3>
+                <h3>Choose your quantity</h3>
                 <p>
-                  Reserve the quantity your household needs. Once the group hits the wholesale MOQ, simulated JazzCash or Easypaisa checkout opens.
+                  Reserve the quantity your household needs. Once the group hits the wholesale MOQ, Stripe sandbox checkout opens.
                 </p>
               </motion.li>
               <motion.li className="how-card" {...revealProps}>
@@ -431,9 +362,9 @@ export function Landing() {
 
             <motion.article className="trust-card" {...revealProps}>
               <div className="trust-icon"><ShieldCheck size={20} aria-hidden="true" /></div>
-              <h3>Simulated checkout</h3>
+              <h3>Sandbox checkout</h3>
               <p>
-                Checkout shows the full price, including the Rs 40 fee. This academic demo uses simulated payments.
+                Checkout shows the full price, including the Rs 40 fee. Only test cards are accepted.
               </p>
             </motion.article>
 
@@ -453,7 +384,7 @@ export function Landing() {
             <p className="market-kicker"><span /> Questions</p>
             <h2 id="faq-title">Common <em>questions.</em></h2>
             <p className="section-deck">
-              Everything you need to know about joining pools, simulated escrow holds, and neighborhood pickup hubs.
+              Everything you need to know about joining pools, test payments, and neighborhood pickup hubs.
             </p>
           </div>
           <div className="faq-list">
@@ -466,7 +397,7 @@ export function Landing() {
             <details>
               <summary>How are payments handled?</summary>
               <p>
-                Byoo demonstrates JazzCash and Easypaisa authorization with a simulated integer-paisa ledger (plus an optional merchant sandbox test). No real funds move.
+                Byoo uses Stripe in test mode. No real funds move.
               </p>
             </details>
             <details>
@@ -478,7 +409,7 @@ export function Landing() {
             <details>
               <summary>What happens if a pool expires or an order has an issue?</summary>
               <p>
-                Expired pools automatically close and release any holds. For inspected orders, households can file a dispute from My pools for platform admin review and simulated partial or full refund.
+                Expired pools close to new pledges. For inspected orders, households can file a dispute from My pools for platform admin review and simulated partial or full refund.
               </p>
             </details>
           </div>

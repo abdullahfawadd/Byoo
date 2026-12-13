@@ -5,7 +5,7 @@ import { ArrowRight, BarChart3, CircleCheck, ClipboardCheck, Download, HandCoins
 import type { Analytics, Dashboard, Dispute, LedgerOverview, Sector } from "@byoo/contracts";
 import { formatPkr, sectors } from "@byoo/contracts";
 import { Badge, Data, Empty, Heading, LocalTime, Metric, Money, Panel, Table } from "./ui";
-import { downloadCsv, sectorName, shortId, useRecords } from "../lib/operations";
+import { downloadCsv, sectorName, shortId, useOperation, useRecords } from "../lib/operations";
 
 export { AuditView, DisputesView, MLView, SuppliersView } from "./platform-records";
 
@@ -160,6 +160,7 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const products = [...new Map(data.orders.map(o => [o.pool.product.id, o.pool.product.name])).entries()];
+  const operation=useOperation();
   const states = [...new Set(data.orders.map(o => o.ledgerState))].sort();
   const needle = search.trim().toLowerCase();
   const rows = data.orders.filter(o => (!sector || o.pool.sector === sector) && (!product || o.pool.product.id === product) && (!stage || o.ledgerState === stage)
@@ -184,7 +185,13 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
     {rows.length ? <><Table labels={["Order", "Product / sector", "State", "Payable", "Net savings¹", "Refunded"]}>
       {rows.slice(currentPage * 20, currentPage * 20 + 20).map(o => <tr key={o.id}>
         <th scope="row" title={o.id}>{shortId(o.id)}<small><LocalTime value={o.createdAt}/></small></th>
-        <td>{o.pool.product.name}<small>{sectorName(o.pool.sector)} · {o.quantity} units</small></td><td><Badge value={o.ledgerState}/></td>
+        <td>{o.pool.product.name}<small>{sectorName(o.pool.sector)} · {o.quantity} units</small></td><td><Badge value={o.ledgerState}/><small>{o.payment?"Stripe test · "+o.payment.state+" · "+o.payment.transferState:o.method?"Historical demo":"No payment"}</small>
+          {o.payment&&o.paymentReference&&<div>
+            {["reconcile",...(o.payment.state==="refund_pending"?["refund"]:[]),
+              ...(o.pool.status==="COMPLETED"&&o.status==="COLLECTED"&&o.payment.transferState==="blocked"&&["paid","partial_refund"].includes(o.payment.state)?["transfer"]:[])].map(action=>
+              <button key={action} className="action secondary compact" disabled={operation.isPending} onClick={()=>operation.mutate({path:"/admin/payments/"+action,body:{orderId:o.id}})}>{action==="reconcile"?"Sync status":"Submit test "+action}</button>)}
+            {!!operation.variables?.body && (operation.variables.body as {orderId:string}).orderId===o.id&&operation.error&&<small role="alert">{operation.error.message}</small>}
+          </div>}</td>
         <td>{formatPkr(o.totalPayable)}</td><td>{formatPkr(o.netSavings)}</td><td>{formatPkr(o.refundedAmount)}</td></tr>)}
     </Table><div className="pager"><span>{currentPage * 20 + 1}–{Math.min((currentPage + 1) * 20, rows.length)} of {rows.length} orders</span>
       <button className="action secondary compact" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
@@ -198,14 +205,14 @@ function OrderLedger({ data }: { data: LedgerOverview }) {
 
 export function LedgerView() {
   const ledger = useRecords<LedgerOverview>("/admin/ledger");
-  return <><Heading title="Simulated ledger" description="Review consumer holds, credited accounts and refund activity in PKR."/>
+  return <><Heading title="Payments and settlement" description="Local accounting in PKR, including historical simulations. Stripe sandbox statuses reflect the last provider sync."/>
     <Data query={ledger}>{d => <>
       <div className="metrics"><Metric label="Currently held" value={formatPkr(d.totals.held)} tone="accent" icon={<Wallet size={19}/>}/>
         <Metric label="Released" value={formatPkr(d.totals.released)} icon={<CircleCheck size={19}/>}/>
         <Metric label="Refunded" value={formatPkr(d.totals.refunded)} icon={<HandCoins size={19}/>}/>
         <Metric label="Ledger residual" value={formatPkr(d.totals.residual)} icon={<BarChart3 size={19}/>} tone={d.totals.residual !== 0 ? "attention" : undefined}/></div>
       <OrderLedger data={d}/>
-      <Panel title="Simulated account balances"><dl className="facts money-facts">
+      <Panel title="Local accounting balances"><dl className="facts money-facts">
         {([["Supplier", d.totals.supplier], ["LBI margin", d.totals.lbi], ["Platform fees", d.totals.platform]] as const)
           .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatPkr(value)}</dd></div>)}</dl></Panel>
     </>}</Data></>;

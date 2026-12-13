@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
@@ -150,12 +150,29 @@ for(const action of ["signup","signin"] as const){
     if(!identity){res.json({verificationRequired:true});return}
     const linked=await db.user.findUnique({where:{neonSubject:identity.subject}});
     if(linked) check(linked.email===email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
-    if(!identity.verified && (!linked || linked.role!=="CONSUMER")){
+    if(action==="signup" || !identity.verified && (!linked || linked.role!=="CONSUMER")){
       res.json({verificationRequired:true,...await requestCode(email,identity.subject)});return;
     }
     await completeLogin(res,body.client,tx=>linkVerifiedIdentity(tx,email,identity.subject,identity.name),"MANAGED_PASSWORD");
   });
 }
+
+authRoutes.post("/auth/password/recovery",rateLimit("recovery",20),async(req,res)=>{
+  const {email,otp,password}=z.union([
+    z.strictObject({email:emailSchema,otp:z.undefined().optional(),password:z.undefined().optional()}),
+    z.strictObject({email:emailSchema,otp:z.string().regex(/^\d{6}$/),password:z.string().min(8).max(128)})
+  ]).parse(req.body);
+  await enforceRateLimit(res,otp?"reset":"reset-code",email,otp?5:1,otp?900:60);
+  const base=process.env.NEON_AUTH_BASE_URL,origin=process.env.NEON_AUTH_TRUSTED_ORIGIN;
+  check(base && origin && new URL(base).protocol==="https:",503,"RECOVERY_UNAVAILABLE","Password recovery is unavailable.");
+  const result=await fetch(base.replace(/\/+$/,"")+(otp?"/email-otp/reset-password":"/email-otp/request-password-reset"),{
+    method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+    headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({email,otp,password})
+  });
+  check(result.ok,400,"RECOVERY_FAILED","Could not complete password recovery. Check your details and try again.");
+  if(otp)await db.session.deleteMany({where:{user:{email}}});
+  res.json({success:true});
+});
 
 authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,res)=>{
   res.setHeader("Cache-Control","no-store");
@@ -163,7 +180,7 @@ authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,
     503,"GOOGLE_SIGN_IN_UNAVAILABLE","Google sign-in is temporarily unavailable.");
   check(req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN,
     403,"CSRF_REQUIRED","Return to the Byoo sign-in page and continue from there.");
-  z.strictObject({}).parse(req.body);
+  const {challenge}=z.strictObject({challenge:z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional()}).parse(req.body);
   const identity = await verifiedGoogleIdentity(cookies(req)[NEON_AUTH_SESSION_COOKIE_NAME]);
   const exchangeKey = `byoo:oauth-exchange:${hmac(identity.sessionId)}`;
   check(await redis.set(exchangeKey,"1","EX",8*24*60*60,"NX") === "OK",
@@ -171,6 +188,13 @@ authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,
   try {
     for(const name of [NEON_AUTH_SESSION_COOKIE_NAME,NEON_AUTH_SESSION_DATA_COOKIE_NAME])
       res.clearCookie(name,{...cookieOptions(),sameSite:"lax",secure:true});
+    if(challenge){
+      const code=randomBytes(32).toString("base64url");
+      const {email,subject,name}=identity;
+      await redis.set("byoo:mobile:"+digest(code)+":"+challenge,JSON.stringify({email,subject,name}),"EX",60);
+      res.json({code});
+      return;
+    }
     await completeLogin(res,"web",async tx=>{
       const linked = await tx.user.findUnique({where:{neonSubject:identity.subject}});
       check(!linked || linked.email === identity.email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
@@ -181,6 +205,19 @@ authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,
   } finally {
     await identity.revoke();
   }
+});
+
+authRoutes.post("/auth/google/mobile",rateLimit("google-mobile",30),async(req,res)=>{
+  const {code,verifier}=z.strictObject({code:z.string().regex(/^[A-Za-z0-9_-]{43}$/),verifier:z.string().regex(/^[a-f0-9]{64}$/)}).parse(req.body);
+  const challenge=createHash("sha256").update(verifier).digest("base64url");
+  const raw=await redis.getdel("byoo:mobile:"+digest(code)+":"+challenge);
+  check(raw,401,"INVALID_GOOGLE_CODE","Sign in again to continue.");
+  const identity=z.object({email:emailSchema,subject:z.string(),name:z.string().nullable()}).parse(JSON.parse(raw));
+  await completeLogin(res,"mobile",async tx=>{
+    const user=await linkVerifiedIdentity(tx,identity.email,identity.subject,identity.name);
+    check(user.role==="CONSUMER",403,"GOOGLE_SIGN_IN_CONSUMERS_ONLY","Use your staff sign-in.");
+    return user;
+  },"MANAGED_GOOGLE");
 });
 
 authRoutes.post("/auth/refresh",rateLimit("token-refresh",120),async(req,res)=>{

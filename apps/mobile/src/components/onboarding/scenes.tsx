@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { T, between, row } from '@/components/ui';
-import { EscrowShieldIllustration, SharedBasketIllustration } from '@/components/illustrations';
+import { EscrowShieldIllustration } from '@/components/illustrations';
 import { ProductPhoto } from '@/components/product-photo';
 import { money, riceExample } from '@/lib/format';
 import { useByoo } from '@/lib/state';
@@ -15,7 +15,7 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  return <SharedBasketIllustration height={230} />;
+  return <Image source={require('../../../assets/neighbours.webp')} accessibilityLabel="Neighbours sharing a basket of rice and oil" style={{width:'100%',aspectRatio:1.22,borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
 }
 export function RetailArt() {
   const { colors } = useByoo();
@@ -151,7 +151,7 @@ export function HowItWorks() {
 export function ProtectionArt() {
   return <View style={styles.protection}>
     <EscrowShieldIllustration />
-    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#f3e1b6">SIMULATED CHECKOUT</T><T kind="subhead" color="#f4f1ea">Hold → Release or refund</T></View>
+    <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#f3e1b6">Stripe sandbox</T><T kind="subhead" color="#f4f1ea">Test payments only</T></View>
   </View>;
 }
 

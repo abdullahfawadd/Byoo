@@ -1,5 +1,7 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Pressable, type TextInput, View } from 'react-native';
+import * as Crypto from 'expo-crypto';
+import * as Browser from 'expo-web-browser';
 import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { sectors, type Category, type User } from '@byoo/contracts';
@@ -19,7 +21,7 @@ const content: Record<Step, { title: string; description: string; next: string }
   together: { title: 'Two bags to go.', description: 'Your neighbours have pledged 38 bags. Add the last two to open checkout in this example.', next: 'See the savings' },
   savings: { title: 'What stays in your pocket?', description: 'Choose how many bags to buy. The Rs 40 fee applies once to the whole order.', next: 'How do I join?' },
   how: { title: 'From your street to your basket.', description: 'Each pool is for one product, with a minimum quantity and a collection hub.', next: 'How does checkout work?' },
-  protection: { title: 'A hold until collection.', description: 'Byoo simulates holding your payment at checkout. The ledger records a release after verified collection or a refund when due.', next: 'See how collection works' },
+  protection: { title: 'Test your checkout.', description: 'Stripe sandbox uses test cards. No real money moves. Your order updates after confirmation.', next: 'See how collection works' },
   hub: { title: 'One hub. Four digits.', description: 'When your order is ready, show your private four-digit code to the hub operator to collect it.', next: 'Set up my neighbourhood' },
   preferences: { title: 'What goes in your basket?', description: 'Choose the categories you shop for. You can update your picks later.', next: 'Continue' },
   sector: { title: 'Where do you shop?', description: 'Choose your Islamabad sector to find pools and collection hubs nearby.', next: 'Use this sector' },
@@ -45,6 +47,8 @@ export default function Onboarding() {
   const [contribution, setContribution] = useState(0);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [resetCode,setResetCode]=useState<string|null>(null);
+  const [emailOpen,setEmailOpen]=useState(false);
   const [method,setMethod] = useState<SignInMethod>('code');
   const [password,setPassword] = useState('');
   const passwordInput = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -124,7 +128,8 @@ export default function Onboarding() {
     if (step === 'profile' && !returning) return false;
     Keyboard.dismiss();
     setError('');
-    if(step === 'email' && method !== 'code') {
+    if(step === 'email' && emailOpen) {
+        setEmailOpen(false);
       chooseMethod('code');
       return true;
     }
@@ -163,7 +168,7 @@ export default function Onboarding() {
   }
 
   function chooseMethod(nextMethod:SignInMethod) {
-    setMethod(nextMethod);
+    setResetCode(null);setMethod(nextMethod);
     setPassword('');
     setVerificationNote('');
     setError('');
@@ -184,12 +189,34 @@ export default function Onboarding() {
     } else advance('profile');
   }
 
+  async function google() {
+    const origin=process.env.EXPO_PUBLIC_MARKET_ORIGIN || 'https://byoo-market.vercel.app';
+    if(!/^https:\/\/[a-z0-9.-]+$/i.test(origin))throw new Error('Check the market address.');
+    const config=await fetch(origin+'/api/auth/google/start');
+    if(!config.ok || !(await config.json()).enabled)throw new Error('Google sign-in is unavailable. Continue with email.');
+    const nonce=()=>Array.from(Crypto.getRandomBytes(32),n=>n.toString(16).padStart(2,'0')).join('');
+    const verifier=nonce(),state=nonce();
+    const hash=await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,verifier,{encoding:Crypto.CryptoEncoding.BASE64});
+    const challenge=hash.replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    const result=await Browser.openAuthSessionAsync(origin+'/mobile-login?challenge='+challenge+'&state='+state,'byoo://google-return');
+    if(result.type!=='success')return;
+    const url=new URL(result.url);
+    const code=url.searchParams.get('code');
+    if(url.protocol!=='byoo:'||url.host!=='google-return'||url.searchParams.get('state')!==state||!code)throw new Error('Start Google sign-in again.');
+    await finishSignIn(await api<Session>('/auth/google/mobile',{code,verifier}));
+  }
+
   async function next() {
     switch (step) {
       case 'email': {
         if (!challengeReady) return;
+        if(!emailOpen){chooseMethod('signin');setEmailOpen(true);return;}
         const valid = normalizeEmail(email);
         if (!valid) throw new Error('Enter a valid email address.');
+        if(resetCode!==null){
+          await api('/auth/password/recovery',{email:valid,password,otp:resetCode});
+          chooseMethod('signin');setVerificationNote('Password updated. Sign in with your new password.');return;
+        }
         if(method !== 'code') {
           if(method==='signup' && name.trim().length<2) throw new Error('Enter your full name.');
           if(!password || (method==='signup' && password.length<8)) throw new Error(method==='signup'?'Use at least 8 characters for your password.':'Enter your password.');
@@ -282,10 +309,10 @@ export default function Onboarding() {
   }
 
   const region = sector?.label || 'Islamabad';
-  const title = step==='email'&&method==='signup'?'Create your account.':step === 'ready' && user?.name ? `Welcome, ${user.name.trim().split(/\s+/)[0]}.` : content[step].title;
-  const description = step==='email'&&method!=='code'?(method==='signup'?'Keep your pool pledges and pickup passes in one place.':'Enter your email and password to return to your pools.'):step === 'otp' && challenge ? `Enter the six-digit verification code for ${challenge.email}.` : content[step].description;
+  const title = step==='email'&&!emailOpen?'Welcome to Byoo.':step==='email'&&method==='signup'?'Create your account.':step === 'ready' && user?.name ? `Welcome, ${user.name.trim().split(/\s+/)[0]}.` : content[step].title;
+  const description = step==='email'&&!emailOpen?'Sign in to join a pool or collect an order.':step==='email'&&method!=='code'?(method==='signup'?'Keep your pool pledges and pickup passes in one place.':'Enter your email and password to return to your pools.'):step === 'otp' && challenge ? `Enter the six-digit verification code for ${challenge.email}.` : content[step].description;
   const educationStep = index > 0 && index < steps.indexOf('preferences');
-  const activePrimary = step==='email'&&method!=='code'?(method==='signup'?'Create account':'Sign in with password'):step === 'welcome' && revisiting ? 'Try a rice pool' : step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
+  const activePrimary = step==='email'&&resetCode!==null?'Save password':step==='email'&&!emailOpen?'Continue with email':step==='email'&&method!=='code'?(method==='signup'?'Create account':'Sign in with password'):step === 'welcome' && revisiting ? 'Try a rice pool' : step === 'hub' && revisiting ? 'Back to profile' : content[step].next;
   const primary = { label: activePrimary, onPress: step === 'welcome' && !revisiting ? () => leave(!user) : submit };
   const topAction = step === 'welcome' ? (revisiting ? { label: 'Close', onPress: close } : { label: 'Sign in', onPress: showEmail }) : educationStep ? { label: revisiting ? 'Close' : 'Skip intro', onPress: skipIntro } : undefined;
   const secondary = step === 'location' ? { label: 'Continue with my sector', onPress: skipLocation }
@@ -311,12 +338,20 @@ export default function Onboarding() {
     </>}
     {step === 'sector' && <Sectors value={local.sector} onChange={chooseSector}/>}
     {step === 'location' && <LocationCard sector={sector?.label ?? 'G-9'}/>}
-    {step === 'email' && <View style={{gap:12}}>
+    {step==='email'&&!emailOpen&&<Button secondary label="Continue with Google" busy={busy} onPress={()=>void run(google)}/>}
+    {step === 'email' && emailOpen && <View style={{gap:12}}>
       {!!verificationNote&&<T accessibilityLiveRegion="polite" color={colors.primaryDeep}>{verificationNote}</T>}
       {method==='signup'&&<Field label="Full name" value={name} onChangeText={setName} editable={!busy} autoComplete="name" autoCapitalize="words" maxLength={80}/>}
       <EmailAddress value={email} editable={!busy} onSubmit={method==='code'?submit:()=>passwordInput.current?.focus()} onChange={value=>{setEmail(value);setError('');}}/>
-      {method!=='code'&&<Field ref={passwordInput} label="Password" value={password} onChangeText={setPassword} editable={!busy} secureTextEntry autoCorrect={false} autoCapitalize="none"
-        autoComplete={method==='signup'?'new-password':'current-password'} maxLength={128} returnKeyType="go" onSubmitEditing={submit} placeholder={method==='signup'?'At least 8 characters':undefined}/>}
+      {resetCode!==null&&<Field label="Reset code" value={resetCode} onChangeText={setResetCode} maxLength={6} keyboardType="number-pad"/>}
+      {method==='signin'&&resetCode===null&&<Button secondary label="Forgot password?" busy={busy} onPress={()=>void run(async()=>{
+        const valid=normalizeEmail(email);
+        if(!valid)throw new Error('Enter your email first.');
+        await api('/auth/password/recovery',{email:valid});
+        setPassword('');setResetCode('');setVerificationNote('Enter the code from your email and a new password.');
+      })}/>}
+      {method!=='code'&&<Field ref={passwordInput} label={resetCode===null?"Password":"New password"} value={password} onChangeText={setPassword} editable={!busy} secureTextEntry autoCorrect={false} autoCapitalize="none"
+        autoComplete={resetCode!==null||method==='signup'?'new-password':'current-password'} maxLength={128} returnKeyType="go" onSubmitEditing={submit} placeholder={method==='signup'?'At least 8 characters':undefined}/>}
       <View style={{flexDirection:'row',flexWrap:'wrap',columnGap:18}}>
         {(['signup','signin','code'] as const).filter(value=>value!==method).map(value=><Pressable key={value} accessibilityRole="button" disabled={busy} accessibilityState={{disabled:busy}}
           onPress={()=>chooseMethod(value)} style={{minHeight:44,justifyContent:'center'}}><T kind="label" color={colors.primaryDeep}>

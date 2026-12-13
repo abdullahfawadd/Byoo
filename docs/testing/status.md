@@ -1,5 +1,11 @@
 # Verification ledger
 
+## V3 sandbox branch
+
+Fresh WSL PostgreSQL 17 / PostGIS and Redis databases passed migration and all three API integration checks. These tests retain historical ledger fixtures. They do not exercise provider charges. The Playwright layout pass covered 25 route and viewport combinations without horizontal overflow, including the disconnected operations state. Native Android export is separate from APK verification.
+
+## Prior releases
+
 Status is based on executed tests in the development workspace. Evaluation on synthetic records and checks of hosted systems are recorded separately.
 
 ## Test design

@@ -93,6 +93,7 @@ model Pool {
   @@index([sector,status])
 }
 model Order {
+  payment StripePayment?
   id String @id @default(uuid()) @db.Uuid
   poolId String @db.Uuid
   pool Pool @relation(fields:[poolId],references:[id])
@@ -159,6 +160,7 @@ model Dispute {
   updatedAt DateTime @updatedAt @db.Timestamptz
 }
 model Supplier {
+  stripeAccount String? @unique
   id String @id
   active Boolean @default(true)
   rating Float
@@ -252,4 +254,30 @@ model Outbox {
   createdAt DateTime @default(now()) @db.Timestamptz
   sentAt DateTime? @db.Timestamptz
   @@index([sentAt,createdAt])
+}
+
+model StripePayment {
+  orderId String @id @db.Uuid
+  order Order @relation(fields:[orderId], references:[id], onDelete:Restrict)
+  intent String? @unique
+  charge String? @unique
+  amount Int
+  currency String @default("pkr")
+  state String @default("pending")
+  paidAt DateTime? @db.Timestamptz
+  receipt String?
+  refunded Int @default(0)
+  refundTarget Int @default(0)
+  transfer String? @unique
+  destination String?
+  transferState String @default("blocked")
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+model StripeEvent {
+  id String @id
+  kind String
+  objectId String
+  orderId String? @db.Uuid
+  recordedAt DateTime @default(now()) @db.Timestamptz
+  @@index([orderId])
 }

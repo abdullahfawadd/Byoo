@@ -9,7 +9,6 @@ import { seed } from "../prisma/fixtures.js";
 import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
 import { nearbyCompetitors } from "../src/ai.js";
-import { signWalletFields, walletEndpoint, type WalletFields } from "../src/jazzcash-sandbox.js";
 import { enforceRateLimit } from "../src/rate-limit.js";
 
 test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
@@ -95,7 +94,7 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   assert.equal((await call("/pools/nearby?lat=999&lng=73")).status,400);
   assert.equal((await call("/pools/join",{poolId:p.id,quantity:1,lat:33.0,lng:72.0},token,randomUUID())).status,403);
   const first=(await call("/pools/mine",undefined,token)).json.find((o:{pool:{id:string}})=>o.pool.id===p.id);
-  await expect("/escrow/checkout",{orderId:first.id,method:"JAZZCASH"},token,409);
+  await expect("/escrow/checkout",{orderId:first.id,method:"JAZZCASH"},token,404);
   const duplicate=await call("/pools/join",{poolId:p.id,quantity:1},token,randomUUID());
   assert.equal(duplicate.json.error.code,"DUPLICATE_JOIN");
   const joins=await Promise.all(Array.from({length:8},()=>call("/pools/join",{poolId:p.id,quantity:1},memberToken,randomUUID())));
@@ -106,69 +105,20 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   }
   assert.equal((await call("/pools/"+p.id)).json.currentQuantity,3);
   const last=joins.find(j=>j.status===201)!.json;
-  await t.test("official sandbox reserves once, isolates receipts, and reconciles signed evidence",async st=>{
-    const root="/escrow/jazzcash-sandbox";
-    const env: Record<string,string> = {
-      JAZZCASH_SANDBOX_ENABLED:"1",JAZZCASH_SANDBOX_MERCHANT_ID:"unit-merchant",JAZZCASH_SANDBOX_PASSWORD:"unit-password",
-      JAZZCASH_SANDBOX_INTEGRITY_SALT:"unit-salt",JAZZCASH_SANDBOX_TEST_MOBILE:"03000000000",JAZZCASH_SANDBOX_TEST_CNIC_LAST6:"000000",
-      JAZZCASH_SANDBOX_WALLET_URL:walletEndpoint,
-    };
-    const previous = Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
-    st.after(()=>{for (const [k,v] of Object.entries(previous)) { if(v===undefined) delete process.env[k]; else process.env[k]=v; }});
-    Object.assign(process.env,env,{JAZZCASH_SANDBOX_ENABLED:"0"});
-    assert.deepEqual((await call(root+"/config")).json,{available:false});
-    await expect(root+"/checkout",{orderId:first.id},token,503);
-    process.env.JAZZCASH_SANDBOX_ENABLED="1";
-    const original=globalThis.fetch;
-    let submissions=0;
-    let offline=false;
-    let evidence: WalletFields={};
-    st.mock.method(globalThis,"fetch",async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
-      if(String(input)!==walletEndpoint) return original(input,init);
-      submissions++;
-      const q:WalletFields=JSON.parse(String(init?.body));
-      assert.equal(q.pp_SecureHash,signWalletFields(q,env.JAZZCASH_SANDBOX_INTEGRITY_SALT));
-      const reply: WalletFields={pp_ResponseCode:"000"};
-      for(const k of ["pp_TxnRefNo","pp_BillReference","pp_Amount","pp_MerchantID","pp_TxnCurrency"]) reply[k]=q[k];
-      evidence={...reply,pp_SecureHash:signWalletFields(reply,env.JAZZCASH_SANDBOX_INTEGRITY_SALT)};
-      if(offline) throw new Error("Test connection lost");
-      return Response.json(evidence);
+  await expect("/payments/intent",{orderId:first.id},token,503);
+  await expect("/admin/payments/transfer",{orderId:first.id},lbi,403);
+  // Seed historical ledger entries to exercise legacy fulfilment independently of Stripe.
+  async function legacy(id:string){
+    const {post,total}=await import("../src/ledger.js");
+    await db.$transaction(async tx=>{
+      const order=await tx.order.findUniqueOrThrow({where:{id}});
+      await post(tx,order,"HOLD_SIMULATED",{CONSUMER:-total(order),CONSUMER_HOLD:total(order)},order.userId);
+      await tx.order.update({where:{id},data:{status:"ESCROW_HELD",escrowState:"HOLD_SIMULATED",method:"JAZZCASH"}});
     });
-    assert.deepEqual((await call(root+"/config")).json,{available:true});
-    const order={orderId:first.id};
-    await expect(root+"/checkout",order,"",401);
-    await expect(root+"/checkout",order,lbi,403);
-    await expect(root+"/checkout",order,memberToken,404);
-    assert.equal((await call(root+"/checkout",order,token)).status,400);
-    const sandboxKey=randomUUID();
-    const replies=await Promise.all([expect(root+"/checkout",order,token,200,sandboxKey),expect(root+"/checkout",order,token,200,sandboxKey)]);
-    assert.ok(replies.some(r=>r.status==="VERIFIED")); assert.equal(replies[0].reference,replies[1].reference);
-    assert.equal((await expect(root+"/checkout",order,token)).status,"VERIFIED");
-    await expect(root+"/checkout",{orderId:last.id},token,409,sandboxKey);
-    await expect(root+"/orders/"+first.id,undefined,memberToken,404);
-    assert.equal((await expect(root+"/orders/"+first.id,undefined,token)).status,"VERIFIED");
-    assert.equal(submissions,1);
-    assert.equal((await db.order.findUniqueOrThrow({where:{id:first.id}})).escrowState,"PENDING_CHECKOUT");
-    assert.equal(await db.ledgerEntry.count({where:{orderId:first.id}}),0);
-    offline=true;
-    const uncertain=await expect(root+"/checkout",{orderId:last.id},memberToken);
-    assert.equal(uncertain.status,"UNKNOWN");
-    assert.deepEqual(await expect(root+"/checkout",{orderId:last.id},memberToken),uncertain);
-    assert.equal(submissions,2);
-    const reconcile={reference:uncertain.reference,response:evidence};
-    await expect(root+"/reconcile",reconcile,memberToken,403);
-    await expect(root+"/reconcile",{...reconcile,response:{...evidence,pp_Amount:"1"}},platform,422);
-    assert.equal((await expect(root+"/reconcile",reconcile,platform)).status,"VERIFIED");
-    assert.equal((await expect(root+"/reconcile",reconcile,platform)).status,"VERIFIED");
-    assert.equal(await db.ledgerEntry.count({where:{orderId:last.id}}),0);
-  });
-  const key=randomUUID();const chk={orderId:first.id,method:"JAZZCASH"};
-  const receipts=await Promise.all([call("/escrow/checkout",chk,token,key),call("/escrow/checkout",chk,token,key)]);
-  assert.equal(receipts[0].status,200,JSON.stringify(receipts));assert.deepEqual(receipts[0].json,receipts[1].json);
-  assert.equal(receipts[0].json.totalPayable,422000);
-  await expect("/escrow/checkout",{...chk,method:"EASYPAISA"},token,409,key);
+  }
+  await legacy(first.id);
   await expect("/lbi/pools/"+p.id+"/approve",{},lbi,409);
-  await expect("/escrow/checkout",{orderId:last.id,method:"EASYPAISA"},memberToken);
+  await legacy(last.id);
   const po=await expect("/lbi/pools/"+p.id+"/approve",{},lbi);
   await expect("/lbi/orders/"+po.id+"/confirm",{},lbi);await expect("/lbi/orders/"+po.id+"/dispatch",{},lbi);
   const inspect={fulfillmentId:po.id,packagingIntact:true,sealVerified:true,quantityMatches:true,inspectedUnits:3};
@@ -189,7 +139,7 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   assert.equal((await call("/pools/"+p.id)).json.status,"COMPLETED");
   const timeout=await newPool(2);
   const joined=await expect("/pools/join",{poolId:timeout.id,quantity:1},memberToken,201);
-  await expect("/escrow/checkout",{orderId:joined.id,method:"EASYPAISA"},memberToken);
+  await legacy(joined.id);
   await db.pool.update({where:{id:timeout.id},data:{checkoutDeadline:new Date(Date.now()-1000)}});
   await evaluate(timeout.id);
   assert.equal((await call("/pools/"+timeout.id)).json.status,"FORMING");
@@ -197,7 +147,7 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   // Use a fixture with an already elapsed lifetime to check full-fee expiry refunds.
   const expired=await db.pool.create({data:{productId:await product(4),creatorId:u.json.user.id,sector:"G-9",moq:4,quantity:1,lat:33.6875,lng:73.0357,wholesale:209000,retail:245000,createdAt:new Date(Date.now()-hours(50)),expiresAt:new Date(Date.now()-hours(2))}});
   const o=await db.order.create({data:{poolId:expired.id,userId:u.json.user.id,quantity:1,wholesale:209000,retail:245000}});
-  const {hold}=await import("../src/ledger.js");await db.$transaction(tx=>hold(tx,o,"JAZZCASH",u.json.user.id));
+  await legacy(o.id);
   await evaluate(expired.id);const refunded=await expect("/escrow/orders/"+o.id,undefined,token);
   assert.equal(refunded.ledgerState,"REFUNDED_SIMULATED");assert.equal(refunded.refundedAmount,213000);
   assert.equal((await expect("/admin/ledger",undefined,platform)).totals.residual,0);

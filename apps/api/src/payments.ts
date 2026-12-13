@@ -1,0 +1,152 @@
+import Stripe from "stripe";
+import { Router, type RequestHandler } from "express";
+import { z } from "zod";
+import { db } from "./db.js";
+import { actor, admin, audit, check, Fault, lockPool } from "./http.js";
+import { post, postRefund, subtotalSplit, total } from "./ledger.js";
+
+export const payments=Router();
+const unavailable="Stripe sandbox is unavailable. No live payments are accepted.";
+export function sandbox() {
+  const key=process.env.STRIPE_TEST_KEY;
+  check(key && /^(sk|rk)_test_/.test(key) && process.env.STRIPE_TEST_WEBHOOK_SECRET?.startsWith("whsec_"),
+    503,"STRIPE_UNAVAILABLE",unavailable);
+  return new Stripe(key,{timeout:7000,maxNetworkRetries:1});
+}
+const orderInput=z.strictObject({orderId:z.uuid()});
+payments.post("/payments/intent",async(req,res)=>{
+  const user=actor(req).user;
+  check(user.role==="CONSUMER",403,"CONSUMER_ONLY","Checkout requires a consumer account.");
+  const {orderId}=orderInput.parse(req.body);
+  check(req.header("Idempotency-Key"),400,"KEY_REQUIRED","Supply an idempotency key.");
+  const stripe=sandbox();
+  const publishableKey=process.env.STRIPE_TEST_PUBLIC_KEY;
+  check(publishableKey?.startsWith("pk_test_") && process.env.STRIPE_TEST_PKR_ENABLED==="true",503,"STRIPE_UNAVAILABLE",unavailable);
+  const order=await db.order.findFirstOrThrow({where:{id:orderId,userId:user.id}});
+  const payment=await db.$transaction(async tx=>{
+    const pool=await lockPool(tx,order.poolId);
+    const current=await tx.order.findUniqueOrThrow({where:{id:orderId}});
+    check(current.status==="PLEDGED" && current.escrowState==="PENDING_CHECKOUT" && pool.status==="THRESHOLD_MET" &&
+      pool.checkoutDeadline && pool.checkoutDeadline>new Date(),409,"CHECKOUT_WINDOW_CLOSED","Checkout is closed.");
+    return tx.stripePayment.upsert({where:{orderId},create:{orderId,amount:total(current)},update:{}});
+  });
+  // An order has exactly one intent across devices and client retries. Never cache the secret in Replay.
+  const intent=payment.intent?await stripe.paymentIntents.retrieve(payment.intent):
+    await stripe.paymentIntents.create({amount:payment.amount,currency:"pkr",metadata:{orderId},
+      automatic_payment_methods:{enabled:true,allow_redirects:"never"},transfer_group:order.poolId},
+      {idempotencyKey:"byoo-intent-"+orderId});
+  check(!intent.livemode && intent.amount===payment.amount && intent.currency==="pkr" &&
+    intent.metadata.orderId===orderId && ["requires_payment_method","requires_confirmation","requires_action"].includes(intent.status),
+    409,"PAYMENT_IN_PROGRESS","Refresh your order to check payment status.");
+  await db.stripePayment.update({where:{orderId,OR:[{intent:null},{intent:intent.id}]},data:{intent:intent.id}});
+  res.json({clientSecret:intent.client_secret,publishableKey});
+});
+
+type Delivery={id:string;kind:string;objectId:string};
+export function paymentState(intent:Stripe.PaymentIntent,charge:Stripe.Charge|null){
+  if(intent.status!=="succeeded")return intent.last_payment_error?"failed":intent.status;
+  if(!charge || !charge.paid || !charge.captured)return "reconcile";
+  if(charge.disputed)return "disputed";
+  if(charge.amount_refunded===intent.amount)return "refunded";
+  return charge.amount_refunded?"partial_refund":"paid";
+}
+async function reconcile(stripe:Stripe,intentId:string,event?:Delivery) {
+  const payment=await db.stripePayment.findUnique({where:{intent:intentId},include:{order:true}});
+  if(!payment)return;
+  const {orderId,order}=payment;
+  return db.$transaction(async tx=>{
+    const pool=await lockPool(tx,order.poolId);
+    if(event){
+      const inserted=await tx.stripeEvent.createMany({data:[{...event,orderId}],skipDuplicates:true});
+      if(!inserted.count)return;
+    }
+    const row=await tx.stripePayment.findUniqueOrThrow({where:{orderId}});
+    const current=await tx.order.findUniqueOrThrow({where:{id:orderId}});
+    // Read under the pool lock so stale deliveries cannot overwrite a newer snapshot.
+    const pi=await stripe.paymentIntents.retrieve(intentId,{expand:["latest_charge"]});
+    check(!pi.livemode && pi.metadata.orderId===orderId && pi.currency==="pkr" && pi.amount===total(current)
+      && pi.amount===row.amount,409,"STRIPE_MISMATCH","Payment needs reconciliation.");
+    const charge=typeof pi.latest_charge==="object"?pi.latest_charge:null;
+    let state=paymentState(pi,charge);
+    if(pi.status!=="succeeded" || !charge || pi.amount_received!==row.amount || !charge.paid || !charge.captured){
+      if(!row.paidAt)await tx.stripePayment.update({where:{orderId},data:{state:pi.status==="succeeded"?"reconcile":state}});
+      return;
+    }
+    let refundTarget=row.refundTarget;
+    if(!row.paidAt){
+      const timely=current.status==="PLEDGED" && pool.status==="THRESHOLD_MET" && pool.checkoutDeadline && pool.checkoutDeadline>new Date();
+      await post(tx,current,"STRIPE_TEST_CAPTURE",{CONSUMER:-row.amount,CONSUMER_HOLD:row.amount},null);
+      await tx.order.update({where:{id:orderId},data:{method:"STRIPE",escrowState:"HOLD_SIMULATED",...(timely?{status:"ESCROW_HELD"}:{})}});
+      if(!timely)refundTarget=row.amount;
+    }
+    const refunded=charge.amount_refunded;
+    check(refunded>=row.refunded && refunded<=row.amount,409,"REFUND_MISMATCH","Review provider refunds.");
+    if(refunded>row.refunded){
+      const updated=await tx.order.findUniqueOrThrow({where:{id:orderId}});
+      await postRefund(tx,updated,refunded-row.refunded,null);
+    }
+    if(refundTarget>refunded && !charge.disputed)state="refund_pending";
+    const transfer=row.transfer?await stripe.transfers.retrieve(row.transfer):null;
+    await tx.stripePayment.update({where:{orderId},data:{state,charge:charge.id,receipt:charge.receipt_url,
+      paidAt:row.paidAt??new Date(charge.created*1000),refunded,refundTarget:Math.max(refundTarget,refunded),
+      ...(transfer?{transferState:transfer.reversed?"reversed":transfer.amount_reversed?"partially_reversed":"transferred"}:{})}});
+    await audit(tx,order.poolId,null,"STRIPE_RECONCILED",{orderId,state,refunded});
+  },{timeout:45000});
+}
+
+export const webhook:RequestHandler=async(req,res)=>{
+  const stripe=sandbox();
+  let event:Stripe.Event;
+  try{event=stripe.webhooks.constructEvent(req.body,req.header("stripe-signature")??"",process.env.STRIPE_TEST_WEBHOOK_SECRET!);}
+  catch{throw new Fault(400,"INVALID_SIGNATURE","Invalid Stripe signature.");}
+  check(!event.livemode,400,"LIVE_DISABLED","Only sandbox events are accepted.");
+  const obj=event.data.object as {id:string;payment_intent?:string;charge?:string;source_transaction?:string};
+  let intent=event.type.startsWith("payment_intent.")?obj.id:obj.payment_intent;
+  const charge=obj.charge??obj.source_transaction;
+  if(!intent && charge)intent=(await db.stripePayment.findUnique({where:{charge}}))?.intent??undefined;
+  if(intent)await reconcile(stripe,intent,{id:event.id,kind:event.type,objectId:obj.id});
+  res.sendStatus(200);
+};
+
+payments.post("/admin/payments/:action",async(req,res)=>{
+  const user=admin(req,true);
+  const {orderId}=orderInput.parse(req.body);
+  const action=z.enum(["reconcile","refund","transfer"]).parse(req.params.action);
+  const stripe=sandbox();
+  const initial=await db.stripePayment.findUniqueOrThrow({where:{orderId},include:{order:true}});
+  check(initial.intent,409,"NO_INTENT","No payment intent.");
+  await reconcile(stripe,initial.intent);
+  if(action!=="reconcile")await db.$transaction(async tx=>{
+    const pool=await lockPool(tx,initial.order.poolId);
+    const p=await tx.stripePayment.findUniqueOrThrow({where:{orderId},include:{order:true}});
+    check(p.charge && p.paidAt && p.state!=="disputed",409,"BLOCKED","Check charge and dispute status.");
+    if(action==="refund"){
+      const amount=p.refundTarget-p.refunded;
+      check(amount>0 && p.state==="refund_pending",409,"NO_REFUND","No outstanding refund approval.");
+      if(p.transfer){
+        const after=p.refundTarget===p.amount?0:p.order.quantity*p.order.wholesale-p.refundTarget;
+        const transfer=await stripe.transfers.retrieve(p.transfer);
+        const reverse=transfer.amount-transfer.amount_reversed-subtotalSplit(after).supplier;
+        if(reverse>0)await stripe.transfers.createReversal(p.transfer,{amount:reverse},{idempotencyKey:"reverse-"+orderId+"-"+p.refundTarget});
+      }
+      const refund=await stripe.refunds.create({charge:p.charge,amount},{idempotencyKey:"refund-"+orderId+"-"+p.refundTarget});
+      await audit(tx,pool.id,user.id,"STRIPE_REFUND_SUBMITTED",{orderId,refund:refund.id,amount});
+      return;
+    }
+    const po=await tx.purchaseOrder.findUniqueOrThrow({where:{poolId:pool.id},include:{supplier:true}});
+    const destination=po.supplier.stripeAccount;
+    const pending=await tx.dispute.count({where:{order:{poolId:pool.id},status:{in:["OPEN","UNDER_REVIEW"]}}});
+    const blocked=await tx.stripePayment.count({where:{order:{poolId:pool.id},paidAt:{not:null},state:{notIn:["paid","partial_refund","refunded"]}}});
+    check(destination && !pending && !blocked && !p.transfer && pool.status==="COMPLETED" && p.order.status==="COLLECTED"
+      && p.order.escrowState==="RELEASED_SIMULATED" && ["paid","partial_refund"].includes(p.state),
+      409,"RELEASE_BLOCKED","Verify supplier, inspection, collection, refunds and disputes.");
+    const account=await stripe.accounts.retrieve(destination);
+    check(account.capabilities?.transfers==="active",409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
+    const amount=subtotalSplit(p.order.quantity*p.order.wholesale-p.refunded).supplier;
+    const t=await stripe.transfers.create({amount,currency:"pkr",destination,source_transaction:p.charge,transfer_group:pool.id,
+      metadata:{orderId}},{idempotencyKey:"supplier-"+orderId});
+    await tx.stripePayment.update({where:{orderId},data:{destination,transfer:t.id,transferState:"transferred"}});
+    await audit(tx,pool.id,user.id,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount});
+  },{timeout:60000});
+  res.json({orderId,action});
+});

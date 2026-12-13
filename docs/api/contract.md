@@ -22,7 +22,12 @@ REST uses JSON under `/v1`, returns the resource directly, and returns errors as
 | GET /pools/mine | | Order[] |
 | GET /pools/:id/participants | | count |
 | GET /pools/:id/tracker | | pool, events |
-| POST /escrow/checkout | orderId, method JAZZCASH or EASYPAISA | Order |
+| POST /payments/intent | owned orderId and Idempotency-Key | Stripe test clientSecret and publishableKey |
+| POST /stripe/webhook | raw signed Stripe event | 200 when handled or ignored |
+| POST /admin/payments/:action | platform only, orderId, action reconcile, refund or transfer | orderId and action |
+| POST /auth/password/recovery | email, then email with otp and password | success |
+| POST /auth/google/session | trusted browser, verified Neon cookie, optional S256 challenge | web session or single-use code |
+| POST /auth/google/mobile | code and verifier | mobile session |
 | GET /escrow/transactions | | Order[] |
 | GET /escrow/orders/:id | | Order |
 | GET /orders/:id/handover | own eligible order | code, expiresAt |
@@ -67,6 +72,4 @@ Browser apps proxy the API at the same origin with Next.js rewrites. The API pro
 
 `POST /v1/ai/predict-viability` and `POST /v1/ai/optimize-radius` accept camelCase `AiFeatures`. Prediction returns probability (0–1), healthScore (0–100), modelVersion, timestamp, explanation and fallback. Optimization also returns decision, radii, expansion eligibility, cancellation recommendation and step. The Node API applies the DB state, cutoff and lock independently. `GET /v1/ai/hot-opportunities` reads eligible candidates from `GET /v1/ai/candidates` using a shared internal bearer where configured. Metrics include an explicit synthetic label.
 
-## Official JazzCash sandbox
-
-The server advertises test availability at GET /v1/escrow/jazzcash-sandbox/config. POST /v1/escrow/jazzcash-sandbox/checkout accepts an owned orderId and an Idempotency-Key. GET /v1/escrow/jazzcash-sandbox/orders/:id reads the attempt on an owned order. An attempt has a reference and a PENDING, VERIFIED, DECLINED or UNKNOWN status. Existing simulated ledger entries are independent of the external test. A dispatch with an uncertain result remains uncertain until reconciled.
+Stripe orders expose payment state, confirmed date, amount, receipt, refunded amount and transfer state. The provider record takes precedence over legacy ledger labels. Existing status names remain for the original fulfilment compatibility rules. A local release allocates the supplier and hub shares. A separate administrator request submits the supplier transfer. Consumer redirects and native sheet completion never confirm an order.

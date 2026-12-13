@@ -127,7 +127,7 @@ export function EscrowShieldIllustration() {
   const { colors, darkMode } = useByoo();
   const floatStyle = useFloat(3, 2400);
   return (
-    <View style={[styles.escrowWrap, { backgroundColor: darkMode ? '#1c2632' : '#253d59' }]} accessible accessibilityLabel="Simulated escrow protection illustration">
+    <View style={[styles.escrowWrap, { backgroundColor: darkMode ? '#223d31' : '#13513c' }]} accessible accessibilityLabel="Test checkout illustration">
       <Animated.View style={floatStyle}>
         <Svg width="92" height="92" viewBox="0 0 92 92">
           <Circle cx="46" cy="46" r="42" fill="#ffffff" opacity={0.09} />

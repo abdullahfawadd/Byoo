@@ -32,6 +32,13 @@ export function GoogleCallback({ next, cancelled }: { next: string; cancelled: b
   useEffect(() => {
     if (cancelled || started.current) return;
     started.current = true;
+    const mobile=/^\/mobile-return\?challenge=([A-Za-z0-9_-]{43})&state=([a-f0-9]{64})$/.exec(next);
+    if(mobile){
+      void api<{code:string}>("/auth/google/session",{method:"POST",body:{challenge:mobile[1]}})
+        .then(({code})=>window.location.replace("byoo://google-return?code="+encodeURIComponent(code)+"&state="+mobile[2]))
+        .catch(problem=>setError(errorText(problem)));
+      return;
+    }
     void api<{ user: User }>("/auth/google/session", { method: "POST", body: {} }).then(({ user }) => {
       cache.setQueryData(["user"], user);
       router.replace(user.name && user.sector ? next : `/profile?next=${encodeURIComponent(next)}`);

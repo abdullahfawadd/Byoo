@@ -200,7 +200,7 @@ function Shipment({ item, announce }: { item: Fulfillment; announce: (message: s
       {(atHub || settled) && <>
         <h3>{awaitingPickup ? `${awaitingPickup} ${awaitingPickup === 1 ? "order" : "orders"} awaiting collection` : "Collection history"}</h3>
         {item.orders?.length ? <Table labels={["Order", "Consumer", "Units", "Collection"]}>{item.orders.map(order =>
-          <tr key={order.id} data-order-id={order.id}><td title={order.id}>{shortId(order.id)}</td><td>{order.consumerName || "Consumer"}</td><td>{order.quantity}</td>
+          <tr key={order.id} data-order-id={order.id}><td title={order.id}>{shortId(order.id)}</td><td>{order.consumerName || "Consumer"}<small>{order.paymentStatus}</small></td><td>{order.quantity}</td>
             <td>{atHub && order.status === "READY_FOR_PICKUP" ? <Handover orderId={order.id} announce={announce}/> : <Badge value={order.status}/>}</td></tr>)}</Table> :
           <Empty>No consumer orders are attached to this shipment.</Empty>}
         <h3>Simulated settlement</h3>

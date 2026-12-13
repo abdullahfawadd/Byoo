@@ -21,7 +21,7 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
       onPress={open}
       scaleTo={0.985}
       accessibilityLabel={pool ? `Open ${product.name} pool, ${money(wholesale)} per ${product.unit}` : `View ${product.name} in the catalog`}
-      style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.surface, { backgroundColor: colors.lavender, borderColor: colors.lavender }]}
     >
       <ProductPhoto product={product} landscape style={styles.cover} />
 
@@ -30,7 +30,7 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
           <View style={[styles.caption, { backgroundColor: colors.elevated }]}>
             <View style={[styles.light, { backgroundColor: pool ? colors.coral : colors.muted }]} />
             <T kind="mono" color={colors.text} style={styles.captionType}>
-              {pool ? `POOL IN ${pool.sector}` : 'FROM THE CATALOG'}
+              {pool ? `Pool in ${pool.sector}` : 'From the catalogue'}
             </T>
           </View>
           {quote.netSavings > 0 && (
@@ -82,11 +82,11 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
 }
 
 const styles = StyleSheet.create({
-  surface: { borderRadius: 28, overflow: 'hidden', borderWidth: 1 },
-  cover: { width: '100%', aspectRatio: 1.44 },
+  surface: { borderRadius: 21, overflow: 'hidden', borderWidth: 1 },
+  cover: { width: '100%', aspectRatio: 1.85, borderBottomRightRadius: 60 },
   labels: { ...between, flexWrap: 'wrap', gap: 8 },
   caption: { ...row, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 11, gap: 6 },
-  captionType: { fontSize: 10, lineHeight: 14, letterSpacing: 0.7 },
+  captionType: { fontSize: 13, lineHeight: 18 },
   savingPill: { borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 },
   light: { width: 6, height: 6, borderRadius: 3 },
   info: { gap: 11, paddingHorizontal: 18, paddingVertical: 16 },
