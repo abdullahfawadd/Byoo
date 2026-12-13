@@ -54,3 +54,15 @@ export async function passwordIdentity(data:z.infer<typeof passwordBody> & {name
     await auth.signOut().catch(()=>undefined);
   }
 }
+
+// Only server-selected Managed Better Auth paths may receive these credentials.
+export async function managedOtp(path:"verify-email"|"send-verification-otp"|"request-password-reset"|"reset-password",body:Record<string,string>){
+  const base=process.env.NEON_AUTH_BASE_URL,origin=process.env.NEON_AUTH_TRUSTED_ORIGIN;
+  check(base && origin && new URL(base).protocol==="https:",503,"OTP_UNAVAILABLE","Email verification is unavailable.");
+  const result=await fetch(base.replace(/\/+$/,"")+"/email-otp/"+path,{
+    method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+    headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)
+  });
+  check(result.ok,400,"OTP_FAILED","Could not complete verification. Check your details and try again.");
+  return result.json();
+}

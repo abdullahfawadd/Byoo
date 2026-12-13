@@ -17,7 +17,7 @@ const platform = [
   { id:"overview", label:"Overview", icon:LayoutDashboard, page:DashboardView },
   { id:"analytics", label:"Sector analytics", icon:BarChart3, page:AnalyticsView },
   { id:"suppliers", label:"Supplier catalog", icon:Boxes, page:SuppliersView },
-  { id:"ledger", label:"Simulated ledger", icon:HandCoins, page:LedgerView },
+  { id:"ledger", label:"Payments", icon:HandCoins, page:LedgerView },
   { id:"disputes", label:"Dispute queue", icon:FileCheck2, page:DisputesView },
   { id:"models", label:"ML monitoring", icon:Activity, page:MLView },
   { id:"audit", label:"Audit log", icon:History, page:AuditView },
@@ -203,7 +203,7 @@ export function Console() {
           <Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight className="nav-chevron" size={15} aria-hidden="true"/>
         </button>
       );})}</div>)}</nav>
-      <div className="sidebar-footer"><FlaskConical size={18} aria-hidden="true"/><div><strong>Simulation</strong><p>Financial and fulfillment activity is simulated.</p></div></div>
+      <div className="sidebar-footer"><FlaskConical size={18} aria-hidden="true"/><div><strong>Simulation</strong><p>Stripe test mode and simulated fulfilment. No real funds move.</p></div></div>
     </aside>
     <dialog className="page-finder" ref={finder} aria-labelledby="finder-title" onClick={e=>{if(e.target===e.currentTarget)finder.current?.close();}}>
       <div className="finder-box">

@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { reconcile } from "../src/payments.js";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash, randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { once } from "node:events";
@@ -64,6 +64,24 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
     const r=await call(path,body,token,key);assert.equal(r.status,code,JSON.stringify(r.json));return r.json;
   }
   const u=await otp("household-001@byoo.test"),a=await otp(process.env.LBI_DEMO_EMAIL??"lbi@byoo.test"),g=await otp(process.env.ADMIN_DEMO_EMAIL??"platform@byoo.test");
+  await t.test("mobile authorization codes require the original verifier, expire after one use and reject staff",async()=>{
+    const verifier=randomBytes(32).toString("hex");
+    const challenge=createHash("sha256").update(verifier).digest("base64url");
+    async function grant(email:string){
+      const code=randomBytes(32).toString("base64url");
+      const hash=createHash("sha256").update(code).digest("hex");
+      await redis.set("byoo:mobile:"+hash+":"+challenge,JSON.stringify({email,name:null,subject:randomUUID()}),"EX",60);
+      return code;
+    }
+    const code=await grant(randomUUID()+"@byoo.test");
+    const path="/auth/google/mobile";
+    await expect(path,{code,verifier:randomBytes(32).toString("hex")},"",401);
+    const login=await expect(path,{code,verifier},"");
+    assert.equal(login.user.role,"CONSUMER");
+    assert.ok(login.accessToken && login.refreshToken);
+    await expect(path,{code,verifier},"",401);
+    await expect(path,{code:await grant(process.env.ADMIN_DEMO_EMAIL??"platform@byoo.test"),verifier},"",403);
+  });
   const member=await otp("household-108@byoo.test");
   const token=u.json.accessToken,lbi=a.json.accessToken,platform=g.json.accessToken,memberToken=member.json.accessToken;
   await expect("/auth/profile",{name:"Test consumer",sector:"G-9"},token);

@@ -205,7 +205,7 @@ function Shipment({ item, announce }: { item: Fulfillment; announce: (message: s
           <Empty>No consumer orders are attached to this shipment.</Empty>}
         <h3>Simulated settlement</h3>
         <p className="meta">Settlement requires a passed inspection, cleared handovers and resolved disputes.</p>
-        {checkingSettlement && !settled && <p className="meta">Confirm to release eligible simulated holds and credit the supplier, LBI and platform accounts.</p>}
+        {checkingSettlement && !settled && <p className="meta">Confirm local allocations. Only a platform administrator can submit a Stripe test transfer.</p>}
         <div className="actions">
           <button className="action secondary" disabled={reconcile.isPending} onClick={() => {
             if (!settled && !checkingSettlement) { setCheckingSettlement(true); return; }
@@ -214,9 +214,9 @@ function Shipment({ item, announce }: { item: Fulfillment; announce: (message: s
           }}>{reconcile.isPending ? "Checking settlement…" : settled ? "View reconciliation" : checkingSettlement ? "Confirm settlement" : "Reconcile settlement"}</button>
           {checkingSettlement && !settled && <button type="button" className="action secondary" disabled={reconcile.isPending} onClick={() => setCheckingSettlement(false)}>Cancel</button>}
         </div>
-        <StatusMessage error={reconcile.error} success={reconcile.data ? "Simulated ledger reconciled." : undefined}/>
+        <StatusMessage error={reconcile.error} success={reconcile.data ? "Local balances reconciled. Check each order for transfer status." : undefined}/>
         {reconcile.data && <dl className="facts money-facts">{([
-          ["Consumer hold released", reconcile.data.consumerHold], ["Supplier", reconcile.data.supplier], ["LBI earnings", reconcile.data.lbi],
+          ["Allocated total", reconcile.data.consumerHold], ["Supplier", reconcile.data.supplier], ["LBI earnings", reconcile.data.lbi],
           ["Platform fees", reconcile.data.platform], ["Residual", reconcile.data.residual],
         ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Money value={value}/></dd></div>)}</dl>}
       </>}

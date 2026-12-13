@@ -109,7 +109,7 @@ export function SiteFooter() {
 
       <div className="container footer-bottom">
         <p>Byoo · Islamabad academic product demonstration. Sample catalogue and fulfilment. Stripe payments are test-only.</p>
-        <p>Integer-paisa ledger · PostGIS spatial matching</p>
+        <p>Prices in PKR · Islamabad, Pakistan</p>
       </div>
     </footer>
   );

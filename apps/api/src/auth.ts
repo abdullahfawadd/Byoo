@@ -9,7 +9,7 @@ import type { Session, User } from "./generated/prisma/client.js";
 
 import { emailSchema, issueCode, otpProvider, sendEmailCode } from "./email-otp.js";
 import { otpLifetimeSeconds } from "./sign-in-email.js";
-import { passwordBody, passwordIdentity, signupBody } from "./neon-password.js";
+import { managedOtp, passwordBody, passwordIdentity, signupBody } from "./neon-password.js";
 import { verifiedGoogleIdentity } from "./neon-google.js";
 import { enforceRateLimit, rateLimit } from "./rate-limit.js";
 
@@ -108,8 +108,19 @@ async function requestCode(email:string,subject="",previous=""){
   }
   return {challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30};
 }
+// Neon may withhold a signup session until its own mailbox challenge succeeds.
+async function managedChallenge(email:string,send:boolean,res:Response){
+  await enforceRateLimit(res,"managed-code",email,1,30);
+  if(send)await managedOtp("send-verification-otp",{email,type:"email-verification"});
+  const challengeId=randomUUID();
+  await redis.set("byoo:managed:"+hmac(email),challengeId,"EX",otpLifetimeSeconds);
+  return {challengeId,expiresIn:otpLifetimeSeconds,resendAfter:30};
+}
 authRoutes.post("/auth/request-otp",rateLimit("email-code-request",60),async(req,res)=>{
   const {email,previousChallengeId}=z.object({email:emailSchema,previousChallengeId:uuid.optional()}).parse(req.body);
+  if(previousChallengeId && await redis.get("byoo:managed:"+hmac(email))===previousChallengeId){
+    res.json(await managedChallenge(email,true,res));return;
+  }
   res.json(await requestCode(email,"",previousChallengeId));
 });
 async function completeLogin(res:Response,client:"web"|"mobile",resolveUser:(tx:Tx)=>Promise<User>,method:string){
@@ -131,6 +142,21 @@ async function linkVerifiedIdentity(tx:Tx,email:string,subject:string,name:strin
 }
 authRoutes.post("/auth/verify-otp",rateLimit("email-code-verify",90),async(req,res)=>{
   const {email,otp,challengeId,client}=z.object({email:emailSchema,challengeId:uuid,otp:z.string().regex(/^\d{6}$/),client:z.enum(["mobile","web"]).default("web")}).parse(req.body);
+  const managedKey="byoo:managed:"+hmac(email);
+  if(await redis.get(managedKey)===challengeId){
+    await enforceRateLimit(res,"managed-verify",email,5,900);
+    const result=await managedOtp("verify-email",{email,otp});
+    const identity=z.object({id:z.string().min(1),email:emailSchema,emailVerified:z.literal(true),name:z.string().nullable().optional()}).safeParse(result?.user);
+    check(identity.success && identity.data.email===email,401,"INVALID_OTP","Verify your email and sign in again.");
+    const used=await redis.eval("if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",1,managedKey,challengeId);
+    check(used===1,401,"INVALID_OTP","Request a new verification code.");
+    await completeLogin(res,client,async tx=>{
+      const user=await linkVerifiedIdentity(tx,email,identity.data.id,identity.data.name?.slice(0,80)??null);
+      check(user.role==="CONSUMER",403,"STAFF_SIGN_IN","Use your operations sign-in.");
+      return user;
+    },"MANAGED_EMAIL_VERIFICATION");
+    return;
+  }
   otpProvider();
   const p=hmac(email);
   const keys=["byoo:lock:"+p,"byoo:challenge:"+challengeId,"byoo:active:"+p,"byoo:tries:"+p,"byoo:link:"+challengeId];
@@ -147,7 +173,9 @@ for(const action of ["signup","signin"] as const){
     const email=body.email;
     await enforceRateLimit(res,"password-account",email,10,600);
     const identity=await passwordIdentity(body,action==="signup");
-    if(!identity){res.json({verificationRequired:true});return}
+    if(!identity){
+      res.json({verificationRequired:true,...await managedChallenge(email,action==="signin",res)});return;
+    }
     const linked=await db.user.findUnique({where:{neonSubject:identity.subject}});
     if(linked) check(linked.email===email,409,"IDENTITY_CONFLICT","Use your existing email-code sign-in.");
     if(action==="signup" || !identity.verified && (!linked || linked.role!=="CONSUMER")){
@@ -163,13 +191,8 @@ authRoutes.post("/auth/password/recovery",rateLimit("recovery",20),async(req,res
     z.strictObject({email:emailSchema,otp:z.string().regex(/^\d{6}$/),password:z.string().min(8).max(128)})
   ]).parse(req.body);
   await enforceRateLimit(res,otp?"reset":"reset-code",email,otp?5:1,otp?900:60);
-  const base=process.env.NEON_AUTH_BASE_URL,origin=process.env.NEON_AUTH_TRUSTED_ORIGIN;
-  check(base && origin && new URL(base).protocol==="https:",503,"RECOVERY_UNAVAILABLE","Password recovery is unavailable.");
-  const result=await fetch(base.replace(/\/+$/,"")+(otp?"/email-otp/reset-password":"/email-otp/request-password-reset"),{
-    method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
-    headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({email,otp,password})
-  });
-  check(result.ok,400,"RECOVERY_FAILED","Could not complete password recovery. Check your details and try again.");
+  if(otp && password)await managedOtp("reset-password",{email,otp,password});
+  else await managedOtp("request-password-reset",{email});
   if(otp)await db.session.deleteMany({where:{user:{email}}});
   res.json({success:true});
 });
