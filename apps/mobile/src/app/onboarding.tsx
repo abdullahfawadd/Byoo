@@ -7,7 +7,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { sectors, type Category, type User } from '@byoo/contracts';
 import { OnboardingFrame } from '@/components/onboarding/frame';
 import { OtpCode, EmailAddress, PreferenceChoices, Sectors } from '@/components/onboarding/fields';
-import { HowItWorks, HubArt, LocationCard, PoolDemo, ProtectionArt, ReadyArt, RetailArt, SavingsDemo, WelcomeArt } from '@/components/onboarding/scenes';
+import { HowItWorks, HubArt, LocationCard, PoolDemo, ProtectionArt, ReadyArt, RetailArt, SavingsDemo, SceneArt, WelcomeArt } from '@/components/onboarding/scenes';
 import { Button, Field, Status, T } from '@/components/ui';
 import { api, apiBase, saveSession, updateUser, type Session } from '@/lib/api';
 import { useAction, useResource } from '@/lib/resource';
@@ -323,7 +323,7 @@ export default function Onboarding() {
   return <OnboardingFrame step={step} title={title} description={description} primary={primary} secondary={secondary} topAction={topAction}
     onBack={step === 'welcome' || (step === 'profile' && !returning) ? undefined : back}
     busy={busy} disabled={(signInStep && !challengeReady) || (step === 'otp' && !hasCode)} error={error}
-    lead={step === 'welcome' ? <WelcomeArt/> : undefined}>
+    lead={step === 'welcome' ? <WelcomeArt/> : step === 'email' && emailOpen ? undefined : <SceneArt step={step}/>}>
     {step === 'retail' && <RetailArt/>}
     {step === 'together' && <PoolDemo contribution={contribution} onChange={setContribution}/>}
     {step === 'savings' && <SavingsDemo quantity={quantity} onChange={setQuantity}/>}

@@ -1,8 +1,9 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, LockKeyhole, MapPin, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
@@ -181,7 +182,7 @@ export function CreatePool({ user, productId }: {user:User;productId?:string}) {
       {existing.data?<Link className="button" href={`/pool/${existing.data.id}`}>Join the existing pool <ArrowRight size={16}/></Link>:<button className="button" disabled={!product||existing.isPending||create.isPending}>Start simulated pool</button>}
       {create.isError&&<p className="error" role="alert">{errorText(create.error)}</p>}
     </form></section>
-    <section className="panel stack"><h2>Pool terms</h2><p>One product per pool. The initial radius is 2.5 km from the selected neighborhood.</p>
+    <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/savings.webp"/><h2>Pool terms</h2><p>One product per pool. The initial radius is 2.5 km from the selected neighborhood.</p>
     {product&&<><p>{product.targetMoq} units needed · {formatPkr(product.wholesalePrice)} per {product.unit}</p>{Number.isInteger(quantity)&&quantity>0&&quantity<=product.targetMoq&&<PriceQuote quote={estimateOrder(quantity,product.retailPrice,product.wholesalePrice)}/>}</>}<p>Collection is simulated at the {sector.replace("_"," ")} neighborhood hub.</p></section></div></>;
 }
 
@@ -194,7 +195,7 @@ export function Checkout({id}: {id:string}) {
   const canCheckout=value.status==="PLEDGED"&&value.pool.status==="THRESHOLD_MET"&&beforeDeadline;
   return <><div className="page-head market-head"><div><p className="eyebrow">Test payment</p><h1>Checkout</h1></div></div>
     <div className="content-grid"><section className="panel checkout-receipt"><div className="checkout-product"><ProductArt product={value.pool.product} decorative /><div><p className="eyebrow">Order summary · {value.pool.sector}</p><h2>{value.pool.product.name}</h2><p>{value.quantity} × {value.pool.product.unit}</p></div></div><PriceQuote quote={value}/></section>
-    <section className="panel stack"><div className="protection"><LockKeyhole size={36}/></div><h2>Stripe sandbox</h2>
+    <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/payment.webp"/><h2>Stripe sandbox</h2>
       <p>Test cards only. No real money moves. Report missing or damaged items from My pools for refund review.</p>
       <p role="status">{value.payment?.state.replaceAll("_"," ")??statusLabel(value.ledgerState)}</p>
       {canCheckout?<StripeCheckout orderId={id}/>:<Link className="button" href="/my-pools">View orders</Link>}
@@ -208,7 +209,7 @@ function Handover({order}: {order:Order}) {
     document.addEventListener("visibilitychange",hide);
     return ()=>document.removeEventListener("visibilitychange",hide);
   },[]);
-  return <section className="panel stack"><h3>Handover pass</h3><p>{order.pool.hub.address}</p><p>{order.pool.hub.instructions}</p><a className="text-link" href={`https://www.openstreetmap.org/?mlat=${order.pool.hub.lat}&mlon=${order.pool.hub.lng}#map=17/${order.pool.hub.lat}/${order.pool.hub.lng}`} target="_blank" rel="noreferrer"><MapPin size={16}/> View hub directions</a>
+  return <section className="panel stack"><Image alt="" className="market-scene" width={128} height={128} src="/ready.webp"/><h3>Handover pass</h3><p>{order.pool.hub.address}</p><p>{order.pool.hub.instructions}</p><a className="text-link" href={`https://www.openstreetmap.org/?mlat=${order.pool.hub.lat}&mlon=${order.pool.hub.lng}#map=17/${order.pool.hub.lat}/${order.pool.hub.lng}`} target="_blank" rel="noreferrer"><MapPin size={16}/> View hub directions</a>
   {revealed?<RevealedPass orderId={order.id} hide={()=>setRevealed(false)}/>:<button className="button" type="button" onClick={()=>setRevealed(true)}>Reveal collection code</button>}</section>;
 }
 

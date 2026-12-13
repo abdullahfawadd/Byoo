@@ -19,7 +19,6 @@ import { ArrowLeft, ArrowRight, Minus, Plus, RotateCcw } from 'lucide-react-nati
 
 import { router } from 'expo-router';
 import { useByoo } from '@/lib/state';
-import { EmptyMarketIllustration } from './illustrations';
 import { ScalePress } from './motion';
 
 export const face = { display: 'SoraBold', body: 'Inter', bold: 'InterBold', mono: 'InterBold' };
@@ -223,7 +222,7 @@ export function Status({ loading, error, empty, refresh }: { loading?: boolean; 
   if (loading) return <View accessibilityLabel="Loading" style={{ padding: 24 }}><ActivityIndicator color={colors.primary} /></View>;
   return empty ? (
     <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
-      <EmptyMarketIllustration />
+      <Image accessible={false} source={require('../../assets/empty.webp')} style={{width:132,height:132,borderRadius:66,alignSelf:'center'}}/>
       <T color={colors.muted} style={{ textAlign: 'center', maxWidth: 280 }}>{empty}</T>
     </Card>
   ) : null;

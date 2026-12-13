@@ -3,8 +3,6 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { ArrowDown, ArrowUpRight, Check, CheckCheck, Eye, EyeOff, LockKeyhole, MapPin, Minus, Plus, ShoppingBag, ShoppingBasket, Store } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { T, between, row } from '@/components/ui';
-import { EscrowShieldIllustration } from '@/components/illustrations';
-import { ProductPhoto } from '@/components/product-photo';
 import { money, riceExample } from '@/lib/format';
 import { useByoo } from '@/lib/state';
 
@@ -15,14 +13,14 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  return <Image source={require('../../../assets/neighbours.webp')} accessibilityLabel="Neighbours sharing a basket of rice and oil" style={{width:'100%',aspectRatio:1.22,borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
+  return <Image source={require('../../../assets/welcome.webp')} accessibilityLabel="A shopper carrying groceries in Islamabad" style={{width:'100%',aspectRatio:1.22,borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
 }
 export function RetailArt() {
   const { colors } = useByoo();
   const [pooled, setPooled] = useState(false);
   const unit = riceExample(1);
   return <View style={[styles.quote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-    <ProductPhoto product={{ sku: 'RICE-5KG' }} style={{ width: '100%', aspectRatio: 2.3 }}/>
+    <Image accessible={false} source={require('../../../assets/retail.webp')} style={{ width: 158, height: 158, alignSelf: 'center', borderRadius: 80 }}/>
     <View style={styles.quoteBody}>
       <View style={[row, { gap: 8 }]}><ShoppingBag size={16} color={colors.primaryDeep}/><T kind="mono" color={colors.muted}>ONE 5 KG BAG · EXAMPLE</T></View>
       <T accessibilityLiveRegion="polite" kind="hero" style={styles.priceAmount}>{money(pooled ? unit.totalPayable : unit.retailTotal)}</T>
@@ -150,7 +148,7 @@ export function HowItWorks() {
 
 export function ProtectionArt() {
   return <View style={styles.protection}>
-    <EscrowShieldIllustration />
+    <Image source={require('../../../assets/payment.webp')} accessible={false} style={{width:104,height:104,borderRadius:32}}/>
     <View style={{ flex: 1, gap: 6 }}><T kind="mono" color="#f3e1b6">Stripe sandbox</T><T kind="subhead" color="#f4f1ea">Test payments only</T></View>
   </View>;
 }
@@ -225,3 +223,21 @@ const styles = StyleSheet.create({
   ready: { borderRadius: 26, padding: 19, gap: 21 },
   readyGlyph: { alignSelf: 'center', width: 106, height: 106, borderRadius: 53, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginVertical: 8 },
 });
+
+const scenes: Record<string, number> = {
+  together: require('../../../assets/pool.webp'),
+  savings: require('../../../assets/savings.webp'),
+  how: require('../../../assets/neighbours.webp'),
+  hub: require('../../../assets/hub.webp'),
+  location: require('../../../assets/location.webp'),
+  ready: require('../../../assets/ready.webp'),
+  email: require('../../../assets/profile.webp'),
+};
+
+export function SceneArt({ step }: { step: string }) {
+  const source = scenes[step];
+  if (!source) return null;
+  const size = ['together', 'savings', 'email'].includes(step) ? 138 : 210;
+  return <Image accessible={false} source={source}
+    style={{width:size,height:size,alignSelf:'center',borderRadius:size/4,borderTopLeftRadius:size/2,borderTopRightRadius:size/2}}/>;
+}

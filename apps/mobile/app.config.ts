@@ -26,6 +26,7 @@ export default {
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_CONTACTS'],
   },
   plugins: [
+    './with-payment-sheet.cjs',
     'expo-router',
     'expo-secure-store',
     'expo-font',

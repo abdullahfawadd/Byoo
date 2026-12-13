@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { formatPkr, type Dispute, type Notification, type Order, type Sector, type User } from "@byoo/contracts";
 import { api, ApiError, errorText } from "../lib/api";
-import { NeighborhoodModel } from "./neighborhood-model";
+import Image from "next/image";
 import { Matrix } from "./matrix";
 import { SectorSelect } from "./discovery";
 import { saveSector, useSector } from "../lib/preferences";
@@ -190,8 +190,9 @@ export function WebOnboarding() {
           style={{ width: "100%", display: "grid", placeItems: "center" }}
         >
           {resumed && step===1 ? <div className="walkthrough-pledge"><Matrix quantity={32} target={40} interactive/></div>
-            : resumed && step===2 ? <div className="hold-diagram"><div className="hold-seal"><LockKeyhole size={46} strokeWidth={1.4}/></div><span>Simulated escrow hold</span></div>
-            : <NeighborhoodModel/>}
+            : <Image className="walkthrough-scene" alt="" width={760} height={760}
+                sizes="(max-width:760px) 70vw, 420px"
+                src={resumed ? ["/pool.webp","/retail.webp","/payment.webp","/location.webp"][step] ?? "/welcome.webp" : "/welcome.webp"}/>}
         </motion.div>
       </AnimatePresence>
     </aside>
@@ -233,7 +234,7 @@ export function Profile({ user, next }: {user:User; next?:string}) {
   const save=useMutation({mutationFn:()=>api<User>("/auth/profile",{method:"POST",body:{name:name.trim(),sector,preferences}}),
     onSuccess:(updated)=>{if(updated.sector)saveSector(updated.sector);client.setQueryData(["user"],updated);setNotice("Profile saved.");if(next)router.replace(safeNext(next));}});
   const logout=useMutation({mutationFn:()=>api("/auth/logout",{method:"POST",body:{}}),onSuccess:()=>{setPosition(undefined);client.clear();client.setQueryData(["user"],null);router.replace("/");}});
-  return <div className="content-grid"><section className="panel stack"><h2>Your profile</h2><form className="form" onSubmit={e=>{e.preventDefault();save.mutate();}}>
+  return <div className="content-grid"><section className="panel stack"><Image className="profile-scene" alt="" width={760} height={760} src="/profile.webp"/><h2>Your profile</h2><form className="form" onSubmit={e=>{e.preventDefault();save.mutate();}}>
     <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" minLength={2} maxLength={80} required/></label>
     <SectorSelect value={sector} onChange={setSector}/>
     <fieldset><legend>Shopping preferences</legend><div className="actions">{["Rice","Flour","Cooking essentials","Tea","Pulses"].map(value=><label key={value} className="chip"><input type="checkbox" checked={preferences.includes(value)} onChange={e=>setPreferences(items=>e.target.checked?[...items,value]:items.filter(item=>item!==value))}/> {value}</label>)}</div></fieldset>
