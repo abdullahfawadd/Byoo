@@ -94,6 +94,12 @@ Set NEON_AUTH_BASE_URL and NEON_AUTH_TRUSTED_ORIGIN on the API. Allow the exact 
 
 For CLI synchronization, run neon login, neon link --project-id frosty-shadow-93272875 --branch production, then neon deploy. Generated local env files are ignored by Git.
 
+## Google sign-in
+
+Deploy the API with the managed identity and Stripe sandbox migrations before the market. On both services, configure the same Neon Auth branch URL in `NEON_AUTH_BASE_URL`, the exact consumer HTTPS origin without a trailing slash in `NEON_AUTH_TRUSTED_ORIGIN`, and explicitly set `NEON_AUTH_GOOGLE_ENABLED=true` only after configuring Google on that branch. Include the consumer origin in both API `TRUSTED_ORIGINS` and Neon Auth trusted origins. Set a separate random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters on the market only. Keep all secrets out of the client.
+
+Check `GET /v1/auth/google/status` with the consumer Origin and `GET /api/auth/google/start` on the market. Both must return enabled. This checks configuration, not a successful login. Use a dedicated consumer test account in a matching review environment. On web, sign in and reload to verify the session. On Android, set `EXPO_PUBLIC_MARKET_ORIGIN` and `EXPO_PUBLIC_API_URL` for the same environment, use Continue with Google from onboarding and confirm return to the profile or ready screen. Verify cancellation and the manual Open Byoo fallback. Never share callback URLs or session cookies.
+
 ## Stripe test environment
 
 Apply the additive 202612130001 migration before deploying the new API. Configure STRIPE_TEST_KEY (restricted sandbox key), STRIPE_TEST_PUBLIC_KEY and STRIPE_TEST_WEBHOOK_SECRET on the API only. Subscribe the sandbox endpoint /v1/stripe/webhook on the API host to payment_intent.*, charge.refunded, refund.*, charge.dispute.* and transfer.*. Use the Stripe CLI with the sandbox profile and forward to http://localhost:4000/v1/stripe/webhook for local verification. Configure its own signing secret locally. Leave STRIPE_TEST_PKR_ENABLED false until test charges, currency support, signatures and refunds are verified. No currency conversion is implemented.
