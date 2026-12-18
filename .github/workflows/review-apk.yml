@@ -2,7 +2,7 @@ name: Android review APK
 
 on:
   push:
-    tags: ['byoo-review-v*']
+    branches: [review/google-session-apk]
   workflow_dispatch:
 
 permissions:
@@ -124,44 +124,3 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
-
-  publish:
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'byoo-review-v')
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    concurrency:
-      group: byoo-review-release-${{ github.ref }}
-      cancel-in-progress: false
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.build.outputs.artifact_id }}
-          path: ${{ runner.temp }}/review
-          merge-multiple: true
-      - name: Publish a versioned review prerelease and verify its downloads
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          cd "$RUNNER_TEMP/review"
-          sha256sum --check SHA256SUMS.txt
-          [[ "$GITHUB_REF_NAME" =~ ^byoo-review-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$(jq -r .ref build-info.json)" == "$GITHUB_REF" ]]
-          [[ "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" == "$(jq -r .commit build-info.json)" ]]
-          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
-          Download **Byoo-review.apk** on an ARM64 phone running Android 10 or later. Open the APK and, if Android asks, allow your browser or file manager to install it. The app includes its JavaScript and runs without Metro or Expo Go.
-
-          The app connects automatically to the hosted Byoo API over HTTPS. Financial flows use simulated balances. This GitHub build uses the Android debug signing certificate.
-          NOTES
-          gh release create "$GITHUB_REF_NAME" Byoo-review.apk SHA256SUMS.txt build-info.json \
-            --verify-tag --prerelease --latest=false --title "Byoo Android review ${GITHUB_REF_NAME#byoo-review-v}" \
-            --notes-file "$RUNNER_TEMP/notes.md"
-          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/published" \
-            --pattern Byoo-review.apk --pattern SHA256SUMS.txt --pattern build-info.json
-          for file in Byoo-review.apk SHA256SUMS.txt build-info.json; do
-            cmp -- "$file" "$RUNNER_TEMP/published/$file"
-          done
-          echo "[Download Byoo-review.apk]($GITHUB_SERVER_URL/$GH_REPO/releases/download/$GITHUB_REF_NAME/Byoo-review.apk)" >> "$GITHUB_STEP_SUMMARY"
