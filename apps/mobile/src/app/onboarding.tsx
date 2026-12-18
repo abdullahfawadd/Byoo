@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Pressable, type TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import { googleCode, googleReturn } from '@/lib/google-return';
 import * as Browser from 'expo-web-browser';
 import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -198,11 +199,9 @@ export default function Onboarding() {
     const verifier=nonce(),state=nonce();
     const hash=await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,verifier,{encoding:Crypto.CryptoEncoding.BASE64});
     const challenge=hash.replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-    const result=await Browser.openAuthSessionAsync(origin+'/mobile-login?challenge='+challenge+'&state='+state,'byoo://google-return');
+    const result=await Browser.openAuthSessionAsync(origin+'/mobile-login?challenge='+challenge+'&state='+state,googleReturn);
     if(result.type!=='success')return;
-    const url=new URL(result.url);
-    const code=url.searchParams.get('code');
-    if(url.protocol!=='byoo:'||url.host!=='google-return'||url.searchParams.get('state')!==state||!code)throw new Error('Start Google sign-in again.');
+    const code=googleCode(result.url,state);
     await finishSignIn(await api<Session>('/auth/google/mobile',{code,verifier}));
   }
 

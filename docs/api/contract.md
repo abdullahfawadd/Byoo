@@ -26,6 +26,7 @@ REST uses JSON under `/v1`, returns the resource directly, and returns errors as
 | POST /stripe/webhook | raw signed Stripe event | 200 when handled or ignored |
 | POST /admin/payments/:action | platform only, orderId, action reconcile, refund or transfer | orderId and action |
 | POST /auth/password/recovery | email, then email with otp and password | success |
+| GET /auth/google/status | exact consumer Origin | enabled for browser and mobile exchange, no provider secrets |
 | POST /auth/google/session | trusted browser, verified Neon cookie, optional S256 challenge | web session or single-use code |
 | POST /auth/google/mobile | code and verifier | mobile session |
 | GET /escrow/transactions | | Order[] |
