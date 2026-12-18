@@ -1,11 +1,23 @@
+import { backend } from "../../../../../lib/backend";
 import { NextResponse } from "next/server";
 import { googleAuth } from "../../../../../lib/google-auth";
 import { safeNext } from "../../../../../lib/safe-next";
 
 const headers = { "Cache-Control": "no-store" };
 
-export function GET() {
-  return NextResponse.json({ enabled: googleAuth() !== null }, { headers });
+export async function GET() {
+  const config = googleAuth();
+  if (!config) return NextResponse.json({ enabled: false }, { headers });
+  try {
+    const status = await fetch(backend + "/v1/auth/google/status", {
+      headers: { Origin: config.origin }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+    });
+    if (status.ok && (await status.json()).enabled === true)
+      return NextResponse.json({ enabled: true }, { headers });
+  } catch {
+    // A cold or unreachable API cannot complete sign-in. Keep email available.
+  }
+  return NextResponse.json({ enabled: false, unavailable: true }, { headers });
 }
 
 export async function POST(request: Request) {

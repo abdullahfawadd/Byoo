@@ -14,10 +14,15 @@ export function GoogleSignIn({ next }: { next: string }) {
   const config = useQuery({ queryKey: ["google-sign-in"], retry: false, staleTime: 60_000,
     queryFn: async () => {
       const response = await fetch(start, { cache: "no-store" });
-      return response.ok && (await response.json()).enabled === true;
+      if (!response.ok) throw new Error("Google availability check failed");
+      return await response.json() as { enabled: boolean; unavailable?: boolean };
     },
   });
-  if (!config.data) return null;
+  if (config.isError || config.data?.unavailable || (next.startsWith("/mobile-return?") && config.data?.enabled === false))
+    return <div role="status">Google sign-in is temporarily unavailable. You can use email or{" "}
+      <button type="button" disabled={config.isFetching} onClick={() => void config.refetch()}>try Google again</button>.
+    </div>;
+  if (config.data?.enabled !== true) return null;
   return <form action={start} method="post" className="form">
     <input type="hidden" name="next" value={safeNext(next)} />
     <button type="submit" className="button secondary">Continue with Google</button>

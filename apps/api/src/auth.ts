@@ -204,9 +204,24 @@ authRoutes.post("/auth/password/recovery",rateLimit("recovery",20),async(req,res
   res.json({success:true});
 });
 
+export function googleConfigured() {
+  const base = process.env.NEON_AUTH_BASE_URL;
+  const origin = process.env.NEON_AUTH_TRUSTED_ORIGIN;
+  if (process.env.NEON_AUTH_GOOGLE_ENABLED !== "true" || !base || !URL.canParse(base) ||
+      !origin || !allowedOrigins().includes(origin)) return false;
+  const provider = new URL(base);
+  return provider.protocol === "https:" && !provider.username && !provider.password;
+}
+
+// Only versions supporting both the browser and verifier-bound mobile exchange expose this route.
+authRoutes.get("/auth/google/status", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ enabled: googleConfigured() && req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN });
+});
+
 authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,res)=>{
   res.setHeader("Cache-Control","no-store");
-  check(process.env.NEON_AUTH_GOOGLE_ENABLED === "true" && process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_TRUSTED_ORIGIN,
+  check(googleConfigured(),
     503,"GOOGLE_SIGN_IN_UNAVAILABLE","Google sign-in is temporarily unavailable.");
   check(req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN,
     403,"CSRF_REQUIRED","Return to the Byoo sign-in page and continue from there.");
