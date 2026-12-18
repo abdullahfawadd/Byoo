@@ -20,7 +20,14 @@ const key=()=>new TextEncoder().encode(secret());
 export const hmac=(v:string)=>createHmac("sha256",secret()).update(v).digest("hex");
 const uuid=z.string().uuid();
 const cookieOptions=()=>({httpOnly:true,secure:process.env.NODE_ENV==="production" || process.env.COOKIE_SECURE==="true",sameSite:"strict" as const,path:"/"});
-export const cookies=(req:Request)=>Object.fromEntries((req.headers.cookie??"").split(";").map(s=>s.trim().split("=")).filter(a=>a.length===2));
+export function cookies(req: Pick<Request, "headers">): Record<string, string> {
+  // Signed provider cookie values can include base64 padding.
+  return Object.fromEntries((req.headers.cookie ?? "").split(";").flatMap(part => {
+    const pair = part.trim();
+    const split = pair.indexOf("=");
+    return split > 0 ? [[pair.slice(0, split), pair.slice(split + 1)]] : [];
+  }));
+}
 export function allowedOrigins() {
   const production = process.env.NODE_ENV === "production";
   const configured = process.env.TRUSTED_ORIGINS ?? (production ? "" : "http://localhost:3000,http://localhost:3001");

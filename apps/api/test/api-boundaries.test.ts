@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { ml } from "../src/ai.js";
-import { allowedOrigins } from "../src/auth.js";
+import { allowedOrigins, cookies } from "../src/auth.js";
 
 function environment(t:TestContext,values:Record<string,string|undefined>) {
   const previous = Object.entries(values).map(([key,value])=>{
@@ -41,4 +41,9 @@ test("the production model client rejects an invalid configured origin before se
   const fetchModel=t.mock.method(globalThis,"fetch",async()=>Response.json([]));
   await assert.rejects(ml("metrics"),/Use HTTPS/);
   assert.equal(fetchModel.mock.callCount(),0);
+});
+
+test("keeps provider cookie padding and adjacent Byoo cookies intact", () => {
+  assert.deepEqual(cookies({headers:{cookie:"byoo_csrf=abc; provider=signed+value==; invalid; other=a%3D"}}),
+    {byoo_csrf:"abc", provider:"signed+value==", other:"a%3D"});
 });
