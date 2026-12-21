@@ -69,4 +69,4 @@ For local browser tests, use a fresh seeded demonstration database and an unused
 
 ## FYP2 and Android 1.7.0
 
-Local checks on 21 December 2026 passed 23 Python model and data tests, 11 API unit tests and 11 mobile unit tests. TypeScript checks passed for the API, mobile and web apps. The mobile callback test covers persisted verifier recovery, mismatches and expiration. It does not exercise an interactive Google account. The database integration test uses a simulated Stripe client. Provider confirmation requires separate sandbox evidence.
+Local checks on 21 December 2026 passed 23 Python model and data tests, 13 API unit tests and 11 mobile unit tests. TypeScript checks passed for the API, mobile and web apps. The mobile callback test covers persisted verifier recovery, mismatches and expiration. It does not exercise an interactive Google account. The database integration test uses a simulated Stripe client. Provider confirmation requires separate sandbox evidence.
