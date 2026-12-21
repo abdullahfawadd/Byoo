@@ -1,4 +1,4 @@
-# Islamabad pool dataset dictionary · v2
+# Islamabad pool dataset dictionary · v3
 
 One snapshot describes a unique forming pool. All quantity fields count whole sellable packs of that SKU. Timestamp strings are ISO 8601 with an explicit +05:00 offset. Parse them before date operations. The [release manifest](manifest.json) records row counts and checksums.
 
@@ -72,4 +72,4 @@ The compound key in `pool_hours.parquet` is (`poolId`, `hourIndex`). Hour zero c
 | `competingActivePools` | integer pools | Local competition at this boundary. |
 | `isSynthetic` | boolean | Explicit provenance for every event row. |
 
-At inference, the shared [feature function](../../ml/pooling.py) selects 14 wire fields, one-hot encodes sector and SKU, recomputes the seven derived snapshot measurements, and adds five pace/clock transforms. These are remaining units, required fraction of MOQ per hour with a one-hour minimum denominator, recent velocity minus that requirement, and the sine and cosine of the 24-hour clock. The ordered model signature and trained feature importances appear in the [registry](../../ml/models/xgb-isb-v2/metrics.json).
+At inference, the shared [feature function](../../ml/pooling.py) selects 14 wire fields, one-hot encodes sector and SKU, recomputes the seven derived snapshot measurements, and adds twelve pace and calendar transforms. Seven capture regularized projected fill, household pace, recent share, evening and weekend hours remaining, change in pace and units needed per current household. The other five are remaining units, required fraction of MOQ per hour with a one-hour minimum denominator, recent velocity minus that requirement, and the sine and cosine of the 24-hour clock. The ordered model signature and trained feature importances appear in the [registry](../../ml/models/xgb-isb-v3/metrics.json).

@@ -48,8 +48,23 @@ def arrival_process(rng, created, sector, sku):
         start = int(rng.integers(1, 61))
         duration = int(rng.integers(4, 17))
         shock[start:start + duration] = rng.choice([.30, .50, 1.65, 2.15])
-    daily = np.repeat(rng.lognormal(-.03, .25, 3), 24)
-    rate = (.66 * density * demand * affinity * SHOPPING[hours % 24] * calendar * daily * shock
+    # Local midnight resets the day effect, even for a pool opened at 23:00.
+    daily = rng.lognormal(-.03, .25, 4)[hours // 24]
+    # Delayed discovery, fading launch interest, and steady neighbourhoods.
+    # These latent regimes are drawn before events, without the label or snapshot age.
+    regime = rng.random()
+    if regime < .24:
+        delay = int(rng.integers(4, 19))
+        shock *= np.where(HOURS < delay, .28, 1.16)
+    elif regime < .45:
+        shock *= .68 + 1.28 * np.exp(-HOURS / 15)
+    # Some communities shop earlier or later. The fee weighs more on cheaper baskets.
+    local_hour = (hours + rng.choice([-2, -1, 0, 1, 2], p=[.08,.16,.52,.16,.08])) % 24
+    retail, wholesale = CATALOG[sku][:2]
+    saving = (retail - wholesale - 4000) / retail
+    sensitivity = rng.uniform(.4, 2.0)
+    affinity *= np.exp(sensitivity * (saving - .13))
+    rate = (.66 * density * demand * affinity * SHOPPING[local_hour] * calendar * daily * shock
             * np.where(weekday >= 5, 1.18, 1.) / (1 + .14 * competitors[:72]))
     return rate, competitors
 
@@ -64,7 +79,9 @@ def simulate(rng, observed, pool_index):
     sector = str(rng.choice(list(DENSITY), p=SECTOR_WEIGHTS))
     sku = str(rng.choice(list(DEMAND), p=SKU_WEIGHTS))
     moq = MOQ[sku]
-    elapsed = .5 if rng.random() < .055 else int(rng.integers(1, 72)) + .5
+    # Sample more young pools, including launch quarter-hours and quiet starts.
+    age_limit = 6 if rng.random() < .16 else 72
+    elapsed = int(rng.integers(1, age_limit * 4)) / 4
     created = observed - timedelta(hours=elapsed)
     deadline = int(rng.choice([48, 54, 60, 66, 72], p=[.43, .10, .17, .09, .21]))
     initial_deadline = deadline

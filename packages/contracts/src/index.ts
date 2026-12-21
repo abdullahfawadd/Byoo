@@ -58,6 +58,14 @@ export interface Pool {
   retailPrice: number;
   distanceKm?: number | null;
   healthScore?: number | null;
+  forecast?: {
+    probability: number;
+    modelVersion: string;
+    fallback: boolean;
+    assessedAt: string;
+    reasons: string[];
+    early: boolean;
+  } | null;
   createdAt: string;
   expiresAt: string;
   checkoutDeadline: string | null;

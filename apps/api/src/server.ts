@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import { createApp } from "./app.js";
 import { db,redis,secret } from "./db.js";
 import { allowedOrigins } from "./auth.js";
+import { verifySandbox } from "./stripe-check.js";
 import { startWorkers } from "./workers.js";
 
 secret();
@@ -29,6 +30,7 @@ io.on("connection",socket=>{
 const stopWorkers=await startWorkers();
 const port=Number(process.env.PORT??4000);
 http.listen(port,()=>console.info("Byoo API listening on port "+port));
+void verifySandbox().catch(error=>console.warn("Byoo sandbox check failed",error?.code??error?.name));
 let shuttingDown=false;
 async function shutdown(){
   if(shuttingDown)return;shuttingDown=true;

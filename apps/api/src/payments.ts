@@ -107,6 +107,10 @@ export const webhook:RequestHandler=async(req,res)=>{
   let intent=event.type.startsWith("payment_intent.")?obj.id:obj.payment_intent;
   const charge=obj.charge??obj.source_transaction;
   if(!intent && charge)intent=(await db.stripePayment.findUnique({where:{charge}}))?.intent??undefined;
+  if(event.type.startsWith("payment_intent.") && "metadata" in obj &&
+    (obj.metadata as Record<string,string>|null)?.byoo_check===process.env.STRIPE_TEST_PROBE_ID && process.env.STRIPE_TEST_PROBE_ID){
+    await db.stripeEvent.createMany({data:[{id:event.id,kind:event.type,objectId:obj.id}],skipDuplicates:true});
+  }
   if(intent)await reconcile(stripe,intent,{id:event.id,kind:event.type,objectId:obj.id});
   res.sendStatus(200);
 };
@@ -119,8 +123,14 @@ payments.post("/admin/payments/:action",async(req,res)=>{
   const initial=await db.stripePayment.findUniqueOrThrow({where:{orderId},include:{order:true}});
   check(initial.intent,409,"NO_INTENT","No payment intent.");
   await reconcile(stripe,initial.intent);
-  if(action!=="reconcile")await db.$transaction(async tx=>{
-    const pool=await lockPool(tx,initial.order.poolId);
+  if(action!=="reconcile")await submit(stripe,orderId,initial.order.poolId,action,user.id);
+  if(action==="refund")await reconcile(stripe,initial.intent);
+  res.json({orderId,action});
+});
+
+async function submit(stripe:Stripe,orderId:string,poolId:string,action:"refund"|"transfer",actorId:string|null){
+  await db.$transaction(async tx=>{
+    const pool=await lockPool(tx,poolId);
     const p=await tx.stripePayment.findUniqueOrThrow({where:{orderId},include:{order:true}});
     check(p.charge && p.paidAt && p.state!=="disputed",409,"BLOCKED","Check charge and dispute status.");
     if(action==="refund"){
@@ -129,11 +139,13 @@ payments.post("/admin/payments/:action",async(req,res)=>{
       if(p.transfer){
         const after=p.refundTarget===p.amount?0:p.order.quantity*p.order.wholesale-p.refundTarget;
         const transfer=await stripe.transfers.retrieve(p.transfer);
+        check(!transfer.livemode && transfer.source_transaction===p.charge && transfer.destination===p.destination &&
+          transfer.currency==="pkr" && transfer.metadata.orderId===orderId,409,"TRANSFER_MISMATCH","Check supplier transfer.");
         const reverse=transfer.amount-transfer.amount_reversed-subtotalSplit(after).supplier;
         if(reverse>0)await stripe.transfers.createReversal(p.transfer,{amount:reverse},{idempotencyKey:"reverse-"+orderId+"-"+p.refundTarget});
       }
       const refund=await stripe.refunds.create({charge:p.charge,amount},{idempotencyKey:"refund-"+orderId+"-"+p.refundTarget});
-      await audit(tx,pool.id,user.id,"STRIPE_REFUND_SUBMITTED",{orderId,refund:refund.id,amount});
+      await audit(tx,pool.id,actorId,"STRIPE_REFUND_SUBMITTED",{orderId,refund:refund.id,amount});
       return;
     }
     const po=await tx.purchaseOrder.findUniqueOrThrow({where:{poolId:pool.id},include:{supplier:true}});
@@ -144,7 +156,7 @@ payments.post("/admin/payments/:action",async(req,res)=>{
       && p.order.escrowState==="RELEASED_SIMULATED" && ["paid","partial_refund"].includes(p.state),
       409,"RELEASE_BLOCKED","Verify supplier, inspection, collection, refunds and disputes.");
     const account=await stripe.accounts.retrieve(destination);
-    check(account.capabilities?.transfers==="active",409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
+    check(account.capabilities?.transfers==="active" && (!account.metadata?.byoo_fixture || account.metadata.byoo_fixture===po.supplier.id),409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
     const amount=subtotalSplit(p.order.quantity*p.order.wholesale-p.refunded).supplier;
     check(amount>0,409,"NO_BALANCE","There is no supplier balance.");
     // A prior response may have been lost after Stripe committed the transfer.
@@ -157,7 +169,30 @@ payments.post("/admin/payments/:action",async(req,res)=>{
     const t=existing??await stripe.transfers.create({amount,currency:"pkr",destination,source_transaction:p.charge,transfer_group:pool.id,
       metadata:{orderId}},{idempotencyKey:"supplier-"+orderId});
     await tx.stripePayment.update({where:{orderId},data:{destination,transfer:t.id,transferState:"transferred"}});
-    await audit(tx,pool.id,user.id,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount});
+    await audit(tx,pool.id,actorId,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount});
   },{timeout:60000});
-  res.json({orderId,action});
-});
+}
+
+// Only previously approved obligations may be submitted by the scheduler.
+// The pool lock, provider idempotency keys and fresh reads also cover concurrent admin retries.
+export async function recoverPayment(stripe:Stripe,intent:string){
+  await reconcile(stripe,intent);
+  const p=await db.stripePayment.findUnique({where:{intent},include:{order:true}});
+  if(p?.state!=="refund_pending" || p.refundTarget<=p.refunded)return;
+  await submit(stripe,p.orderId,p.order.poolId,"refund",null);
+  await reconcile(stripe,intent);
+}
+
+export async function recoverPayments(){
+  if(process.env.STRIPE_TEST_PKR_ENABLED!=="true")return;
+  const stripe=sandbox();
+  const pending=await db.stripePayment.findMany({
+    where:{intent:{not:null},state:{notIn:["paid","partial_refund","refunded","canceled"]}},
+    orderBy:[{checkedAt:{sort:"asc",nulls:"first"}},{createdAt:"asc"}],take:12
+  });
+  for(const row of pending){
+    await db.stripePayment.update({where:{orderId:row.orderId},data:{checkedAt:new Date()}});
+    try{await recoverPayment(stripe,row.intent!);}
+    catch{console.warn("Stripe test payment needs review",row.orderId);}
+  }
+}

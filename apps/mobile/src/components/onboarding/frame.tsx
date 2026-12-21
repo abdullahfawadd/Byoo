@@ -33,15 +33,23 @@ type FrameProps = React.PropsWithChildren<{
 
 export function OnboardingFrame({ step, title, description, primary, secondary, topAction, onBack, busy, disabled, error, lead, children }: FrameProps) {
   const { colors, reduced } = useByoo();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const chapter = chapters.findIndex(group => group.steps.includes(step));
   const first = step === 'welcome';
-  const compact = width < 365 || fontScale > 1.25;
-  const titleSize = first ? (compact ? 39 : 46) : (compact ? 31 : 37);
+  const [viewport, setViewport] = React.useState(0);
+  const [intro, setIntro] = React.useState(0);
+  const [details, setDetails] = React.useState(0);
+  const available = height - insets.top - insets.bottom;
+  const compact = available < 740 || width < 365 || fontScale > 1.15;
+  const tight = available < 650;
+  const gap = tight ? 7 : compact ? 11 : 16;
+  const room = Math.floor(viewport - intro - details - 4 * gap - 2);
+  const art = lead && room >= 56 ? Math.min(room, width - 44, first ? 440 : 235) : 0;
+  const titleSize = tight ? (first ? 32 : 25) : first ? (compact ? 39 : 46) : (compact ? 31 : 37);
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-    <View style={[styles.column, styles.header]}>
+    <View style={[styles.column, styles.header, compact && {paddingTop:0,paddingBottom:4,gap:4}]}>
       <View style={styles.headerRow}>
         {onBack ? <Pressable
           accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: busy }} disabled={busy}
@@ -66,16 +74,17 @@ export function OnboardingFrame({ step, title, description, primary, secondary, 
     </View>
 
     <ScrollView key={step} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}
-      contentInsetAdjustmentBehavior="never" contentContainerStyle={[styles.column, styles.body]}>
-      <Animated.View entering={reduced ? undefined : reveal} style={[styles.content, first && styles.welcomeContent]}>
-        <View style={styles.intro}>
+      contentInsetAdjustmentBehavior="never" onLayout={e => setViewport(e.nativeEvent.layout.height)} bounces={false} overScrollMode="never"
+      contentContainerStyle={[styles.column, {flexGrow:1,paddingVertical:gap}]}>
+      <Animated.View entering={reduced ? undefined : reveal} style={[styles.content, first && styles.welcomeContent, {gap}]}>
+        <View onLayout={e => setIntro(e.nativeEvent.layout.height)} style={[styles.intro,compact && {gap:4}]}>
 
-          {!first && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>{chapters[chapter].name}</T>}
+          {!first && !tight && <T kind="mono" color={colors.primaryDeep} style={styles.chapter}>{chapters[chapter].name}</T>}
           <T accessibilityRole="header" kind="hero" style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12), letterSpacing: first ? -3 : -2 }}>{title}</T>
-          <T color={colors.muted} style={styles.description}>{description}</T>
+          <T color={colors.muted} style={[styles.description,compact && {fontSize:14,lineHeight:19}]}>{description}</T>
         </View>
-        {lead}
-        {children}
+        {art > 0 && <View style={{height:art,width:art,alignSelf:'center'}}>{lead}</View>}
+        <View onLayout={e => setDetails(e.nativeEvent.layout.height)} style={{gap}}>{children}</View>
       </Animated.View>
     </ScrollView>
 
@@ -108,7 +117,6 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', gap: 6 },
   track: { height: 3, flex: 1, borderRadius: 4, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
-  body: { flexGrow: 1, paddingTop: 15, paddingBottom: 18 },
   content: { gap: 20 },
   welcomeContent: { flexGrow: 1, justifyContent: 'space-evenly', gap: 22 },
   intro: { gap: 9, alignItems: 'flex-start' },

@@ -80,6 +80,9 @@ model Pool {
   radiusKm Float @default(2.5)
   status String @default("FORMING")
   healthScore Float?
+  forecastModel String?
+  forecastQuantity Int?
+  forecastReasons String[] @default([])
   createdAt DateTime @default(now()) @db.Timestamptz
   lastJoinAt DateTime? @db.Timestamptz
   expiresAt DateTime @db.Timestamptz
@@ -271,6 +274,7 @@ model StripePayment {
   transfer String? @unique
   destination String?
   transferState String @default("blocked")
+  checkedAt DateTime? @db.Timestamptz
   createdAt DateTime @default(now()) @db.Timestamptz
 }
 model StripeEvent {

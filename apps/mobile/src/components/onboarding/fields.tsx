@@ -8,7 +8,7 @@ import { useByoo } from '@/lib/state';
 export function Sectors({ value, onChange }: { value: string; onChange: (sector: string) => void }) {
   const { colors } = useByoo();
   const { width, fontScale } = useWindowDimensions();
-  const itemWidth = width < 350 || fontScale > 1.25 ? '48%' : '31.5%';
+  const itemWidth = fontScale > 1.25 ? '48%' : (Math.min(560,width) - 61) / 3;
   return <View style={styles.options}>
     {sectors.map(({ id, label }) => {
       const active = value === id;
@@ -78,7 +78,7 @@ export function OtpCode({ value, onChange, onSubmit, editable }: { value: string
 
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
-  sector: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 12, gap: 6, minHeight: 72, borderRadius: 16, borderWidth: 1 },
+  sector: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 5, gap: 3, minHeight: 52, borderRadius: 16, borderWidth: 1 },
   sectorLabel: { textAlign: 'center' },
   preference: { flexDirection: 'row', minHeight: 48, alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 25, borderWidth: 1, maxWidth: '100%' },
   form: { gap: 8 },

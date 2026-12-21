@@ -74,6 +74,9 @@ export function DiscoveryHero({ product, pool, open }: Feature) {
             <T kind="small" color={colors.muted}>
               {pool.currentQuantity} of {pool.targetMoq} units pledged · {pool.participants} neighbours
             </T>
+            {pool.forecast && <T kind="label" color={colors.primaryDeep}>
+              {pool.forecast.fallback ? 'Rule estimate' : 'AI forecast'} · {Math.round(pool.forecast.probability*100)}% chance of reaching target
+            </T>}
           </View>
         )}
       </View>

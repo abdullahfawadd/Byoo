@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { reconcile } from "../src/payments.js";
+import { recoverPayment, reconcile } from "../src/payments.js";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -182,7 +182,10 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
       payment_intent:intent,created:Math.floor(Date.now()/1000),amount_refunded:0,receipt_url:null};
     const snapshot={id:intent,amount,currency:"pkr",amount_received:amount,status:"succeeded",livemode:false,
       metadata:{orderId},latest_charge:charge};
-    const provider={paymentIntents:{retrieve:async()=>snapshot}} as unknown as Stripe;
+    let submissions=0;
+    const provider={paymentIntents:{retrieve:async()=>snapshot},refunds:{
+      create:async (args:{amount:number})=>{ submissions++; charge.amount_refunded+=args.amount; return {id:"re_example"}; }
+    }} as unknown as Stripe;
     const deliver=(kind:string)=>reconcile(provider,intent,{id:orderId+kind,kind,objectId:intent});
     const read=()=>db.stripePayment.findUniqueOrThrow({where:{orderId}});
     await Promise.all([deliver("payment_intent.succeeded"),deliver("payment_intent.succeeded")]);
@@ -194,8 +197,14 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
     await deliver("charge.dispute.created");
     assert.equal((await read()).state,"disputed");
     await expect("/lbi/pools/"+pool.id+"/approve",{},lbi,409);
+    await db.stripePayment.update({where:{orderId},data:{refundTarget:209000}});
+    await recoverPayment(provider,intent);
+    assert.equal(submissions,0);
     charge.disputed=false;
-    charge.amount_refunded=209000;
+    await recoverPayment(provider,intent);
+    await recoverPayment(provider,intent);
+    assert.equal(submissions,1);
+    assert.equal(charge.amount_refunded,209000);
     await deliver("refund.updated");
     assert.equal((await read()).state,"partial_refund");
     charge.amount_refunded=amount;

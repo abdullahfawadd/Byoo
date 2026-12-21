@@ -78,7 +78,8 @@ export function Discovery({initialCategory = ""}: {initialCategory?: string}) {
               <span className="list-offer-copy"><strong>{pool.product.name}</strong><span><MapPin size={12} /> {pool.sector} · {pool.product.unit}</span>
                 <span className="list-price">{formatPkr(pool.wholesalePrice)} <small>wholesale</small></span>
                 <progress value={pool.currentQuantity} max={pool.targetMoq} aria-label="Pool fill" />
-                <span>{pool.currentQuantity} / {pool.targetMoq} pledged</span></span>
+                <span>{pool.currentQuantity} / {pool.targetMoq} pledged</span>
+                {pool.forecast && <span className="forecast-tag">{pool.forecast.fallback?"Rule estimate":"AI forecast"} · {Math.round(100*pool.forecast.probability)}% chance of reaching target</span>}</span>
             </button><Link href={`/pool/${pool.id}`} className="icon-button" aria-label={`View ${pool.product.name} pool`}><ArrowUpRight size={18} /></Link>
           </li>)}</ul>}
       </div>

@@ -94,6 +94,12 @@ Set NEON_AUTH_BASE_URL and NEON_AUTH_TRUSTED_ORIGIN on the API. Allow the exact 
 
 For CLI synchronization, run neon login, neon link --project-id frosty-shadow-93272875 --branch production, then neon deploy. Generated local env files are ignored by Git.
 
+## Google sign-in
+
+Deploy the API with the managed identity and Stripe sandbox migrations before the market. On both services, configure the same Neon Auth branch URL in `NEON_AUTH_BASE_URL`, the exact consumer HTTPS origin without a trailing slash in `NEON_AUTH_TRUSTED_ORIGIN`, and explicitly set `NEON_AUTH_GOOGLE_ENABLED=true` only after configuring Google on that branch. Include the consumer origin in both API `TRUSTED_ORIGINS` and Neon Auth trusted origins. Set a separate random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters on the market only. Keep all secrets out of the client.
+
+Check `GET /v1/auth/google/status` with the consumer Origin and `GET /api/auth/google/start` on the market. Both must return enabled. This checks configuration, not a successful login. Use a dedicated consumer test account in a matching review environment. On web, sign in and reload to verify the session. On Android, set `EXPO_PUBLIC_MARKET_ORIGIN` and `EXPO_PUBLIC_API_URL` for the same environment, use Continue with Google from onboarding and confirm return to the profile or ready screen. Verify cancellation and the manual Open Byoo fallback. Never share callback URLs or session cookies.
+
 ## Stripe test environment
 
 Apply the additive 202612130001 migration before deploying the new API. Configure STRIPE_TEST_KEY (restricted sandbox key), STRIPE_TEST_PUBLIC_KEY and STRIPE_TEST_WEBHOOK_SECRET on the API only. Subscribe the sandbox endpoint /v1/stripe/webhook on the API host to payment_intent.*, charge.refunded, refund.*, charge.dispute.* and transfer.*. Use the Stripe CLI with the sandbox profile and forward to http://localhost:4000/v1/stripe/webhook for local verification. Configure its own signing secret locally. Leave STRIPE_TEST_PKR_ENABLED false until test charges, currency support, signatures and refunds are verified. No currency conversion is implemented.
@@ -103,3 +109,9 @@ Use the supplier assigned to the purchase order. Provision Supplier.stripeAccoun
 ## Android sign-in
 
 Set EXPO_PUBLIC_MARKET_ORIGIN to the HTTPS consumer domain and EXPO_PUBLIC_API_URL to its corresponding hosted API. Configure Neon Google, trusted origins and callback allowed domains on the same branch as the password identity store. Enable the managed Email OTP plugin for password recovery. For signup verification, select Verify at Sign-up and Verification code in Neon and configure six digits. Configure Byoo Resend OTP for local mailbox challenges. Keep demo OTP disabled on hosted services. Use a native build with the byoo scheme. The browser exchanges its verified session for a 60-second code bound to an S256 verifier. No session token is sent through the deep link.
+
+## Optional sandbox verification
+
+On the sandbox API only, set STRIPE_TEST_PROBE_ACCOUNT to the platform account ID and STRIPE_TEST_PROBE_ID to a unique byoo-prefixed identifier such as `byoo-check-20261221`. The test-key guard, account comparison and a Redis claim limit execution. With STRIPE_TEST_FIXTURES=true the probe also creates Express test destinations for the two unlinked synthetic suppliers and verifies their metadata before saving. It never accepts terms or supplies identity data. Transfers require active capabilities.
+
+One test PaymentIntent charges 50,000 paisa using a Stripe test payment method and requests a full refund. Inspect the sandbox for both results and check the corresponding signed payment_intent.succeeded event in StripeEvent before enabling test checkout. A failed refund must be reviewed against the original payment. Clear the probe settings after the check. Never use this switch on a live account.
