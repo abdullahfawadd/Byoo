@@ -64,7 +64,10 @@ export async function evaluate(poolId:string) {
     await audit(tx,p.id,null,"AI_DECISION",details);
     if(outcome.action==="CANCELLED_MAX_RADIUS_UNVIABLE") await cancelPool(tx,p,outcome.action,null);
     if(outcome.action==="RADIUS_EXPANDED"){
-      await tx.pool.update({where:{id:p.id},data:{radiusKm:newRadius,expansions:{increment:1},expiresAt:new Date(Math.min(p.createdAt.getTime()+hours(72),p.expiresAt.getTime()+hours(4)))}});
+      await tx.pool.update({where:{id:p.id},data:{
+        // The inference snapshot predates both the new radius and the extended cutoff.
+        forecastQuantity:null,forecastModel:null,forecastReasons:[],healthScore:null,
+        radiusKm:newRadius,expansions:{increment:1},expiresAt:new Date(Math.min(p.createdAt.getTime()+hours(72),p.expiresAt.getTime()+hours(4)))}});
       await audit(tx,p.id,null,"RADIUS_EXPANDED",details);
       const followers=await tx.order.findMany({where:{poolId:p.id},distinct:["userId"],select:{userId:true}});
       await tx.notification.createMany({data:followers.map(o=>({userId:o.userId,poolId:p.id,title:"Pool radius expanded",body:"Your pool now reaches "+newRadius+" km.",type:"RADIUS_EXPANDED"}))});

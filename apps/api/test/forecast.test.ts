@@ -10,6 +10,7 @@ test("pool forecast requires a fresh matching snapshot and identifies fallback e
   assert.equal(poolForecast(p,now)?.probability,0.64);
   assert.equal(poolForecast(p,now)?.early,true);
   assert.equal(poolForecast({...p,forecastModel:"rules-fallback-v1"},now)?.fallback,true);
+  assert.equal(poolForecast({...p,forecastModel:null,expiresAt:new Date(now+5*3600_000)},now),null);
   assert.equal(poolForecast({...p,quantity:4},now),null);
   assert.equal(poolForecast({...p,status:"THRESHOLD_MET"},now),null);
   assert.equal(poolForecast(p,now+16*60_000),null);
