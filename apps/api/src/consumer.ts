@@ -73,7 +73,8 @@ consumer.post("/pools/seed",async(req,res)=>{
     const old=await tx.pool.findFirst({where:{sector:b.sector,productId:b.productId,OR:[{status:"FORMING"},{status:"THRESHOLD_MET",orders:{some:{status:"PLEDGED"}}}]}});
     check(!old,409,"POOL_EXISTS","A forming pool already offers this product in the sector.");
     if(a.role==="LBI_ADMIN") check(await tx.pool.count({where:{creatorId:a.id,status:{in:["FORMING","THRESHOLD_MET","LBI_APPROVED","DISPATCHED_SIMULATED","DELIVERED_AT_HUB"]}}})<3,409,"LBI_LIMIT","An LBI may manage three unfinished seeded pools.");
-    const p=await tx.pool.create({data:{productId:product.id,sector:b.sector,creatorId:a.id,moq:product.moq,wholesale:product.wholesale,retail:product.retail,lat:sector.lat,lng:sector.lng,createdAt:at,expiresAt,healthScore:prediction.healthScore}});
+    const p=await tx.pool.create({data:{productId:product.id,sector:b.sector,creatorId:a.id,moq:product.moq,wholesale:product.wholesale,retail:product.retail,lat:sector.lat,lng:sector.lng,createdAt:at,expiresAt,healthScore:prediction.healthScore,lastEvaluation:at,
+      forecastModel:prediction.modelVersion,forecastQuantity:b.quantity,forecastReasons:prediction.explanation}});
     await inside(tx,p,a,b);
     await audit(tx,p.id,a.id,"FORMING");
     await audit(tx,p.id,a.id,"AI_PREDICTION",{probability:prediction.probability,modelVersion:prediction.modelVersion,fallback:prediction.fallback});

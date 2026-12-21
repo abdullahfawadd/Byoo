@@ -1,3 +1,4 @@
+import { recoverPayments } from "./payments.js";
 import { seed } from "../prisma/fixtures.js";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
@@ -58,7 +59,8 @@ export async function evaluate(poolId:string) {
     const outcome=decision(latest,forecast.probability);
     const newRadius=p.radiusKm+outcome.step;
     const details={decision:outcome.action,previousRadiusKm:p.radiusKm,proposedRadiusKm:newRadius,finalRadiusKm:newRadius,probability:forecast.probability,modelVersion:forecast.modelVersion,explanation:forecast.explanation,fallback:forecast.fallback,modelDecision};
-    await tx.pool.update({where:{id:p.id},data:{healthScore:forecast.healthScore,lastEvaluation:at}});
+    await tx.pool.update({where:{id:p.id},data:{healthScore:forecast.healthScore,lastEvaluation:at,
+      forecastQuantity:p.quantity,forecastModel:forecast.modelVersion,forecastReasons:forecast.explanation}});
     await audit(tx,p.id,null,"AI_DECISION",details);
     if(outcome.action==="CANCELLED_MAX_RADIUS_UNVIABLE") await cancelPool(tx,p,outcome.action,null);
     if(outcome.action==="RADIUS_EXPANDED"){
@@ -112,12 +114,14 @@ export async function startWorkers(){
       if(available===0) await db.$transaction(seed,{timeout:120000});
       return;
     }
+    if(job.name==="stripe-recovery") return recoverPayments();
     if(job.name==="delivery") return deliver();
     if(job.name==="evaluate") return evaluate(job.data.id);
     const pools=await db.pool.findMany({where:{status:{in:["FORMING","THRESHOLD_MET"]}},select:{id:true}});
     await queue.addBulk(pools.map(p=>({name:"evaluate",data:{id:p.id},opts:{jobId:"evaluate-"+p.id+"-"+Math.floor(Date.now()/60000)}})));
   },{connection,concurrency:4});
   worker.on("error",err=>console.error("Lifecycle worker:",err.name));
+  await queue.upsertJobScheduler("stripe-recovery",{every:120000},{name:"stripe-recovery"});
   await queue.upsertJobScheduler("pool-tick",{every:60000},{name:"sweep"});
   await queue.upsertJobScheduler("event-delivery",{every:2000},{name:"delivery"});
   if(process.env.BYOO_REFRESH_DEMO_POOLS==="1"){

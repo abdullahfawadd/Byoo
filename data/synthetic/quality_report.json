@@ -1,9 +1,9 @@
 {
-  "datasetVersion": "isb-pools-synthetic-v2",
+  "datasetVersion": "isb-pools-synthetic-v3",
   "rows": 14000,
-  "poolHours": 758427,
-  "candidateTrajectoriesDrawn": 18397,
-  "closedBeforeSnapshotDiscarded": 4397,
+  "poolHours": 747431,
+  "candidateTrajectoriesDrawn": 17776,
+  "closedBeforeSnapshotDiscarded": 3776,
   "missingCounts": {
     "poolId": 0,
     "createdAt": 0,
@@ -57,27 +57,27 @@
   "splits": {
     "train": {
       "rows": 10000,
-      "positive": 3546,
-      "negative": 6454,
+      "positive": 3539,
+      "negative": 6461,
       "firstObservation": "2024-01-08T00:00:15+05:00",
       "lastObservation": "2024-08-04T23:47:41+05:00",
-      "lastOutcome": "2024-08-06T23:33:16+05:00"
+      "lastOutcome": "2024-08-07T19:04:02+05:00"
     },
     "validation": {
       "rows": 2000,
-      "positive": 673,
-      "negative": 1327,
-      "firstObservation": "2024-08-12T00:23:17+05:00",
-      "lastObservation": "2024-09-22T23:55:59+05:00",
-      "lastOutcome": "2024-09-25T12:12:36+05:00"
+      "positive": 756,
+      "negative": 1244,
+      "firstObservation": "2024-08-12T00:22:34+05:00",
+      "lastObservation": "2024-09-22T23:47:06+05:00",
+      "lastOutcome": "2024-09-25T05:07:35+05:00"
     },
     "test": {
       "rows": 2000,
-      "positive": 703,
-      "negative": 1297,
-      "firstObservation": "2024-10-01T00:42:18+05:00",
-      "lastObservation": "2024-11-11T23:15:12+05:00",
-      "lastOutcome": "2024-11-13T22:05:59+05:00"
+      "positive": 712,
+      "negative": 1288,
+      "firstObservation": "2024-10-01T02:01:40+05:00",
+      "lastObservation": "2024-11-11T23:05:44+05:00",
+      "lastOutcome": "2024-11-14T14:18:08+05:00"
     }
   },
   "cohorts": {
@@ -85,587 +85,587 @@
       {
         "split": "test",
         "group": "BLUE_AREA",
-        "rows": 150,
-        "reachedMoq": 24,
-        "rate": 0.16
+        "rows": 187,
+        "reachedMoq": 30,
+        "rate": 0.1604
       },
       {
         "split": "test",
         "group": "E-11",
-        "rows": 230,
-        "reachedMoq": 55,
-        "rate": 0.2391
+        "rows": 236,
+        "reachedMoq": 67,
+        "rate": 0.2839
       },
       {
         "split": "test",
         "group": "F-10",
-        "rows": 214,
-        "reachedMoq": 78,
-        "rate": 0.3645
+        "rows": 206,
+        "reachedMoq": 63,
+        "rate": 0.3058
       },
       {
         "split": "test",
         "group": "F-7",
-        "rows": 145,
-        "reachedMoq": 57,
-        "rate": 0.3931
+        "rows": 129,
+        "reachedMoq": 45,
+        "rate": 0.3488
       },
       {
         "split": "test",
         "group": "F-8",
-        "rows": 156,
-        "reachedMoq": 48,
-        "rate": 0.3077
+        "rows": 154,
+        "reachedMoq": 59,
+        "rate": 0.3831
       },
       {
         "split": "test",
         "group": "G-10",
-        "rows": 283,
-        "reachedMoq": 118,
-        "rate": 0.417
+        "rows": 263,
+        "reachedMoq": 114,
+        "rate": 0.4335
       },
       {
         "split": "test",
         "group": "G-11",
-        "rows": 266,
-        "reachedMoq": 96,
-        "rate": 0.3609
+        "rows": 284,
+        "reachedMoq": 99,
+        "rate": 0.3486
       },
       {
         "split": "test",
         "group": "G-9",
-        "rows": 302,
-        "reachedMoq": 127,
-        "rate": 0.4205
+        "rows": 298,
+        "reachedMoq": 129,
+        "rate": 0.4329
       },
       {
         "split": "test",
         "group": "I-8",
-        "rows": 254,
-        "reachedMoq": 100,
-        "rate": 0.3937
-      },
-      {
-        "split": "train",
-        "group": "BLUE_AREA",
-        "rows": 840,
-        "reachedMoq": 160,
-        "rate": 0.1905
-      },
-      {
-        "split": "train",
-        "group": "E-11",
-        "rows": 1155,
-        "reachedMoq": 271,
-        "rate": 0.2346
-      },
-      {
-        "split": "train",
-        "group": "F-10",
-        "rows": 1059,
-        "reachedMoq": 346,
-        "rate": 0.3267
-      },
-      {
-        "split": "train",
-        "group": "F-7",
-        "rows": 748,
-        "reachedMoq": 237,
-        "rate": 0.3168
-      },
-      {
-        "split": "train",
-        "group": "F-8",
-        "rows": 732,
-        "reachedMoq": 227,
-        "rate": 0.3101
-      },
-      {
-        "split": "train",
-        "group": "G-10",
-        "rows": 1361,
-        "reachedMoq": 555,
-        "rate": 0.4078
-      },
-      {
-        "split": "train",
-        "group": "G-11",
-        "rows": 1330,
-        "reachedMoq": 539,
-        "rate": 0.4053
-      },
-      {
-        "split": "train",
-        "group": "G-9",
-        "rows": 1455,
-        "reachedMoq": 664,
-        "rate": 0.4564
-      },
-      {
-        "split": "train",
-        "group": "I-8",
-        "rows": 1320,
-        "reachedMoq": 547,
-        "rate": 0.4144
-      },
-      {
-        "split": "validation",
-        "group": "BLUE_AREA",
-        "rows": 173,
-        "reachedMoq": 22,
-        "rate": 0.1272
-      },
-      {
-        "split": "validation",
-        "group": "E-11",
-        "rows": 233,
-        "reachedMoq": 53,
-        "rate": 0.2275
-      },
-      {
-        "split": "validation",
-        "group": "F-10",
-        "rows": 204,
-        "reachedMoq": 55,
-        "rate": 0.2696
-      },
-      {
-        "split": "validation",
-        "group": "F-7",
-        "rows": 155,
-        "reachedMoq": 65,
-        "rate": 0.4194
-      },
-      {
-        "split": "validation",
-        "group": "F-8",
-        "rows": 165,
-        "reachedMoq": 54,
-        "rate": 0.3273
-      },
-      {
-        "split": "validation",
-        "group": "G-10",
-        "rows": 271,
+        "rows": 243,
         "reachedMoq": 106,
-        "rate": 0.3911
+        "rate": 0.4362
+      },
+      {
+        "split": "train",
+        "group": "BLUE_AREA",
+        "rows": 847,
+        "reachedMoq": 144,
+        "rate": 0.17
+      },
+      {
+        "split": "train",
+        "group": "E-11",
+        "rows": 1126,
+        "reachedMoq": 265,
+        "rate": 0.2353
+      },
+      {
+        "split": "train",
+        "group": "F-10",
+        "rows": 1046,
+        "reachedMoq": 352,
+        "rate": 0.3365
+      },
+      {
+        "split": "train",
+        "group": "F-7",
+        "rows": 750,
+        "reachedMoq": 223,
+        "rate": 0.2973
+      },
+      {
+        "split": "train",
+        "group": "F-8",
+        "rows": 789,
+        "reachedMoq": 252,
+        "rate": 0.3194
+      },
+      {
+        "split": "train",
+        "group": "G-10",
+        "rows": 1414,
+        "reachedMoq": 600,
+        "rate": 0.4243
+      },
+      {
+        "split": "train",
+        "group": "G-11",
+        "rows": 1295,
+        "reachedMoq": 535,
+        "rate": 0.4131
+      },
+      {
+        "split": "train",
+        "group": "G-9",
+        "rows": 1478,
+        "reachedMoq": 662,
+        "rate": 0.4479
+      },
+      {
+        "split": "train",
+        "group": "I-8",
+        "rows": 1255,
+        "reachedMoq": 506,
+        "rate": 0.4032
+      },
+      {
+        "split": "validation",
+        "group": "BLUE_AREA",
+        "rows": 167,
+        "reachedMoq": 33,
+        "rate": 0.1976
+      },
+      {
+        "split": "validation",
+        "group": "E-11",
+        "rows": 225,
+        "reachedMoq": 54,
+        "rate": 0.24
+      },
+      {
+        "split": "validation",
+        "group": "F-10",
+        "rows": 186,
+        "reachedMoq": 77,
+        "rate": 0.414
+      },
+      {
+        "split": "validation",
+        "group": "F-7",
+        "rows": 115,
+        "reachedMoq": 36,
+        "rate": 0.313
+      },
+      {
+        "split": "validation",
+        "group": "F-8",
+        "rows": 147,
+        "reachedMoq": 43,
+        "rate": 0.2925
+      },
+      {
+        "split": "validation",
+        "group": "G-10",
+        "rows": 273,
+        "reachedMoq": 122,
+        "rate": 0.4469
       },
       {
         "split": "validation",
         "group": "G-11",
-        "rows": 274,
-        "reachedMoq": 94,
-        "rate": 0.3431
+        "rows": 296,
+        "reachedMoq": 132,
+        "rate": 0.4459
       },
       {
         "split": "validation",
         "group": "G-9",
-        "rows": 270,
-        "reachedMoq": 126,
-        "rate": 0.4667
+        "rows": 316,
+        "reachedMoq": 138,
+        "rate": 0.4367
       },
       {
         "split": "validation",
         "group": "I-8",
-        "rows": 255,
-        "reachedMoq": 98,
-        "rate": 0.3843
+        "rows": 275,
+        "reachedMoq": 121,
+        "rate": 0.44
       }
     ],
     "sku": [
       {
         "split": "test",
         "group": "ATTA-10KG",
-        "rows": 457,
-        "reachedMoq": 125,
-        "rate": 0.2735
+        "rows": 498,
+        "reachedMoq": 121,
+        "rate": 0.243
       },
       {
         "split": "test",
         "group": "DAAL-5KG",
+        "rows": 215,
+        "reachedMoq": 91,
+        "rate": 0.4233
+      },
+      {
+        "split": "test",
+        "group": "GHEE-5KG",
         "rows": 240,
-        "reachedMoq": 88,
-        "rate": 0.3667
-      },
-      {
-        "split": "test",
-        "group": "GHEE-5KG",
-        "rows": 256,
-        "reachedMoq": 107,
-        "rate": 0.418
+        "reachedMoq": 96,
+        "rate": 0.4
       },
       {
         "split": "test",
         "group": "OIL-5L",
-        "rows": 380,
+        "rows": 375,
+        "reachedMoq": 119,
+        "rate": 0.3173
+      },
+      {
+        "split": "test",
+        "group": "RICE-5KG",
+        "rows": 408,
+        "reachedMoq": 205,
+        "rate": 0.5025
+      },
+      {
+        "split": "test",
+        "group": "TEA-900G",
+        "rows": 264,
+        "reachedMoq": 80,
+        "rate": 0.303
+      },
+      {
+        "split": "train",
+        "group": "ATTA-10KG",
+        "rows": 2475,
+        "reachedMoq": 619,
+        "rate": 0.2501
+      },
+      {
+        "split": "train",
+        "group": "DAAL-5KG",
+        "rows": 1152,
+        "reachedMoq": 497,
+        "rate": 0.4314
+      },
+      {
+        "split": "train",
+        "group": "GHEE-5KG",
+        "rows": 1225,
+        "reachedMoq": 479,
+        "rate": 0.391
+      },
+      {
+        "split": "train",
+        "group": "OIL-5L",
+        "rows": 1906,
+        "reachedMoq": 566,
+        "rate": 0.297
+      },
+      {
+        "split": "train",
+        "group": "RICE-5KG",
+        "rows": 1966,
+        "reachedMoq": 1040,
+        "rate": 0.529
+      },
+      {
+        "split": "train",
+        "group": "TEA-900G",
+        "rows": 1276,
+        "reachedMoq": 338,
+        "rate": 0.2649
+      },
+      {
+        "split": "validation",
+        "group": "ATTA-10KG",
+        "rows": 490,
+        "reachedMoq": 136,
+        "rate": 0.2776
+      },
+      {
+        "split": "validation",
+        "group": "DAAL-5KG",
+        "rows": 242,
+        "reachedMoq": 99,
+        "rate": 0.4091
+      },
+      {
+        "split": "validation",
+        "group": "GHEE-5KG",
+        "rows": 246,
         "reachedMoq": 112,
-        "rate": 0.2947
+        "rate": 0.4553
       },
       {
-        "split": "test",
-        "group": "RICE-5KG",
-        "rows": 381,
-        "reachedMoq": 190,
-        "rate": 0.4987
-      },
-      {
-        "split": "test",
-        "group": "TEA-900G",
-        "rows": 286,
-        "reachedMoq": 81,
-        "rate": 0.2832
-      },
-      {
-        "split": "train",
-        "group": "ATTA-10KG",
-        "rows": 2487,
-        "reachedMoq": 711,
-        "rate": 0.2859
-      },
-      {
-        "split": "train",
-        "group": "DAAL-5KG",
-        "rows": 1129,
-        "reachedMoq": 435,
-        "rate": 0.3853
-      },
-      {
-        "split": "train",
-        "group": "GHEE-5KG",
-        "rows": 1255,
-        "reachedMoq": 408,
-        "rate": 0.3251
-      },
-      {
-        "split": "train",
+        "split": "validation",
         "group": "OIL-5L",
-        "rows": 1799,
-        "reachedMoq": 584,
-        "rate": 0.3246
+        "rows": 370,
+        "reachedMoq": 117,
+        "rate": 0.3162
       },
       {
-        "split": "train",
+        "split": "validation",
         "group": "RICE-5KG",
-        "rows": 1917,
-        "reachedMoq": 995,
-        "rate": 0.519
+        "rows": 391,
+        "reachedMoq": 217,
+        "rate": 0.555
       },
       {
-        "split": "train",
+        "split": "validation",
         "group": "TEA-900G",
-        "rows": 1413,
-        "reachedMoq": 413,
-        "rate": 0.2923
-      },
-      {
-        "split": "validation",
-        "group": "ATTA-10KG",
-        "rows": 462,
-        "reachedMoq": 127,
-        "rate": 0.2749
-      },
-      {
-        "split": "validation",
-        "group": "DAAL-5KG",
-        "rows": 203,
+        "rows": 261,
         "reachedMoq": 75,
-        "rate": 0.3695
-      },
-      {
-        "split": "validation",
-        "group": "GHEE-5KG",
-        "rows": 280,
-        "reachedMoq": 78,
-        "rate": 0.2786
-      },
-      {
-        "split": "validation",
-        "group": "OIL-5L",
-        "rows": 382,
-        "reachedMoq": 116,
-        "rate": 0.3037
-      },
-      {
-        "split": "validation",
-        "group": "RICE-5KG",
-        "rows": 393,
-        "reachedMoq": 195,
-        "rate": 0.4962
-      },
-      {
-        "split": "validation",
-        "group": "TEA-900G",
-        "rows": 280,
-        "reachedMoq": 82,
-        "rate": 0.2929
+        "rate": 0.2874
       }
     ],
     "sectorSku": [
       {
         "split": "test",
         "group": "BLUE_AREA/ATTA-10KG",
-        "rows": 32,
-        "reachedMoq": 5,
-        "rate": 0.1562
+        "rows": 55,
+        "reachedMoq": 3,
+        "rate": 0.0545
       },
       {
         "split": "test",
         "group": "BLUE_AREA/DAAL-5KG",
-        "rows": 22,
+        "rows": 14,
         "reachedMoq": 4,
-        "rate": 0.1818
+        "rate": 0.2857
       },
       {
         "split": "test",
         "group": "BLUE_AREA/GHEE-5KG",
-        "rows": 26,
-        "reachedMoq": 5,
-        "rate": 0.1923
+        "rows": 28,
+        "reachedMoq": 3,
+        "rate": 0.1071
       },
       {
         "split": "test",
         "group": "BLUE_AREA/OIL-5L",
-        "rows": 22,
-        "reachedMoq": 1,
-        "rate": 0.0455
-      },
-      {
-        "split": "test",
-        "group": "BLUE_AREA/RICE-5KG",
-        "rows": 28,
-        "reachedMoq": 8,
-        "rate": 0.2857
-      },
-      {
-        "split": "test",
-        "group": "BLUE_AREA/TEA-900G",
-        "rows": 20,
-        "reachedMoq": 1,
-        "rate": 0.05
-      },
-      {
-        "split": "test",
-        "group": "E-11/ATTA-10KG",
-        "rows": 53,
-        "reachedMoq": 11,
-        "rate": 0.2075
-      },
-      {
-        "split": "test",
-        "group": "E-11/DAAL-5KG",
-        "rows": 28,
-        "reachedMoq": 8,
-        "rate": 0.2857
-      },
-      {
-        "split": "test",
-        "group": "E-11/GHEE-5KG",
-        "rows": 35,
-        "reachedMoq": 11,
-        "rate": 0.3143
-      },
-      {
-        "split": "test",
-        "group": "E-11/OIL-5L",
-        "rows": 45,
-        "reachedMoq": 7,
-        "rate": 0.1556
-      },
-      {
-        "split": "test",
-        "group": "E-11/RICE-5KG",
-        "rows": 45,
-        "reachedMoq": 16,
-        "rate": 0.3556
-      },
-      {
-        "split": "test",
-        "group": "E-11/TEA-900G",
-        "rows": 24,
-        "reachedMoq": 2,
-        "rate": 0.0833
-      },
-      {
-        "split": "test",
-        "group": "F-10/ATTA-10KG",
-        "rows": 45,
-        "reachedMoq": 14,
-        "rate": 0.3111
-      },
-      {
-        "split": "test",
-        "group": "F-10/DAAL-5KG",
-        "rows": 26,
-        "reachedMoq": 11,
-        "rate": 0.4231
-      },
-      {
-        "split": "test",
-        "group": "F-10/GHEE-5KG",
-        "rows": 27,
-        "reachedMoq": 13,
-        "rate": 0.4815
-      },
-      {
-        "split": "test",
-        "group": "F-10/OIL-5L",
-        "rows": 34,
-        "reachedMoq": 11,
-        "rate": 0.3235
-      },
-      {
-        "split": "test",
-        "group": "F-10/RICE-5KG",
-        "rows": 44,
-        "reachedMoq": 21,
-        "rate": 0.4773
-      },
-      {
-        "split": "test",
-        "group": "F-10/TEA-900G",
-        "rows": 38,
-        "reachedMoq": 8,
-        "rate": 0.2105
-      },
-      {
-        "split": "test",
-        "group": "F-7/ATTA-10KG",
-        "rows": 31,
-        "reachedMoq": 9,
-        "rate": 0.2903
-      },
-      {
-        "split": "test",
-        "group": "F-7/DAAL-5KG",
-        "rows": 17,
-        "reachedMoq": 4,
-        "rate": 0.2353
-      },
-      {
-        "split": "test",
-        "group": "F-7/GHEE-5KG",
-        "rows": 19,
-        "reachedMoq": 7,
-        "rate": 0.3684
-      },
-      {
-        "split": "test",
-        "group": "F-7/OIL-5L",
-        "rows": 26,
-        "reachedMoq": 12,
-        "rate": 0.4615
-      },
-      {
-        "split": "test",
-        "group": "F-7/RICE-5KG",
-        "rows": 27,
-        "reachedMoq": 16,
-        "rate": 0.5926
-      },
-      {
-        "split": "test",
-        "group": "F-7/TEA-900G",
-        "rows": 25,
-        "reachedMoq": 9,
-        "rate": 0.36
-      },
-      {
-        "split": "test",
-        "group": "F-8/ATTA-10KG",
         "rows": 31,
         "reachedMoq": 7,
         "rate": 0.2258
       },
       {
         "split": "test",
-        "group": "F-8/DAAL-5KG",
+        "group": "BLUE_AREA/RICE-5KG",
+        "rows": 36,
+        "reachedMoq": 11,
+        "rate": 0.3056
+      },
+      {
+        "split": "test",
+        "group": "BLUE_AREA/TEA-900G",
+        "rows": 23,
+        "reachedMoq": 2,
+        "rate": 0.087
+      },
+      {
+        "split": "test",
+        "group": "E-11/ATTA-10KG",
+        "rows": 57,
+        "reachedMoq": 12,
+        "rate": 0.2105
+      },
+      {
+        "split": "test",
+        "group": "E-11/DAAL-5KG",
+        "rows": 27,
+        "reachedMoq": 7,
+        "rate": 0.2593
+      },
+      {
+        "split": "test",
+        "group": "E-11/GHEE-5KG",
+        "rows": 25,
+        "reachedMoq": 5,
+        "rate": 0.2
+      },
+      {
+        "split": "test",
+        "group": "E-11/OIL-5L",
+        "rows": 44,
+        "reachedMoq": 9,
+        "rate": 0.2045
+      },
+      {
+        "split": "test",
+        "group": "E-11/RICE-5KG",
+        "rows": 54,
+        "reachedMoq": 24,
+        "rate": 0.4444
+      },
+      {
+        "split": "test",
+        "group": "E-11/TEA-900G",
+        "rows": 29,
+        "reachedMoq": 10,
+        "rate": 0.3448
+      },
+      {
+        "split": "test",
+        "group": "F-10/ATTA-10KG",
+        "rows": 52,
+        "reachedMoq": 8,
+        "rate": 0.1538
+      },
+      {
+        "split": "test",
+        "group": "F-10/DAAL-5KG",
+        "rows": 29,
+        "reachedMoq": 13,
+        "rate": 0.4483
+      },
+      {
+        "split": "test",
+        "group": "F-10/GHEE-5KG",
+        "rows": 20,
+        "reachedMoq": 11,
+        "rate": 0.55
+      },
+      {
+        "split": "test",
+        "group": "F-10/OIL-5L",
+        "rows": 34,
+        "reachedMoq": 8,
+        "rate": 0.2353
+      },
+      {
+        "split": "test",
+        "group": "F-10/RICE-5KG",
+        "rows": 32,
+        "reachedMoq": 11,
+        "rate": 0.3438
+      },
+      {
+        "split": "test",
+        "group": "F-10/TEA-900G",
+        "rows": 39,
+        "reachedMoq": 12,
+        "rate": 0.3077
+      },
+      {
+        "split": "test",
+        "group": "F-7/ATTA-10KG",
+        "rows": 34,
+        "reachedMoq": 9,
+        "rate": 0.2647
+      },
+      {
+        "split": "test",
+        "group": "F-7/DAAL-5KG",
+        "rows": 11,
+        "reachedMoq": 2,
+        "rate": 0.1818
+      },
+      {
+        "split": "test",
+        "group": "F-7/GHEE-5KG",
+        "rows": 17,
+        "reachedMoq": 8,
+        "rate": 0.4706
+      },
+      {
+        "split": "test",
+        "group": "F-7/OIL-5L",
         "rows": 23,
         "reachedMoq": 8,
         "rate": 0.3478
       },
       {
         "split": "test",
-        "group": "F-8/GHEE-5KG",
-        "rows": 16,
-        "reachedMoq": 10,
-        "rate": 0.625
-      },
-      {
-        "split": "test",
-        "group": "F-8/OIL-5L",
-        "rows": 36,
-        "reachedMoq": 7,
-        "rate": 0.1944
-      },
-      {
-        "split": "test",
-        "group": "F-8/RICE-5KG",
-        "rows": 21,
-        "reachedMoq": 10,
-        "rate": 0.4762
-      },
-      {
-        "split": "test",
-        "group": "F-8/TEA-900G",
-        "rows": 29,
-        "reachedMoq": 6,
-        "rate": 0.2069
-      },
-      {
-        "split": "test",
-        "group": "G-10/ATTA-10KG",
-        "rows": 67,
-        "reachedMoq": 22,
-        "rate": 0.3284
-      },
-      {
-        "split": "test",
-        "group": "G-10/DAAL-5KG",
-        "rows": 33,
-        "reachedMoq": 16,
-        "rate": 0.4848
-      },
-      {
-        "split": "test",
-        "group": "G-10/GHEE-5KG",
+        "group": "F-7/RICE-5KG",
         "rows": 30,
-        "reachedMoq": 15,
+        "reachedMoq": 12,
+        "rate": 0.4
+      },
+      {
+        "split": "test",
+        "group": "F-7/TEA-900G",
+        "rows": 14,
+        "reachedMoq": 6,
+        "rate": 0.4286
+      },
+      {
+        "split": "test",
+        "group": "F-8/ATTA-10KG",
+        "rows": 45,
+        "reachedMoq": 14,
+        "rate": 0.3111
+      },
+      {
+        "split": "test",
+        "group": "F-8/DAAL-5KG",
+        "rows": 16,
+        "reachedMoq": 8,
         "rate": 0.5
       },
       {
         "split": "test",
+        "group": "F-8/GHEE-5KG",
+        "rows": 20,
+        "reachedMoq": 13,
+        "rate": 0.65
+      },
+      {
+        "split": "test",
+        "group": "F-8/OIL-5L",
+        "rows": 26,
+        "reachedMoq": 8,
+        "rate": 0.3077
+      },
+      {
+        "split": "test",
+        "group": "F-8/RICE-5KG",
+        "rows": 28,
+        "reachedMoq": 11,
+        "rate": 0.3929
+      },
+      {
+        "split": "test",
+        "group": "F-8/TEA-900G",
+        "rows": 19,
+        "reachedMoq": 5,
+        "rate": 0.2632
+      },
+      {
+        "split": "test",
+        "group": "G-10/ATTA-10KG",
+        "rows": 64,
+        "reachedMoq": 21,
+        "rate": 0.3281
+      },
+      {
+        "split": "test",
+        "group": "G-10/DAAL-5KG",
+        "rows": 31,
+        "reachedMoq": 12,
+        "rate": 0.3871
+      },
+      {
+        "split": "test",
+        "group": "G-10/GHEE-5KG",
+        "rows": 31,
+        "reachedMoq": 13,
+        "rate": 0.4194
+      },
+      {
+        "split": "test",
         "group": "G-10/OIL-5L",
-        "rows": 53,
-        "reachedMoq": 20,
-        "rate": 0.3774
+        "rows": 42,
+        "reachedMoq": 19,
+        "rate": 0.4524
       },
       {
         "split": "test",
         "group": "G-10/RICE-5KG",
-        "rows": 56,
-        "reachedMoq": 29,
-        "rate": 0.5179
+        "rows": 62,
+        "reachedMoq": 39,
+        "rate": 0.629
       },
       {
         "split": "test",
         "group": "G-10/TEA-900G",
-        "rows": 44,
-        "reachedMoq": 16,
-        "rate": 0.3636
+        "rows": 33,
+        "reachedMoq": 10,
+        "rate": 0.303
       },
       {
         "split": "test",
         "group": "G-11/ATTA-10KG",
-        "rows": 72,
-        "reachedMoq": 22,
-        "rate": 0.3056
+        "rows": 71,
+        "reachedMoq": 19,
+        "rate": 0.2676
       },
       {
         "split": "test",
         "group": "G-11/DAAL-5KG",
-        "rows": 19,
-        "reachedMoq": 8,
-        "rate": 0.4211
+        "rows": 31,
+        "reachedMoq": 11,
+        "rate": 0.3548
       },
       {
         "split": "test",
@@ -678,1153 +678,1153 @@
         "split": "test",
         "group": "G-11/OIL-5L",
         "rows": 54,
-        "reachedMoq": 13,
-        "rate": 0.2407
-      },
-      {
-        "split": "test",
-        "group": "G-11/RICE-5KG",
-        "rows": 51,
-        "reachedMoq": 27,
-        "rate": 0.5294
-      },
-      {
-        "split": "test",
-        "group": "G-11/TEA-900G",
-        "rows": 35,
-        "reachedMoq": 11,
-        "rate": 0.3143
-      },
-      {
-        "split": "test",
-        "group": "G-9/ATTA-10KG",
-        "rows": 64,
-        "reachedMoq": 17,
-        "rate": 0.2656
-      },
-      {
-        "split": "test",
-        "group": "G-9/DAAL-5KG",
-        "rows": 42,
-        "reachedMoq": 14,
+        "reachedMoq": 18,
         "rate": 0.3333
       },
       {
         "split": "test",
-        "group": "G-9/GHEE-5KG",
-        "rows": 33,
-        "reachedMoq": 16,
-        "rate": 0.4848
-      },
-      {
-        "split": "test",
-        "group": "G-9/OIL-5L",
-        "rows": 62,
-        "reachedMoq": 26,
-        "rate": 0.4194
-      },
-      {
-        "split": "test",
-        "group": "G-9/RICE-5KG",
-        "rows": 65,
-        "reachedMoq": 38,
-        "rate": 0.5846
-      },
-      {
-        "split": "test",
-        "group": "G-9/TEA-900G",
-        "rows": 36,
-        "reachedMoq": 16,
+        "group": "G-11/RICE-5KG",
+        "rows": 54,
+        "reachedMoq": 24,
         "rate": 0.4444
       },
       {
         "split": "test",
-        "group": "I-8/ATTA-10KG",
-        "rows": 62,
-        "reachedMoq": 18,
-        "rate": 0.2903
+        "group": "G-11/TEA-900G",
+        "rows": 39,
+        "reachedMoq": 12,
+        "rate": 0.3077
       },
       {
         "split": "test",
-        "group": "I-8/DAAL-5KG",
-        "rows": 30,
-        "reachedMoq": 15,
-        "rate": 0.5
+        "group": "G-9/ATTA-10KG",
+        "rows": 72,
+        "reachedMoq": 23,
+        "rate": 0.3194
       },
       {
         "split": "test",
-        "group": "I-8/GHEE-5KG",
+        "group": "G-9/DAAL-5KG",
+        "rows": 25,
+        "reachedMoq": 17,
+        "rate": 0.68
+      },
+      {
+        "split": "test",
+        "group": "G-9/GHEE-5KG",
         "rows": 35,
         "reachedMoq": 15,
         "rate": 0.4286
       },
       {
         "split": "test",
-        "group": "I-8/OIL-5L",
+        "group": "G-9/OIL-5L",
+        "rows": 68,
+        "reachedMoq": 23,
+        "rate": 0.3382
+      },
+      {
+        "split": "test",
+        "group": "G-9/RICE-5KG",
+        "rows": 53,
+        "reachedMoq": 37,
+        "rate": 0.6981
+      },
+      {
+        "split": "test",
+        "group": "G-9/TEA-900G",
+        "rows": 45,
+        "reachedMoq": 14,
+        "rate": 0.3111
+      },
+      {
+        "split": "test",
+        "group": "I-8/ATTA-10KG",
         "rows": 48,
-        "reachedMoq": 15,
-        "rate": 0.3125
+        "reachedMoq": 12,
+        "rate": 0.25
+      },
+      {
+        "split": "test",
+        "group": "I-8/DAAL-5KG",
+        "rows": 31,
+        "reachedMoq": 17,
+        "rate": 0.5484
+      },
+      {
+        "split": "test",
+        "group": "I-8/GHEE-5KG",
+        "rows": 29,
+        "reachedMoq": 13,
+        "rate": 0.4483
+      },
+      {
+        "split": "test",
+        "group": "I-8/OIL-5L",
+        "rows": 53,
+        "reachedMoq": 19,
+        "rate": 0.3585
       },
       {
         "split": "test",
         "group": "I-8/RICE-5KG",
-        "rows": 44,
-        "reachedMoq": 25,
-        "rate": 0.5682
+        "rows": 59,
+        "reachedMoq": 36,
+        "rate": 0.6102
       },
       {
         "split": "test",
         "group": "I-8/TEA-900G",
-        "rows": 35,
-        "reachedMoq": 12,
-        "rate": 0.3429
+        "rows": 23,
+        "reachedMoq": 9,
+        "rate": 0.3913
       },
       {
         "split": "train",
         "group": "BLUE_AREA/ATTA-10KG",
-        "rows": 214,
-        "reachedMoq": 24,
-        "rate": 0.1121
+        "rows": 202,
+        "reachedMoq": 21,
+        "rate": 0.104
       },
       {
         "split": "train",
         "group": "BLUE_AREA/DAAL-5KG",
-        "rows": 94,
-        "reachedMoq": 20,
-        "rate": 0.2128
+        "rows": 99,
+        "reachedMoq": 22,
+        "rate": 0.2222
       },
       {
         "split": "train",
         "group": "BLUE_AREA/GHEE-5KG",
-        "rows": 100,
-        "reachedMoq": 13,
-        "rate": 0.13
+        "rows": 112,
+        "reachedMoq": 25,
+        "rate": 0.2232
       },
       {
         "split": "train",
         "group": "BLUE_AREA/OIL-5L",
-        "rows": 149,
-        "reachedMoq": 18,
-        "rate": 0.1208
+        "rows": 166,
+        "reachedMoq": 14,
+        "rate": 0.0843
       },
       {
         "split": "train",
         "group": "BLUE_AREA/RICE-5KG",
-        "rows": 174,
-        "reachedMoq": 69,
-        "rate": 0.3966
+        "rows": 162,
+        "reachedMoq": 50,
+        "rate": 0.3086
       },
       {
         "split": "train",
         "group": "BLUE_AREA/TEA-900G",
-        "rows": 109,
-        "reachedMoq": 16,
-        "rate": 0.1468
+        "rows": 106,
+        "reachedMoq": 12,
+        "rate": 0.1132
       },
       {
         "split": "train",
         "group": "E-11/ATTA-10KG",
-        "rows": 283,
-        "reachedMoq": 50,
-        "rate": 0.1767
+        "rows": 280,
+        "reachedMoq": 34,
+        "rate": 0.1214
       },
       {
         "split": "train",
         "group": "E-11/DAAL-5KG",
-        "rows": 145,
-        "reachedMoq": 35,
-        "rate": 0.2414
+        "rows": 138,
+        "reachedMoq": 47,
+        "rate": 0.3406
       },
       {
         "split": "train",
         "group": "E-11/GHEE-5KG",
-        "rows": 148,
-        "reachedMoq": 25,
-        "rate": 0.1689
+        "rows": 132,
+        "reachedMoq": 31,
+        "rate": 0.2348
       },
       {
         "split": "train",
         "group": "E-11/OIL-5L",
-        "rows": 196,
-        "reachedMoq": 35,
-        "rate": 0.1786
+        "rows": 218,
+        "reachedMoq": 39,
+        "rate": 0.1789
       },
       {
         "split": "train",
         "group": "E-11/RICE-5KG",
-        "rows": 219,
-        "reachedMoq": 89,
-        "rate": 0.4064
+        "rows": 213,
+        "reachedMoq": 91,
+        "rate": 0.4272
       },
       {
         "split": "train",
         "group": "E-11/TEA-900G",
-        "rows": 164,
-        "reachedMoq": 37,
-        "rate": 0.2256
+        "rows": 145,
+        "reachedMoq": 23,
+        "rate": 0.1586
       },
       {
         "split": "train",
         "group": "F-10/ATTA-10KG",
-        "rows": 257,
-        "reachedMoq": 63,
-        "rate": 0.2451
+        "rows": 260,
+        "reachedMoq": 66,
+        "rate": 0.2538
       },
       {
         "split": "train",
         "group": "F-10/DAAL-5KG",
-        "rows": 92,
-        "reachedMoq": 32,
-        "rate": 0.3478
+        "rows": 122,
+        "reachedMoq": 49,
+        "rate": 0.4016
       },
       {
         "split": "train",
         "group": "F-10/GHEE-5KG",
-        "rows": 145,
-        "reachedMoq": 49,
-        "rate": 0.3379
+        "rows": 131,
+        "reachedMoq": 57,
+        "rate": 0.4351
       },
       {
         "split": "train",
         "group": "F-10/OIL-5L",
         "rows": 196,
-        "reachedMoq": 56,
-        "rate": 0.2857
+        "reachedMoq": 55,
+        "rate": 0.2806
       },
       {
         "split": "train",
         "group": "F-10/RICE-5KG",
-        "rows": 203,
-        "reachedMoq": 98,
-        "rate": 0.4828
+        "rows": 190,
+        "reachedMoq": 91,
+        "rate": 0.4789
       },
       {
         "split": "train",
         "group": "F-10/TEA-900G",
-        "rows": 166,
-        "reachedMoq": 48,
-        "rate": 0.2892
+        "rows": 147,
+        "reachedMoq": 34,
+        "rate": 0.2313
       },
       {
         "split": "train",
         "group": "F-7/ATTA-10KG",
-        "rows": 170,
-        "reachedMoq": 44,
-        "rate": 0.2588
+        "rows": 185,
+        "reachedMoq": 36,
+        "rate": 0.1946
       },
       {
         "split": "train",
         "group": "F-7/DAAL-5KG",
-        "rows": 91,
+        "rows": 88,
         "reachedMoq": 31,
-        "rate": 0.3407
+        "rate": 0.3523
       },
       {
         "split": "train",
         "group": "F-7/GHEE-5KG",
-        "rows": 97,
-        "reachedMoq": 28,
-        "rate": 0.2887
+        "rows": 94,
+        "reachedMoq": 23,
+        "rate": 0.2447
       },
       {
         "split": "train",
         "group": "F-7/OIL-5L",
-        "rows": 139,
-        "reachedMoq": 37,
-        "rate": 0.2662
+        "rows": 140,
+        "reachedMoq": 39,
+        "rate": 0.2786
       },
       {
         "split": "train",
         "group": "F-7/RICE-5KG",
-        "rows": 144,
-        "reachedMoq": 69,
-        "rate": 0.4792
+        "rows": 137,
+        "reachedMoq": 60,
+        "rate": 0.438
       },
       {
         "split": "train",
         "group": "F-7/TEA-900G",
-        "rows": 107,
-        "reachedMoq": 28,
-        "rate": 0.2617
+        "rows": 106,
+        "reachedMoq": 34,
+        "rate": 0.3208
       },
       {
         "split": "train",
         "group": "F-8/ATTA-10KG",
-        "rows": 166,
-        "reachedMoq": 41,
-        "rate": 0.247
+        "rows": 203,
+        "reachedMoq": 46,
+        "rate": 0.2266
       },
       {
         "split": "train",
         "group": "F-8/DAAL-5KG",
-        "rows": 89,
-        "reachedMoq": 34,
-        "rate": 0.382
+        "rows": 95,
+        "reachedMoq": 38,
+        "rate": 0.4
       },
       {
         "split": "train",
         "group": "F-8/GHEE-5KG",
-        "rows": 105,
-        "reachedMoq": 27,
-        "rate": 0.2571
+        "rows": 98,
+        "reachedMoq": 33,
+        "rate": 0.3367
       },
       {
         "split": "train",
         "group": "F-8/OIL-5L",
-        "rows": 129,
-        "reachedMoq": 33,
-        "rate": 0.2558
+        "rows": 157,
+        "reachedMoq": 38,
+        "rate": 0.242
       },
       {
         "split": "train",
         "group": "F-8/RICE-5KG",
-        "rows": 154,
-        "reachedMoq": 75,
-        "rate": 0.487
+        "rows": 152,
+        "reachedMoq": 76,
+        "rate": 0.5
       },
       {
         "split": "train",
         "group": "F-8/TEA-900G",
-        "rows": 89,
-        "reachedMoq": 17,
-        "rate": 0.191
+        "rows": 84,
+        "reachedMoq": 21,
+        "rate": 0.25
       },
       {
         "split": "train",
         "group": "G-10/ATTA-10KG",
         "rows": 360,
-        "reachedMoq": 128,
-        "rate": 0.3556
+        "reachedMoq": 104,
+        "rate": 0.2889
       },
       {
         "split": "train",
         "group": "G-10/DAAL-5KG",
-        "rows": 146,
-        "reachedMoq": 63,
-        "rate": 0.4315
+        "rows": 173,
+        "reachedMoq": 90,
+        "rate": 0.5202
       },
       {
         "split": "train",
         "group": "G-10/GHEE-5KG",
-        "rows": 179,
-        "reachedMoq": 77,
-        "rate": 0.4302
+        "rows": 164,
+        "reachedMoq": 82,
+        "rate": 0.5
       },
       {
         "split": "train",
         "group": "G-10/OIL-5L",
-        "rows": 246,
-        "reachedMoq": 98,
-        "rate": 0.3984
+        "rows": 248,
+        "reachedMoq": 85,
+        "rate": 0.3427
       },
       {
         "split": "train",
         "group": "G-10/RICE-5KG",
-        "rows": 228,
-        "reachedMoq": 126,
-        "rate": 0.5526
+        "rows": 296,
+        "reachedMoq": 185,
+        "rate": 0.625
       },
       {
         "split": "train",
         "group": "G-10/TEA-900G",
-        "rows": 202,
-        "reachedMoq": 63,
-        "rate": 0.3119
+        "rows": 173,
+        "reachedMoq": 54,
+        "rate": 0.3121
       },
       {
         "split": "train",
         "group": "G-11/ATTA-10KG",
-        "rows": 334,
-        "reachedMoq": 111,
-        "rate": 0.3323
+        "rows": 316,
+        "reachedMoq": 101,
+        "rate": 0.3196
       },
       {
         "split": "train",
         "group": "G-11/DAAL-5KG",
-        "rows": 149,
-        "reachedMoq": 62,
-        "rate": 0.4161
+        "rows": 161,
+        "reachedMoq": 90,
+        "rate": 0.559
       },
       {
         "split": "train",
         "group": "G-11/GHEE-5KG",
-        "rows": 157,
-        "reachedMoq": 60,
-        "rate": 0.3822
+        "rows": 162,
+        "reachedMoq": 66,
+        "rate": 0.4074
       },
       {
         "split": "train",
         "group": "G-11/OIL-5L",
-        "rows": 239,
-        "reachedMoq": 101,
-        "rate": 0.4226
+        "rows": 238,
+        "reachedMoq": 84,
+        "rate": 0.3529
       },
       {
         "split": "train",
         "group": "G-11/RICE-5KG",
-        "rows": 263,
-        "reachedMoq": 139,
-        "rate": 0.5285
+        "rows": 247,
+        "reachedMoq": 144,
+        "rate": 0.583
       },
       {
         "split": "train",
         "group": "G-11/TEA-900G",
-        "rows": 188,
-        "reachedMoq": 66,
-        "rate": 0.3511
+        "rows": 171,
+        "reachedMoq": 50,
+        "rate": 0.2924
       },
       {
         "split": "train",
         "group": "G-9/ATTA-10KG",
-        "rows": 375,
-        "reachedMoq": 141,
-        "rate": 0.376
+        "rows": 361,
+        "reachedMoq": 122,
+        "rate": 0.338
       },
       {
         "split": "train",
         "group": "G-9/DAAL-5KG",
-        "rows": 162,
-        "reachedMoq": 78,
-        "rate": 0.4815
+        "rows": 141,
+        "reachedMoq": 58,
+        "rate": 0.4113
       },
       {
         "split": "train",
         "group": "G-9/GHEE-5KG",
-        "rows": 182,
-        "reachedMoq": 78,
-        "rate": 0.4286
+        "rows": 189,
+        "reachedMoq": 98,
+        "rate": 0.5185
       },
       {
         "split": "train",
         "group": "G-9/OIL-5L",
-        "rows": 260,
-        "reachedMoq": 108,
-        "rate": 0.4154
+        "rows": 301,
+        "reachedMoq": 129,
+        "rate": 0.4286
       },
       {
         "split": "train",
         "group": "G-9/RICE-5KG",
-        "rows": 276,
-        "reachedMoq": 183,
-        "rate": 0.663
+        "rows": 301,
+        "reachedMoq": 190,
+        "rate": 0.6312
       },
       {
         "split": "train",
         "group": "G-9/TEA-900G",
-        "rows": 200,
-        "reachedMoq": 76,
-        "rate": 0.38
+        "rows": 185,
+        "reachedMoq": 65,
+        "rate": 0.3514
       },
       {
         "split": "train",
         "group": "I-8/ATTA-10KG",
-        "rows": 328,
-        "reachedMoq": 109,
-        "rate": 0.3323
+        "rows": 308,
+        "reachedMoq": 89,
+        "rate": 0.289
       },
       {
         "split": "train",
         "group": "I-8/DAAL-5KG",
-        "rows": 161,
-        "reachedMoq": 80,
-        "rate": 0.4969
+        "rows": 135,
+        "reachedMoq": 72,
+        "rate": 0.5333
       },
       {
         "split": "train",
         "group": "I-8/GHEE-5KG",
-        "rows": 142,
-        "reachedMoq": 51,
-        "rate": 0.3592
+        "rows": 143,
+        "reachedMoq": 64,
+        "rate": 0.4476
       },
       {
         "split": "train",
         "group": "I-8/OIL-5L",
-        "rows": 245,
-        "reachedMoq": 98,
-        "rate": 0.4
+        "rows": 242,
+        "reachedMoq": 83,
+        "rate": 0.343
       },
       {
         "split": "train",
         "group": "I-8/RICE-5KG",
-        "rows": 256,
-        "reachedMoq": 147,
-        "rate": 0.5742
+        "rows": 268,
+        "reachedMoq": 153,
+        "rate": 0.5709
       },
       {
         "split": "train",
         "group": "I-8/TEA-900G",
-        "rows": 188,
-        "reachedMoq": 62,
-        "rate": 0.3298
+        "rows": 159,
+        "reachedMoq": 45,
+        "rate": 0.283
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/ATTA-10KG",
-        "rows": 37,
-        "reachedMoq": 1,
-        "rate": 0.027
+        "rows": 35,
+        "reachedMoq": 5,
+        "rate": 0.1429
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/DAAL-5KG",
-        "rows": 16,
-        "reachedMoq": 2,
-        "rate": 0.125
+        "rows": 18,
+        "reachedMoq": 4,
+        "rate": 0.2222
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/GHEE-5KG",
-        "rows": 24,
-        "reachedMoq": 1,
-        "rate": 0.0417
+        "rows": 17,
+        "reachedMoq": 4,
+        "rate": 0.2353
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/OIL-5L",
-        "rows": 30,
-        "reachedMoq": 3,
-        "rate": 0.1
+        "rows": 39,
+        "reachedMoq": 8,
+        "rate": 0.2051
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/RICE-5KG",
-        "rows": 38,
-        "reachedMoq": 13,
-        "rate": 0.3421
+        "rows": 29,
+        "reachedMoq": 8,
+        "rate": 0.2759
       },
       {
         "split": "validation",
         "group": "BLUE_AREA/TEA-900G",
-        "rows": 28,
-        "reachedMoq": 2,
-        "rate": 0.0714
+        "rows": 29,
+        "reachedMoq": 4,
+        "rate": 0.1379
       },
       {
         "split": "validation",
         "group": "E-11/ATTA-10KG",
-        "rows": 59,
-        "reachedMoq": 14,
-        "rate": 0.2373
-      },
-      {
-        "split": "validation",
-        "group": "E-11/DAAL-5KG",
-        "rows": 19,
+        "rows": 56,
         "reachedMoq": 6,
-        "rate": 0.3158
-      },
-      {
-        "split": "validation",
-        "group": "E-11/GHEE-5KG",
-        "rows": 28,
-        "reachedMoq": 3,
         "rate": 0.1071
       },
       {
         "split": "validation",
+        "group": "E-11/DAAL-5KG",
+        "rows": 34,
+        "reachedMoq": 7,
+        "rate": 0.2059
+      },
+      {
+        "split": "validation",
+        "group": "E-11/GHEE-5KG",
+        "rows": 27,
+        "reachedMoq": 10,
+        "rate": 0.3704
+      },
+      {
+        "split": "validation",
         "group": "E-11/OIL-5L",
-        "rows": 53,
-        "reachedMoq": 8,
-        "rate": 0.1509
+        "rows": 48,
+        "reachedMoq": 11,
+        "rate": 0.2292
       },
       {
         "split": "validation",
         "group": "E-11/RICE-5KG",
-        "rows": 44,
-        "reachedMoq": 17,
-        "rate": 0.3864
+        "rows": 30,
+        "reachedMoq": 14,
+        "rate": 0.4667
       },
       {
         "split": "validation",
         "group": "E-11/TEA-900G",
         "rows": 30,
-        "reachedMoq": 5,
-        "rate": 0.1667
+        "reachedMoq": 6,
+        "rate": 0.2
       },
       {
         "split": "validation",
         "group": "F-10/ATTA-10KG",
-        "rows": 46,
+        "rows": 52,
         "reachedMoq": 15,
-        "rate": 0.3261
+        "rate": 0.2885
       },
       {
         "split": "validation",
         "group": "F-10/DAAL-5KG",
-        "rows": 26,
-        "reachedMoq": 10,
-        "rate": 0.3846
+        "rows": 17,
+        "reachedMoq": 8,
+        "rate": 0.4706
       },
       {
         "split": "validation",
         "group": "F-10/GHEE-5KG",
-        "rows": 31,
-        "reachedMoq": 4,
-        "rate": 0.129
+        "rows": 23,
+        "reachedMoq": 9,
+        "rate": 0.3913
       },
       {
         "split": "validation",
         "group": "F-10/OIL-5L",
-        "rows": 29,
-        "reachedMoq": 7,
-        "rate": 0.2414
+        "rows": 27,
+        "reachedMoq": 10,
+        "rate": 0.3704
       },
       {
         "split": "validation",
         "group": "F-10/RICE-5KG",
-        "rows": 41,
-        "reachedMoq": 14,
-        "rate": 0.3415
+        "rows": 39,
+        "reachedMoq": 25,
+        "rate": 0.641
       },
       {
         "split": "validation",
         "group": "F-10/TEA-900G",
+        "rows": 28,
+        "reachedMoq": 10,
+        "rate": 0.3571
+      },
+      {
+        "split": "validation",
+        "group": "F-7/ATTA-10KG",
         "rows": 31,
         "reachedMoq": 5,
         "rate": 0.1613
       },
       {
         "split": "validation",
-        "group": "F-7/ATTA-10KG",
-        "rows": 42,
-        "reachedMoq": 13,
-        "rate": 0.3095
-      },
-      {
-        "split": "validation",
         "group": "F-7/DAAL-5KG",
-        "rows": 16,
+        "rows": 10,
         "reachedMoq": 5,
-        "rate": 0.3125
+        "rate": 0.5
       },
       {
         "split": "validation",
         "group": "F-7/GHEE-5KG",
-        "rows": 15,
-        "reachedMoq": 9,
-        "rate": 0.6
+        "rows": 16,
+        "reachedMoq": 6,
+        "rate": 0.375
       },
       {
         "split": "validation",
         "group": "F-7/OIL-5L",
-        "rows": 30,
-        "reachedMoq": 12,
-        "rate": 0.4
+        "rows": 18,
+        "reachedMoq": 7,
+        "rate": 0.3889
       },
       {
         "split": "validation",
         "group": "F-7/RICE-5KG",
-        "rows": 33,
-        "reachedMoq": 17,
-        "rate": 0.5152
+        "rows": 21,
+        "reachedMoq": 10,
+        "rate": 0.4762
       },
       {
         "split": "validation",
         "group": "F-7/TEA-900G",
         "rows": 19,
-        "reachedMoq": 9,
-        "rate": 0.4737
+        "reachedMoq": 3,
+        "rate": 0.1579
       },
       {
         "split": "validation",
         "group": "F-8/ATTA-10KG",
-        "rows": 36,
-        "reachedMoq": 7,
-        "rate": 0.1944
+        "rows": 46,
+        "reachedMoq": 8,
+        "rate": 0.1739
       },
       {
         "split": "validation",
         "group": "F-8/DAAL-5KG",
-        "rows": 17,
-        "reachedMoq": 6,
-        "rate": 0.3529
+        "rows": 15,
+        "reachedMoq": 3,
+        "rate": 0.2
       },
       {
         "split": "validation",
         "group": "F-8/GHEE-5KG",
-        "rows": 19,
-        "reachedMoq": 6,
-        "rate": 0.3158
+        "rows": 24,
+        "reachedMoq": 12,
+        "rate": 0.5
       },
       {
         "split": "validation",
         "group": "F-8/OIL-5L",
-        "rows": 41,
-        "reachedMoq": 9,
-        "rate": 0.2195
+        "rows": 22,
+        "reachedMoq": 5,
+        "rate": 0.2273
       },
       {
         "split": "validation",
         "group": "F-8/RICE-5KG",
-        "rows": 30,
-        "reachedMoq": 19,
-        "rate": 0.6333
+        "rows": 27,
+        "reachedMoq": 14,
+        "rate": 0.5185
       },
       {
         "split": "validation",
         "group": "F-8/TEA-900G",
-        "rows": 22,
-        "reachedMoq": 7,
-        "rate": 0.3182
+        "rows": 13,
+        "reachedMoq": 1,
+        "rate": 0.0769
       },
       {
         "split": "validation",
         "group": "G-10/ATTA-10KG",
-        "rows": 54,
-        "reachedMoq": 17,
-        "rate": 0.3148
+        "rows": 73,
+        "reachedMoq": 27,
+        "rate": 0.3699
       },
       {
         "split": "validation",
         "group": "G-10/DAAL-5KG",
-        "rows": 26,
-        "reachedMoq": 12,
-        "rate": 0.4615
+        "rows": 38,
+        "reachedMoq": 20,
+        "rate": 0.5263
       },
       {
         "split": "validation",
         "group": "G-10/GHEE-5KG",
-        "rows": 44,
+        "rows": 32,
         "reachedMoq": 15,
-        "rate": 0.3409
+        "rate": 0.4688
       },
       {
         "split": "validation",
         "group": "G-10/OIL-5L",
-        "rows": 56,
-        "reachedMoq": 22,
-        "rate": 0.3929
+        "rows": 40,
+        "reachedMoq": 13,
+        "rate": 0.325
       },
       {
         "split": "validation",
         "group": "G-10/RICE-5KG",
-        "rows": 47,
-        "reachedMoq": 23,
-        "rate": 0.4894
+        "rows": 61,
+        "reachedMoq": 38,
+        "rate": 0.623
       },
       {
         "split": "validation",
         "group": "G-10/TEA-900G",
-        "rows": 44,
-        "reachedMoq": 17,
-        "rate": 0.3864
+        "rows": 29,
+        "reachedMoq": 9,
+        "rate": 0.3103
       },
       {
         "split": "validation",
         "group": "G-11/ATTA-10KG",
-        "rows": 75,
-        "reachedMoq": 19,
-        "rate": 0.2533
+        "rows": 82,
+        "reachedMoq": 29,
+        "rate": 0.3537
       },
       {
         "split": "validation",
         "group": "G-11/DAAL-5KG",
         "rows": 29,
-        "reachedMoq": 11,
-        "rate": 0.3793
+        "reachedMoq": 12,
+        "rate": 0.4138
       },
       {
         "split": "validation",
         "group": "G-11/GHEE-5KG",
-        "rows": 39,
-        "reachedMoq": 7,
-        "rate": 0.1795
+        "rows": 31,
+        "reachedMoq": 19,
+        "rate": 0.6129
       },
       {
         "split": "validation",
         "group": "G-11/OIL-5L",
-        "rows": 41,
-        "reachedMoq": 15,
-        "rate": 0.3659
+        "rows": 56,
+        "reachedMoq": 21,
+        "rate": 0.375
       },
       {
         "split": "validation",
         "group": "G-11/RICE-5KG",
-        "rows": 52,
-        "reachedMoq": 28,
-        "rate": 0.5385
+        "rows": 59,
+        "reachedMoq": 35,
+        "rate": 0.5932
       },
       {
         "split": "validation",
         "group": "G-11/TEA-900G",
+        "rows": 39,
+        "reachedMoq": 16,
+        "rate": 0.4103
+      },
+      {
+        "split": "validation",
+        "group": "G-9/ATTA-10KG",
+        "rows": 55,
+        "reachedMoq": 15,
+        "rate": 0.2727
+      },
+      {
+        "split": "validation",
+        "group": "G-9/DAAL-5KG",
+        "rows": 49,
+        "reachedMoq": 24,
+        "rate": 0.4898
+      },
+      {
+        "split": "validation",
+        "group": "G-9/GHEE-5KG",
+        "rows": 37,
+        "reachedMoq": 16,
+        "rate": 0.4324
+      },
+      {
+        "split": "validation",
+        "group": "G-9/OIL-5L",
+        "rows": 67,
+        "reachedMoq": 27,
+        "rate": 0.403
+      },
+      {
+        "split": "validation",
+        "group": "G-9/RICE-5KG",
+        "rows": 70,
+        "reachedMoq": 42,
+        "rate": 0.6
+      },
+      {
+        "split": "validation",
+        "group": "G-9/TEA-900G",
         "rows": 38,
         "reachedMoq": 14,
         "rate": 0.3684
       },
       {
         "split": "validation",
-        "group": "G-9/ATTA-10KG",
-        "rows": 58,
-        "reachedMoq": 23,
-        "rate": 0.3966
-      },
-      {
-        "split": "validation",
-        "group": "G-9/DAAL-5KG",
-        "rows": 29,
-        "reachedMoq": 13,
-        "rate": 0.4483
-      },
-      {
-        "split": "validation",
-        "group": "G-9/GHEE-5KG",
-        "rows": 45,
-        "reachedMoq": 22,
-        "rate": 0.4889
-      },
-      {
-        "split": "validation",
-        "group": "G-9/OIL-5L",
-        "rows": 49,
-        "reachedMoq": 20,
-        "rate": 0.4082
-      },
-      {
-        "split": "validation",
-        "group": "G-9/RICE-5KG",
-        "rows": 55,
-        "reachedMoq": 36,
-        "rate": 0.6545
-      },
-      {
-        "split": "validation",
-        "group": "G-9/TEA-900G",
-        "rows": 34,
-        "reachedMoq": 12,
-        "rate": 0.3529
-      },
-      {
-        "split": "validation",
         "group": "I-8/ATTA-10KG",
-        "rows": 55,
-        "reachedMoq": 18,
-        "rate": 0.3273
+        "rows": 60,
+        "reachedMoq": 26,
+        "rate": 0.4333
       },
       {
         "split": "validation",
         "group": "I-8/DAAL-5KG",
-        "rows": 25,
-        "reachedMoq": 10,
-        "rate": 0.4
+        "rows": 32,
+        "reachedMoq": 16,
+        "rate": 0.5
       },
       {
         "split": "validation",
         "group": "I-8/GHEE-5KG",
-        "rows": 35,
-        "reachedMoq": 11,
-        "rate": 0.3143
+        "rows": 39,
+        "reachedMoq": 21,
+        "rate": 0.5385
       },
       {
         "split": "validation",
         "group": "I-8/OIL-5L",
         "rows": 53,
-        "reachedMoq": 20,
-        "rate": 0.3774
+        "reachedMoq": 15,
+        "rate": 0.283
       },
       {
         "split": "validation",
         "group": "I-8/RICE-5KG",
-        "rows": 53,
-        "reachedMoq": 28,
-        "rate": 0.5283
+        "rows": 55,
+        "reachedMoq": 31,
+        "rate": 0.5636
       },
       {
         "split": "validation",
         "group": "I-8/TEA-900G",
-        "rows": 34,
-        "reachedMoq": 11,
-        "rate": 0.3235
+        "rows": 36,
+        "reachedMoq": 12,
+        "rate": 0.3333
       }
     ],
     "density": [
       {
         "split": "test",
         "group": "HIGH",
-        "rows": 1105,
-        "reachedMoq": 441,
-        "rate": 0.3991
+        "rows": 1088,
+        "reachedMoq": 448,
+        "rate": 0.4118
       },
       {
         "split": "test",
         "group": "LOW",
-        "rows": 380,
-        "reachedMoq": 79,
-        "rate": 0.2079
+        "rows": 423,
+        "reachedMoq": 97,
+        "rate": 0.2293
       },
       {
         "split": "test",
         "group": "MEDIUM",
-        "rows": 515,
-        "reachedMoq": 183,
-        "rate": 0.3553
+        "rows": 489,
+        "reachedMoq": 167,
+        "rate": 0.3415
       },
       {
         "split": "train",
         "group": "HIGH",
-        "rows": 5466,
-        "reachedMoq": 2305,
-        "rate": 0.4217
+        "rows": 5442,
+        "reachedMoq": 2303,
+        "rate": 0.4232
       },
       {
         "split": "train",
         "group": "LOW",
-        "rows": 1995,
-        "reachedMoq": 431,
-        "rate": 0.216
+        "rows": 1973,
+        "reachedMoq": 409,
+        "rate": 0.2073
       },
       {
         "split": "train",
         "group": "MEDIUM",
-        "rows": 2539,
-        "reachedMoq": 810,
-        "rate": 0.319
+        "rows": 2585,
+        "reachedMoq": 827,
+        "rate": 0.3199
       },
       {
         "split": "validation",
         "group": "HIGH",
-        "rows": 1070,
-        "reachedMoq": 424,
-        "rate": 0.3963
+        "rows": 1160,
+        "reachedMoq": 513,
+        "rate": 0.4422
       },
       {
         "split": "validation",
         "group": "LOW",
-        "rows": 406,
-        "reachedMoq": 75,
-        "rate": 0.1847
+        "rows": 392,
+        "reachedMoq": 87,
+        "rate": 0.2219
       },
       {
         "split": "validation",
         "group": "MEDIUM",
-        "rows": 524,
-        "reachedMoq": 174,
-        "rate": 0.3321
+        "rows": 448,
+        "reachedMoq": 156,
+        "rate": 0.3482
       }
     ],
     "hour": [
       {
         "split": "test",
         "group": 0,
-        "rows": 86,
-        "reachedMoq": 31,
-        "rate": 0.3605
+        "rows": 74,
+        "reachedMoq": 24,
+        "rate": 0.3243
       },
       {
         "split": "test",
         "group": 1,
-        "rows": 93,
-        "reachedMoq": 21,
-        "rate": 0.2258
-      },
-      {
-        "split": "test",
-        "group": 2,
-        "rows": 84,
-        "reachedMoq": 28,
-        "rate": 0.3333
-      },
-      {
-        "split": "test",
-        "group": 3,
-        "rows": 81,
-        "reachedMoq": 29,
-        "rate": 0.358
-      },
-      {
-        "split": "test",
-        "group": 4,
-        "rows": 95,
-        "reachedMoq": 31,
-        "rate": 0.3263
-      },
-      {
-        "split": "test",
-        "group": 5,
-        "rows": 84,
-        "reachedMoq": 28,
-        "rate": 0.3333
-      },
-      {
-        "split": "test",
-        "group": 6,
-        "rows": 83,
-        "reachedMoq": 25,
-        "rate": 0.3012
-      },
-      {
-        "split": "test",
-        "group": 7,
-        "rows": 83,
-        "reachedMoq": 31,
-        "rate": 0.3735
-      },
-      {
-        "split": "test",
-        "group": 8,
-        "rows": 93,
-        "reachedMoq": 38,
-        "rate": 0.4086
-      },
-      {
-        "split": "test",
-        "group": 9,
-        "rows": 85,
-        "reachedMoq": 26,
-        "rate": 0.3059
-      },
-      {
-        "split": "test",
-        "group": 10,
-        "rows": 73,
-        "reachedMoq": 18,
-        "rate": 0.2466
-      },
-      {
-        "split": "test",
-        "group": 11,
-        "rows": 79,
-        "reachedMoq": 26,
-        "rate": 0.3291
-      },
-      {
-        "split": "test",
-        "group": 12,
-        "rows": 78,
-        "reachedMoq": 28,
-        "rate": 0.359
-      },
-      {
-        "split": "test",
-        "group": 13,
-        "rows": 85,
-        "reachedMoq": 43,
-        "rate": 0.5059
-      },
-      {
-        "split": "test",
-        "group": 14,
-        "rows": 61,
-        "reachedMoq": 19,
-        "rate": 0.3115
-      },
-      {
-        "split": "test",
-        "group": 15,
-        "rows": 82,
-        "reachedMoq": 35,
-        "rate": 0.4268
-      },
-      {
-        "split": "test",
-        "group": 16,
-        "rows": 81,
-        "reachedMoq": 35,
-        "rate": 0.4321
-      },
-      {
-        "split": "test",
-        "group": 17,
-        "rows": 86,
-        "reachedMoq": 31,
-        "rate": 0.3605
-      },
-      {
-        "split": "test",
-        "group": 18,
-        "rows": 77,
-        "reachedMoq": 30,
-        "rate": 0.3896
-      },
-      {
-        "split": "test",
-        "group": 19,
-        "rows": 106,
-        "reachedMoq": 30,
-        "rate": 0.283
-      },
-      {
-        "split": "test",
-        "group": 20,
-        "rows": 74,
-        "reachedMoq": 33,
-        "rate": 0.4459
-      },
-      {
-        "split": "test",
-        "group": 21,
-        "rows": 84,
-        "reachedMoq": 27,
-        "rate": 0.3214
-      },
-      {
-        "split": "test",
-        "group": 22,
         "rows": 82,
         "reachedMoq": 27,
         "rate": 0.3293
       },
       {
         "split": "test",
+        "group": 2,
+        "rows": 76,
+        "reachedMoq": 22,
+        "rate": 0.2895
+      },
+      {
+        "split": "test",
+        "group": 3,
+        "rows": 95,
+        "reachedMoq": 28,
+        "rate": 0.2947
+      },
+      {
+        "split": "test",
+        "group": 4,
+        "rows": 77,
+        "reachedMoq": 26,
+        "rate": 0.3377
+      },
+      {
+        "split": "test",
+        "group": 5,
+        "rows": 99,
+        "reachedMoq": 32,
+        "rate": 0.3232
+      },
+      {
+        "split": "test",
+        "group": 6,
+        "rows": 79,
+        "reachedMoq": 27,
+        "rate": 0.3418
+      },
+      {
+        "split": "test",
+        "group": 7,
+        "rows": 87,
+        "reachedMoq": 34,
+        "rate": 0.3908
+      },
+      {
+        "split": "test",
+        "group": 8,
+        "rows": 79,
+        "reachedMoq": 28,
+        "rate": 0.3544
+      },
+      {
+        "split": "test",
+        "group": 9,
+        "rows": 92,
+        "reachedMoq": 29,
+        "rate": 0.3152
+      },
+      {
+        "split": "test",
+        "group": 10,
+        "rows": 76,
+        "reachedMoq": 37,
+        "rate": 0.4868
+      },
+      {
+        "split": "test",
+        "group": 11,
+        "rows": 79,
+        "reachedMoq": 23,
+        "rate": 0.2911
+      },
+      {
+        "split": "test",
+        "group": 12,
+        "rows": 83,
+        "reachedMoq": 29,
+        "rate": 0.3494
+      },
+      {
+        "split": "test",
+        "group": 13,
+        "rows": 81,
+        "reachedMoq": 26,
+        "rate": 0.321
+      },
+      {
+        "split": "test",
+        "group": 14,
+        "rows": 73,
+        "reachedMoq": 27,
+        "rate": 0.3699
+      },
+      {
+        "split": "test",
+        "group": 15,
+        "rows": 76,
+        "reachedMoq": 30,
+        "rate": 0.3947
+      },
+      {
+        "split": "test",
+        "group": 16,
+        "rows": 81,
+        "reachedMoq": 32,
+        "rate": 0.3951
+      },
+      {
+        "split": "test",
+        "group": 17,
+        "rows": 91,
+        "reachedMoq": 30,
+        "rate": 0.3297
+      },
+      {
+        "split": "test",
+        "group": 18,
+        "rows": 84,
+        "reachedMoq": 43,
+        "rate": 0.5119
+      },
+      {
+        "split": "test",
+        "group": 19,
+        "rows": 87,
+        "reachedMoq": 34,
+        "rate": 0.3908
+      },
+      {
+        "split": "test",
+        "group": 20,
+        "rows": 96,
+        "reachedMoq": 21,
+        "rate": 0.2188
+      },
+      {
+        "split": "test",
+        "group": 21,
+        "rows": 71,
+        "reachedMoq": 32,
+        "rate": 0.4507
+      },
+      {
+        "split": "test",
+        "group": 22,
+        "rows": 87,
+        "reachedMoq": 34,
+        "rate": 0.3908
+      },
+      {
+        "split": "test",
         "group": 23,
-        "rows": 85,
-        "reachedMoq": 33,
-        "rate": 0.3882
+        "rows": 95,
+        "reachedMoq": 37,
+        "rate": 0.3895
       },
       {
         "split": "train",
         "group": 0,
         "rows": 387,
-        "reachedMoq": 114,
-        "rate": 0.2946
+        "reachedMoq": 125,
+        "rate": 0.323
       },
       {
         "split": "train",
         "group": 1,
         "rows": 408,
-        "reachedMoq": 142,
-        "rate": 0.348
+        "reachedMoq": 150,
+        "rate": 0.3676
       },
       {
         "split": "train",
         "group": 2,
         "rows": 415,
-        "reachedMoq": 139,
-        "rate": 0.3349
+        "reachedMoq": 134,
+        "rate": 0.3229
       },
       {
         "split": "train",
         "group": 3,
         "rows": 416,
-        "reachedMoq": 133,
-        "rate": 0.3197
+        "reachedMoq": 134,
+        "rate": 0.3221
       },
       {
         "split": "train",
         "group": 4,
         "rows": 404,
-        "reachedMoq": 129,
-        "rate": 0.3193
+        "reachedMoq": 140,
+        "rate": 0.3465
       },
       {
         "split": "train",
         "group": 5,
         "rows": 438,
-        "reachedMoq": 150,
-        "rate": 0.3425
+        "reachedMoq": 172,
+        "rate": 0.3927
       },
       {
         "split": "train",
         "group": 6,
         "rows": 418,
-        "reachedMoq": 134,
-        "rate": 0.3206
+        "reachedMoq": 142,
+        "rate": 0.3397
       },
       {
         "split": "train",
         "group": 7,
         "rows": 399,
-        "reachedMoq": 142,
-        "rate": 0.3559
+        "reachedMoq": 144,
+        "rate": 0.3609
       },
       {
         "split": "train",
@@ -1837,22 +1837,22 @@
         "split": "train",
         "group": 9,
         "rows": 438,
-        "reachedMoq": 147,
-        "rate": 0.3356
+        "reachedMoq": 139,
+        "rate": 0.3174
       },
       {
         "split": "train",
         "group": 10,
         "rows": 426,
-        "reachedMoq": 171,
-        "rate": 0.4014
+        "reachedMoq": 144,
+        "rate": 0.338
       },
       {
         "split": "train",
         "group": 11,
         "rows": 409,
-        "reachedMoq": 147,
-        "rate": 0.3594
+        "reachedMoq": 143,
+        "rate": 0.3496
       },
       {
         "split": "train",
@@ -1865,554 +1865,554 @@
         "split": "train",
         "group": 13,
         "rows": 430,
-        "reachedMoq": 161,
-        "rate": 0.3744
+        "reachedMoq": 157,
+        "rate": 0.3651
       },
       {
         "split": "train",
         "group": 14,
         "rows": 465,
-        "reachedMoq": 189,
-        "rate": 0.4065
+        "reachedMoq": 177,
+        "rate": 0.3806
       },
       {
         "split": "train",
         "group": 15,
         "rows": 424,
-        "reachedMoq": 146,
-        "rate": 0.3443
+        "reachedMoq": 153,
+        "rate": 0.3608
       },
       {
         "split": "train",
         "group": 16,
         "rows": 405,
-        "reachedMoq": 149,
-        "rate": 0.3679
+        "reachedMoq": 153,
+        "rate": 0.3778
       },
       {
         "split": "train",
         "group": 17,
         "rows": 392,
-        "reachedMoq": 132,
-        "rate": 0.3367
+        "reachedMoq": 129,
+        "rate": 0.3291
       },
       {
         "split": "train",
         "group": 18,
         "rows": 410,
-        "reachedMoq": 162,
-        "rate": 0.3951
+        "reachedMoq": 157,
+        "rate": 0.3829
       },
       {
         "split": "train",
         "group": 19,
         "rows": 414,
-        "reachedMoq": 154,
-        "rate": 0.372
+        "reachedMoq": 155,
+        "rate": 0.3744
       },
       {
         "split": "train",
         "group": 20,
         "rows": 415,
-        "reachedMoq": 148,
-        "rate": 0.3566
+        "reachedMoq": 151,
+        "rate": 0.3639
       },
       {
         "split": "train",
         "group": 21,
         "rows": 411,
-        "reachedMoq": 152,
-        "rate": 0.3698
+        "reachedMoq": 142,
+        "rate": 0.3455
       },
       {
         "split": "train",
         "group": 22,
         "rows": 419,
-        "reachedMoq": 145,
-        "rate": 0.3461
+        "reachedMoq": 137,
+        "rate": 0.327
       },
       {
         "split": "train",
         "group": 23,
         "rows": 425,
-        "reachedMoq": 147,
-        "rate": 0.3459
+        "reachedMoq": 148,
+        "rate": 0.3482
       },
       {
         "split": "validation",
         "group": 0,
-        "rows": 99,
-        "reachedMoq": 38,
-        "rate": 0.3838
+        "rows": 81,
+        "reachedMoq": 30,
+        "rate": 0.3704
       },
       {
         "split": "validation",
         "group": 1,
-        "rows": 92,
-        "reachedMoq": 33,
-        "rate": 0.3587
+        "rows": 85,
+        "reachedMoq": 32,
+        "rate": 0.3765
       },
       {
         "split": "validation",
         "group": 2,
-        "rows": 70,
-        "reachedMoq": 25,
-        "rate": 0.3571
+        "rows": 72,
+        "reachedMoq": 23,
+        "rate": 0.3194
       },
       {
         "split": "validation",
         "group": 3,
-        "rows": 78,
-        "reachedMoq": 15,
-        "rate": 0.1923
+        "rows": 88,
+        "reachedMoq": 33,
+        "rate": 0.375
       },
       {
         "split": "validation",
         "group": 4,
-        "rows": 84,
-        "reachedMoq": 24,
-        "rate": 0.2857
+        "rows": 89,
+        "reachedMoq": 31,
+        "rate": 0.3483
       },
       {
         "split": "validation",
         "group": 5,
-        "rows": 90,
-        "reachedMoq": 34,
-        "rate": 0.3778
+        "rows": 89,
+        "reachedMoq": 27,
+        "rate": 0.3034
       },
       {
         "split": "validation",
         "group": 6,
-        "rows": 92,
-        "reachedMoq": 37,
-        "rate": 0.4022
+        "rows": 90,
+        "reachedMoq": 25,
+        "rate": 0.2778
       },
       {
         "split": "validation",
         "group": 7,
-        "rows": 66,
-        "reachedMoq": 21,
-        "rate": 0.3182
+        "rows": 90,
+        "reachedMoq": 39,
+        "rate": 0.4333
       },
       {
         "split": "validation",
         "group": 8,
-        "rows": 91,
-        "reachedMoq": 33,
-        "rate": 0.3626
+        "rows": 86,
+        "reachedMoq": 29,
+        "rate": 0.3372
       },
       {
         "split": "validation",
         "group": 9,
         "rows": 88,
-        "reachedMoq": 37,
-        "rate": 0.4205
+        "reachedMoq": 48,
+        "rate": 0.5455
       },
       {
         "split": "validation",
         "group": 10,
-        "rows": 86,
-        "reachedMoq": 24,
-        "rate": 0.2791
+        "rows": 74,
+        "reachedMoq": 33,
+        "rate": 0.4459
       },
       {
         "split": "validation",
         "group": 11,
-        "rows": 76,
-        "reachedMoq": 25,
-        "rate": 0.3289
+        "rows": 79,
+        "reachedMoq": 23,
+        "rate": 0.2911
       },
       {
         "split": "validation",
         "group": 12,
+        "rows": 77,
+        "reachedMoq": 34,
+        "rate": 0.4416
+      },
+      {
+        "split": "validation",
+        "group": 13,
+        "rows": 84,
+        "reachedMoq": 27,
+        "rate": 0.3214
+      },
+      {
+        "split": "validation",
+        "group": 14,
+        "rows": 84,
+        "reachedMoq": 30,
+        "rate": 0.3571
+      },
+      {
+        "split": "validation",
+        "group": 15,
+        "rows": 86,
+        "reachedMoq": 32,
+        "rate": 0.3721
+      },
+      {
+        "split": "validation",
+        "group": 16,
+        "rows": 84,
+        "reachedMoq": 41,
+        "rate": 0.4881
+      },
+      {
+        "split": "validation",
+        "group": 17,
+        "rows": 91,
+        "reachedMoq": 35,
+        "rate": 0.3846
+      },
+      {
+        "split": "validation",
+        "group": 18,
+        "rows": 77,
+        "reachedMoq": 30,
+        "rate": 0.3896
+      },
+      {
+        "split": "validation",
+        "group": 19,
+        "rows": 75,
+        "reachedMoq": 26,
+        "rate": 0.3467
+      },
+      {
+        "split": "validation",
+        "group": 20,
+        "rows": 89,
+        "reachedMoq": 36,
+        "rate": 0.4045
+      },
+      {
+        "split": "validation",
+        "group": 21,
+        "rows": 88,
+        "reachedMoq": 34,
+        "rate": 0.3864
+      },
+      {
+        "split": "validation",
+        "group": 22,
         "rows": 81,
         "reachedMoq": 26,
         "rate": 0.321
       },
       {
         "split": "validation",
-        "group": 13,
-        "rows": 88,
-        "reachedMoq": 32,
-        "rate": 0.3636
-      },
-      {
-        "split": "validation",
-        "group": 14,
-        "rows": 79,
-        "reachedMoq": 21,
-        "rate": 0.2658
-      },
-      {
-        "split": "validation",
-        "group": 15,
-        "rows": 72,
-        "reachedMoq": 28,
-        "rate": 0.3889
-      },
-      {
-        "split": "validation",
-        "group": 16,
-        "rows": 86,
-        "reachedMoq": 30,
-        "rate": 0.3488
-      },
-      {
-        "split": "validation",
-        "group": 17,
-        "rows": 92,
-        "reachedMoq": 24,
-        "rate": 0.2609
-      },
-      {
-        "split": "validation",
-        "group": 18,
-        "rows": 88,
-        "reachedMoq": 29,
-        "rate": 0.3295
-      },
-      {
-        "split": "validation",
-        "group": 19,
-        "rows": 99,
-        "reachedMoq": 31,
-        "rate": 0.3131
-      },
-      {
-        "split": "validation",
-        "group": 20,
-        "rows": 75,
-        "reachedMoq": 24,
-        "rate": 0.32
-      },
-      {
-        "split": "validation",
-        "group": 21,
-        "rows": 78,
-        "reachedMoq": 34,
-        "rate": 0.4359
-      },
-      {
-        "split": "validation",
-        "group": 22,
-        "rows": 65,
-        "reachedMoq": 25,
-        "rate": 0.3846
-      },
-      {
-        "split": "validation",
         "group": 23,
-        "rows": 85,
-        "reachedMoq": 23,
-        "rate": 0.2706
+        "rows": 73,
+        "reachedMoq": 32,
+        "rate": 0.4384
       }
     ],
     "expansionCount": [
       {
         "split": "test",
         "group": 0,
-        "rows": 1758,
-        "reachedMoq": 675,
-        "rate": 0.384
+        "rows": 1791,
+        "reachedMoq": 689,
+        "rate": 0.3847
       },
       {
         "split": "test",
         "group": 1,
-        "rows": 61,
+        "rows": 51,
         "reachedMoq": 5,
-        "rate": 0.082
+        "rate": 0.098
       },
       {
         "split": "test",
         "group": 2,
-        "rows": 49,
-        "reachedMoq": 2,
-        "rate": 0.0408
+        "rows": 43,
+        "reachedMoq": 4,
+        "rate": 0.093
       },
       {
         "split": "test",
         "group": 3,
-        "rows": 50,
-        "reachedMoq": 6,
-        "rate": 0.12
+        "rows": 42,
+        "reachedMoq": 5,
+        "rate": 0.119
       },
       {
         "split": "test",
         "group": 4,
-        "rows": 37,
-        "reachedMoq": 9,
-        "rate": 0.2432
+        "rows": 32,
+        "reachedMoq": 2,
+        "rate": 0.0625
       },
       {
         "split": "test",
         "group": 5,
-        "rows": 18,
-        "reachedMoq": 2,
-        "rate": 0.1111
+        "rows": 22,
+        "reachedMoq": 6,
+        "rate": 0.2727
       },
       {
         "split": "test",
         "group": 6,
-        "rows": 22,
-        "reachedMoq": 4,
-        "rate": 0.1818
+        "rows": 15,
+        "reachedMoq": 1,
+        "rate": 0.0667
       },
       {
         "split": "test",
         "group": 7,
-        "rows": 5,
+        "rows": 4,
         "reachedMoq": 0,
         "rate": 0.0
       },
       {
         "split": "train",
         "group": 0,
-        "rows": 8768,
-        "reachedMoq": 3399,
-        "rate": 0.3877
+        "rows": 9010,
+        "reachedMoq": 3430,
+        "rate": 0.3807
       },
       {
         "split": "train",
         "group": 1,
-        "rows": 343,
-        "reachedMoq": 36,
-        "rate": 0.105
+        "rows": 263,
+        "reachedMoq": 17,
+        "rate": 0.0646
       },
       {
         "split": "train",
         "group": 2,
-        "rows": 262,
-        "reachedMoq": 25,
-        "rate": 0.0954
+        "rows": 210,
+        "reachedMoq": 17,
+        "rate": 0.081
       },
       {
         "split": "train",
         "group": 3,
-        "rows": 226,
-        "reachedMoq": 32,
-        "rate": 0.1416
+        "rows": 196,
+        "reachedMoq": 25,
+        "rate": 0.1276
       },
       {
         "split": "train",
         "group": 4,
-        "rows": 177,
-        "reachedMoq": 22,
-        "rate": 0.1243
+        "rows": 139,
+        "reachedMoq": 21,
+        "rate": 0.1511
       },
       {
         "split": "train",
         "group": 5,
-        "rows": 114,
-        "reachedMoq": 14,
-        "rate": 0.1228
+        "rows": 101,
+        "reachedMoq": 20,
+        "rate": 0.198
       },
       {
         "split": "train",
         "group": 6,
-        "rows": 83,
-        "reachedMoq": 17,
-        "rate": 0.2048
+        "rows": 67,
+        "reachedMoq": 9,
+        "rate": 0.1343
       },
       {
         "split": "train",
         "group": 7,
-        "rows": 27,
-        "reachedMoq": 1,
-        "rate": 0.037
+        "rows": 14,
+        "reachedMoq": 0,
+        "rate": 0.0
       },
       {
         "split": "validation",
         "group": 0,
-        "rows": 1771,
-        "reachedMoq": 646,
-        "rate": 0.3648
+        "rows": 1808,
+        "reachedMoq": 737,
+        "rate": 0.4076
       },
       {
         "split": "validation",
         "group": 1,
-        "rows": 78,
-        "reachedMoq": 7,
-        "rate": 0.0897
+        "rows": 46,
+        "reachedMoq": 4,
+        "rate": 0.087
       },
       {
         "split": "validation",
         "group": 2,
-        "rows": 43,
-        "reachedMoq": 5,
-        "rate": 0.1163
+        "rows": 40,
+        "reachedMoq": 3,
+        "rate": 0.075
       },
       {
         "split": "validation",
         "group": 3,
+        "rows": 35,
+        "reachedMoq": 4,
+        "rate": 0.1143
+      },
+      {
+        "split": "validation",
+        "group": 4,
         "rows": 32,
         "reachedMoq": 3,
         "rate": 0.0938
       },
       {
         "split": "validation",
-        "group": 4,
-        "rows": 34,
-        "reachedMoq": 4,
-        "rate": 0.1176
-      },
-      {
-        "split": "validation",
         "group": 5,
-        "rows": 25,
-        "reachedMoq": 3,
-        "rate": 0.12
+        "rows": 18,
+        "reachedMoq": 2,
+        "rate": 0.1111
       },
       {
         "split": "validation",
         "group": 6,
-        "rows": 13,
-        "reachedMoq": 4,
-        "rate": 0.3077
+        "rows": 19,
+        "reachedMoq": 3,
+        "rate": 0.1579
       },
       {
         "split": "validation",
         "group": 7,
-        "rows": 4,
-        "reachedMoq": 1,
-        "rate": 0.25
+        "rows": 2,
+        "reachedMoq": 0,
+        "rate": 0.0
       }
     ],
     "ageBandHours": [
       {
         "split": "test",
         "group": "(-0.001, 6.0]",
-        "rows": 321,
-        "reachedMoq": 148,
-        "rate": 0.4611
+        "rows": 561,
+        "reachedMoq": 254,
+        "rate": 0.4528
       },
       {
         "split": "test",
         "group": "(24.0, 48.0]",
-        "rows": 654,
-        "reachedMoq": 203,
-        "rate": 0.3104
+        "rows": 564,
+        "reachedMoq": 194,
+        "rate": 0.344
       },
       {
         "split": "test",
         "group": "(48.0, 72.0]",
-        "rows": 384,
-        "reachedMoq": 69,
-        "rate": 0.1797
+        "rows": 340,
+        "reachedMoq": 47,
+        "rate": 0.1382
       },
       {
         "split": "test",
         "group": "(6.0, 24.0]",
-        "rows": 641,
-        "reachedMoq": 283,
-        "rate": 0.4415
+        "rows": 535,
+        "reachedMoq": 217,
+        "rate": 0.4056
       },
       {
         "split": "train",
         "group": "(-0.001, 6.0]",
-        "rows": 1647,
-        "reachedMoq": 749,
-        "rate": 0.4548
+        "rows": 2977,
+        "reachedMoq": 1344,
+        "rate": 0.4515
       },
       {
         "split": "train",
         "group": "(24.0, 48.0]",
-        "rows": 3346,
-        "reachedMoq": 1131,
-        "rate": 0.338
+        "rows": 2794,
+        "reachedMoq": 838,
+        "rate": 0.2999
       },
       {
         "split": "train",
         "group": "(48.0, 72.0]",
-        "rows": 1955,
-        "reachedMoq": 319,
-        "rate": 0.1632
+        "rows": 1638,
+        "reachedMoq": 238,
+        "rate": 0.1453
       },
       {
         "split": "train",
         "group": "(6.0, 24.0]",
-        "rows": 3052,
-        "reachedMoq": 1347,
-        "rate": 0.4413
+        "rows": 2591,
+        "reachedMoq": 1119,
+        "rate": 0.4319
       },
       {
         "split": "validation",
         "group": "(-0.001, 6.0]",
-        "rows": 352,
-        "reachedMoq": 156,
-        "rate": 0.4432
+        "rows": 621,
+        "reachedMoq": 290,
+        "rate": 0.467
       },
       {
         "split": "validation",
         "group": "(24.0, 48.0]",
-        "rows": 724,
-        "reachedMoq": 222,
-        "rate": 0.3066
+        "rows": 564,
+        "reachedMoq": 195,
+        "rate": 0.3457
       },
       {
         "split": "validation",
         "group": "(48.0, 72.0]",
-        "rows": 354,
-        "reachedMoq": 58,
-        "rate": 0.1638
+        "rows": 316,
+        "reachedMoq": 42,
+        "rate": 0.1329
       },
       {
         "split": "validation",
         "group": "(6.0, 24.0]",
-        "rows": 570,
-        "reachedMoq": 237,
-        "rate": 0.4158
+        "rows": 499,
+        "reachedMoq": 229,
+        "rate": 0.4589
       }
     ]
   },
   "quantiles": {
     "fillRatio": {
       "0.0": 0.01667,
-      "0.1": 0.04,
-      "0.5": 0.36,
-      "0.9": 0.8,
+      "0.1": 0.025,
+      "0.5": 0.28,
+      "0.9": 0.78,
       "1.0": 0.98333
     },
     "recentJoinVelocity": {
       "0.0": 0.0,
       "0.1": 0.0,
-      "0.5": 0.01111,
+      "0.5": 0.01,
       "0.9": 0.05,
-      "1.0": 0.225
+      "1.0": 0.3
     },
     "competingActivePools": {
       "0.0": 0.0,
       "0.1": 0.0,
       "0.5": 1.0,
       "0.9": 3.0,
-      "1.0": 8.0
+      "1.0": 7.0
     },
     "requiredUnitsPerHour": {
-      "0.0": 0.01869,
-      "0.1": 0.47059,
-      "0.5": 0.96907,
-      "0.9": 3.81818,
-      "1.0": 96.0
+      "0.0": 0.01653,
+      "0.1": 0.49376,
+      "0.5": 0.92857,
+      "0.9": 3.29453,
+      "1.0": 176.0
     },
     "idleHours": {
-      "0.0": 0.5,
-      "0.1": 0.5,
+      "0.0": 0.0,
+      "0.1": 0.25,
       "0.5": 1.5,
-      "0.9": 6.5,
-      "1.0": 32.5
+      "0.9": 6.0,
+      "1.0": 36.0
     },
     "elapsedHours": {
-      "0.0": 0.5,
-      "0.1": 2.5,
-      "0.5": 25.5,
-      "0.9": 57.5,
-      "1.0": 71.5
+      "0.0": 0.25,
+      "0.1": 2.0,
+      "0.5": 20.25,
+      "0.9": 55.5,
+      "1.0": 71.75
     },
     "remainingHours": {
-      "0.0": 0.5,
-      "0.1": 4.5,
-      "0.5": 31.5,
-      "0.9": 57.5,
-      "1.0": 71.5
+      "0.0": 0.25,
+      "0.1": 4.75,
+      "0.5": 37.25,
+      "0.9": 60.75,
+      "1.0": 71.75
     }
   }
 }

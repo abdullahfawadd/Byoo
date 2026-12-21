@@ -32,7 +32,7 @@ export async function ml(endpoint:MlEndpoint,body?:unknown,query?:OpportunityQue
   if (query?.sector) target.searchParams.set("sector",query.sector);
   if (query?.productSku) target.searchParams.set("productSku",query.productSku);
   if (query?.limit !== undefined) target.searchParams.set("limit",String(query.limit));
-  const response=await fetch(target,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(1800)});
+  const response=await fetch(target,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(endpoint==="predict-viability"?4500:1800)});
   if(!response.ok) throw new Error("ML service unavailable");
   return response.json();
 }
@@ -60,7 +60,11 @@ export function fallback(f:Features) {
 export async function predict(f:Features) {
   try {
     const value=await ml("predict-viability",wire(f));
-    if(typeof value.probability==="number" && value.probability>=0 && value.probability<=1) return value;
+    if(typeof value.probability==="number" && value.probability>=0 && value.probability<=1 &&
+        typeof value.modelVersion==="string" && value.modelVersion.startsWith("xgb-") && value.fallback===false) {
+      return {...value,healthScore:Math.round(100*value.probability),
+        explanation:Array.isArray(value.explanation)?value.explanation.filter((s:unknown)=>typeof s==="string").slice(0,3):[]};
+    }
   } catch {}
   return fallback(f);
 }

@@ -117,6 +117,7 @@ export default function OrderScreen() {
           <Pair label="Group progress" value={order.pool.currentQuantity+' of '+order.pool.targetMoq+' units'}/>
           <Pair label="Pool status" value={poolLabel(order.pool.status)}/>
           <Pair label="Payment" value={order.payment ? 'Stripe test · '+order.payment.state.replaceAll('_',' ') : order.method?'Historical demo':paymentLabels[order.ledgerState]}/>
+          {order.payment?.paidAt&&<Pair label="Test supplier transfer" value={order.payment.transferState.replaceAll('_',' ')}/>}
         </View>
         {ready&&<CollectionHub order={order} refresh={refresh}/>}
         {checkoutAvailable&&deadline&&<Card>

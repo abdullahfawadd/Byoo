@@ -39,6 +39,16 @@ export function PoolLedger({pool,proposed=0}:{pool:Pool;proposed?:number}) {
         <T kind="small" color={colors.muted}>{pool.participants} participants · {pool.currentQuantity}/{pool.targetMoq} units</T></View>
       <ArrowUpRight size={18} color={colors.text}/>
     </Pressable>
+    {pool.forecast && <View style={{backgroundColor:colors.lavender,borderRadius:20,padding:16,gap:7}}>
+      <View style={between}>
+        <T kind="mono" color={colors.primaryDeep}>{pool.forecast.fallback ? 'RULE ESTIMATE' : 'AI POOL FORECAST'}</T>
+        <T kind="subhead">{Math.round(pool.forecast.probability*100)}%</T>
+      </View>
+      <T kind="label">Chance of reaching {pool.targetMoq} units by the deadline</T>
+      <T kind="small" color={colors.muted}>{pool.forecast.fallback ? 'Using pledge progress, pace and time left while AI is unavailable.' :
+        (pool.forecast.early ? 'Early estimate. ' : '')+'Based on 14,000 simulated pools. Actual demand may vary.'}</T>
+      {!pool.forecast.fallback && pool.forecast.reasons.slice(0,2).map(reason=><T key={reason} kind="small">{reason}</T>)}
+    </View>}
     <BottomSheet isPresented={expanded} onDismiss={()=>setExpanded(false)} containerColor={colors.surface} contentPadding={{left:0,right:0,bottom:12}}>
       <RNHostView matchContents={{vertical:true}}>
         <View style={{paddingHorizontal:22,paddingBottom:16,gap:12,backgroundColor:colors.surface}}>
@@ -48,7 +58,7 @@ export function PoolLedger({pool,proposed=0}:{pool:Pool;proposed?:number}) {
           <Pair label="Pledged so far" value={pool.currentQuantity+' units'}/><Pair label="Wholesale target" value={pool.targetMoq+' units'}/>
           {proposed>0&&<View style={row}><View style={{width:10,height:10,borderRadius:5,backgroundColor:colors.coral}}/><T kind="small">Your proposed pledge adds {proposed} {proposed===1?'unit':'units'}.</T></View>}
           <Pair label="Participants" value={String(pool.participants)}/><Pair label="Discovery radius" value={pool.radiusKm+' km'}/>
-          <Pair label="Time remaining" value={remaining(pool.expiresAt)}/>{pool.healthScore!=null && <Pair label="Predicted pool health" value={Math.round(pool.healthScore)+' / 100'}/>}
+          <Pair label="Time remaining" value={remaining(pool.expiresAt)}/>{pool.forecast && <Pair label="Estimate source" value={pool.forecast.modelVersion}/>}
         </View>
       </RNHostView>
     </BottomSheet>

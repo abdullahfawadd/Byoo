@@ -66,3 +66,7 @@ For local browser tests, use a fresh seeded demonstration database and an unused
 - Playwright passed both scenarios against dedicated local PostgreSQL/PostGIS and Redis services. The browser checks exercised responsive discovery, an existing pledge, checkout, LBI approval and dispatch, incomplete inspection, the ready notification, masked collection evidence, handover, disputes and simulated settlement.
 - Expo's dependency check passed after aligning the Android dependencies with SDK 58. APK publication and device coverage are tracked separately from Metro export.
 - Render served the API hardening commit `2cba07d`. The public readiness endpoint confirmed Postgres and Redis were up, the catalog responded, and the anonymous platform dashboard request returned HTTP 401.
+
+## FYP2 and Android 1.7.0
+
+Local checks on 21 December 2026 passed 23 Python model and data tests, 11 API unit tests and 11 mobile unit tests. TypeScript checks passed for the API, mobile and web apps. The mobile callback test covers persisted verifier recovery, mismatches and expiration. It does not exercise an interactive Google account. The database integration test uses a simulated Stripe client. Provider confirmation requires separate sandbox evidence.

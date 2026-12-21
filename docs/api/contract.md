@@ -73,3 +73,11 @@ Browser apps proxy the API at the same origin with Next.js rewrites. The API pro
 `POST /v1/ai/predict-viability` and `POST /v1/ai/optimize-radius` accept camelCase `AiFeatures`. Prediction returns probability (0–1), healthScore (0–100), modelVersion, timestamp, explanation and fallback. Optimization also returns decision, radii, expansion eligibility, cancellation recommendation and step. The Node API applies the DB state, cutoff and lock independently. `GET /v1/ai/hot-opportunities` reads eligible candidates from `GET /v1/ai/candidates` using a shared internal bearer where configured. Metrics include an explicit synthetic label.
 
 Stripe orders expose payment state, confirmed date, amount, receipt, refunded amount and transfer state. The provider record takes precedence over legacy ledger labels. Existing status names remain for the original fulfilment compatibility rules. A local release allocates the supplier and hub shares. A separate administrator request submits the supplier transfer. Consumer redirects and native sheet completion never confirm an order.
+
+## Android 1.7 and forecast additions
+
+Pool responses may include a nullable forecast with probability (0–1), modelVersion, fallback, assessedAt, reasons and early. It requires an unexpired forming pool with matching quantity and an evaluation within 15 minutes. Early covers ages under six hours.
+
+Android routes the Google return to /google-return. A pending state and verifier are held in SecureStore for up to ten minutes. The server exchanges a single-use code bound to that verifier within 60 seconds.
+
+Every two minutes the Stripe sandbox recovery job rechecks unsettled intents and submits outstanding approved refund amounts in integer paisa. Only provider reconciliation records refunds. An administrator must still authorize any eligible sandbox supplier transfer. Local allocations do not establish provider settlement or legal escrow.

@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ML_DIR = Path(__file__).resolve().parent
 DATA_DIR = ML_DIR.parent / "data"
-DATASET_VERSION = "isb-pools-synthetic-v2"
-MODEL_VERSION = "xgb-isb-v2"
+DATASET_VERSION = "isb-pools-synthetic-v3"
+MODEL_VERSION = "xgb-isb-v3"
 SEED = 42
 SPLITS = {"train": 10000, "validation": 2000, "test": 2000}
 
@@ -79,6 +79,8 @@ INPUTS = list(Snapshot.model_fields)
 DERIVED = ["sectorDensity", "productDemand", "fillRatio", "averagePledge",
            "weekend", "evening", "lifecycleFraction"]
 PACE_FEATURES = ["remainingUnits", "requiredFillPerHour", "recentPaceSurplus", "hourSin", "hourCos"]
+PACE_FEATURES += ["projectedFill", "householdPace", "recentShare", "shoppingHoursLeft",
+                  "weekendHoursLeft", "paceChange", "neededPerHousehold"]
 NUMERIC = INPUTS[2:] + DERIVED + PACE_FEATURES
 FEATURES = NUMERIC + [f"sector_{key}" for key in DENSITY] + [f"sku_{key}" for key in DEMAND]
 
@@ -100,6 +102,20 @@ def features(frame: pd.DataFrame) -> pd.DataFrame:
     result["remainingUnits"] = (frame.targetMoq - frame.currentQuantity).clip(lower=0)
     result["requiredFillPerHour"] = result.remainingUnits / frame.targetMoq / remaining.clip(lower=1)
     result["recentPaceSurplus"] = frame.recentJoinVelocity - result.requiredFillPerHour
+    # A single initial pledge can dominate the first observations. Shrink
+    # extrapolation toward one target per 60 hours with six hours of prior weight.
+    pace = (result.fillRatio + .1) / (elapsed + 6)
+    result["projectedFill"] = result.fillRatio + remaining * pace
+    result["householdPace"] = (frame.participantCount - 1).clip(lower=0) / elapsed.clip(lower=2)
+    result["recentShare"] = frame.recentJoinVelocity * elapsed.clip(upper=2) / result.fillRatio.clip(lower=.001)
+    result["paceChange"] = frame.recentJoinVelocity - pace
+    result["neededPerHousehold"] = result.remainingUnits / frame.participantCount.clip(lower=1)
+    # Known calendar only. Include fractional last hours and local midnight rollover.
+    offsets = np.arange(72)
+    hours = frame.hourOfDay.to_numpy()[:, None] + offsets
+    weights = np.clip(remaining.to_numpy()[:, None] - offsets, 0, 1)
+    result["shoppingHoursLeft"] = (weights * ((hours % 24 >= 17) & (hours % 24 <= 22))).sum(axis=1)
+    result["weekendHoursLeft"] = (weights * ((frame.weekday.to_numpy()[:, None] + hours // 24) % 7 >= 5)).sum(axis=1)
     angle = 2 * np.pi * frame.hourOfDay / 24
     result["hourSin"], result["hourCos"] = np.sin(angle), np.cos(angle)
     for sector in DENSITY:

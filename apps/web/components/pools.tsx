@@ -91,10 +91,19 @@ export function PoolDetail({ id }: {id:string}) {
       <Matrix quantity={pool.currentQuantity} target={pool.targetMoq} own={!prior&&accepting&&validQuantity ? quantity : 0}/>
       <p>{available} units to reach the minimum · {pool.participants} participants</p>
       {!prior&&accepting&&validQuantity&&<div className="matrix-legend"><span><i /> Group pledge</span><span><i /> Your potential contribution</span></div>}</div>
+      {pool.forecast && <section className="pool-forecast">
+        <p className="eyebrow">{pool.forecast.fallback?"Rule estimate":"AI pool forecast"}</p>
+        <h3>{Math.round(pool.forecast.probability*100)}% chance of reaching {pool.targetMoq} units by the deadline</h3>
+        <p>{pool.forecast.fallback?"Using pledge progress, pace and time left while AI is unavailable.":
+          (pool.forecast.early?"Early estimate. ":"")+"Based on 14,000 simulated pools. Actual demand may vary."}</p>
+        {!pool.forecast.fallback && <details><summary>Why this estimate?</summary>
+          {pool.forecast.reasons.map(reason=><p key={reason}>{reason}</p>)}
+          <small>{pool.forecast.modelVersion} · {dateLabel(pool.forecast.assessedAt)}</small>
+        </details>}
+      </section>}
       <dl className="definition">
         <div><dt>Radius</dt><dd>{pool.radiusKm} km</dd></div>{pool.distanceKm!=null&&<div><dt>Distance</dt><dd>{pool.distanceKm.toFixed(1)} km</dd></div>}
         <div><dt>Expires</dt><dd>{dateLabel(pool.expiresAt)}</dd></div>
-        <div><dt>Pool health</dt><dd>{pool.healthScore==null?"Awaiting assessment":`${pool.healthScore}/100`}</dd></div>
         <div><dt>Demo hub</dt><dd>{pool.hub.name} · {pool.hub.address}</dd></div>
       </dl></section>
       <section className="panel contribution stack"><h2>Your contribution</h2>
@@ -243,7 +252,7 @@ export function MyPools({ joined }: {joined:boolean}) {
     {joined&&<p className="success" role="status">Your pledge was added.</p>}
     <div className="actions" aria-label="Filter your pool orders">{filters.map(value=><button className={`button small ${filter===value?"":"secondary"}`} key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}</div>
     {orders.isPending?<p role="status">Loading your pools…</p>:orders.isError?<p className="error" role="alert">{errorText(orders.error)}</p>:!filtered?.length?<p className="empty">No orders in this view.</p>:filtered.map(order=><article key={order.id} id={`order-${order.id}`} className="panel stack">
-      <div className="record" style={{padding:0,border:0}}><div><p className="eyebrow">{orderStage(order)}</p><h3>{order.pool.product.name}</h3><p>{order.quantity} pledged · {order.pool.currentQuantity} / {order.pool.targetMoq} collective units</p><p>{order.payment?"Stripe test · "+order.payment.state.replaceAll("_"," "):statusLabel(order.ledgerState)} · {formatPkr(order.totalPayable)}</p></div>
+      <div className="record" style={{padding:0,border:0}}><div><p className="eyebrow">{orderStage(order)}</p><h3>{order.pool.product.name}</h3><p>{order.quantity} pledged · {order.pool.currentQuantity} / {order.pool.targetMoq} collective units</p><p>{order.payment?"Stripe test · "+order.payment.state.replaceAll("_"," "):statusLabel(order.ledgerState)} · {formatPkr(order.totalPayable)}</p>{order.payment?.paidAt&&<p>Test supplier transfer · {order.payment.transferState.replaceAll("_"," ")}</p>}</div>
         <div className="actions"><Link className="button secondary small" href={`/tracker/${order.pool.id}`}>Tracker</Link>{orderStage(order)==="Awaiting checkout"&&<Link className="button small" href={`/checkout/${order.id}`}>Checkout</Link>}{["ESCROW_HELD","READY_FOR_PICKUP","COLLECTED"].includes(order.status)&&order.ledgerState!=="REFUNDED_SIMULATED"&&<Link className="text-link" href={`/dispute/${order.id}`}>Get help</Link>}</div></div>
       {order.status==="READY_FOR_PICKUP"&&<Handover order={order}/>}</article>)}</div>;
 }

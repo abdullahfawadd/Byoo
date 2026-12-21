@@ -1029,3 +1029,9 @@
 .profile-scene{width:100%;height:148px;object-fit:cover;border-radius:18px}
 .market-scene{width:128px;height:auto;border-radius:50%;display:block;margin:0 auto 16px}
 @media(max-width:760px){.walkthrough-scene{width:min(60vw,240px)}}
+
+.pool-forecast{background:color-mix(in srgb,currentColor 6%,transparent);padding:20px;border-radius:20px;display:grid;gap:10px}
+.pool-forecast h3,.pool-forecast p{margin:0}
+.pool-forecast summary{cursor:pointer;font-weight:650;padding:8px 0}
+.pool-forecast details p{margin:6px 0;font-size:.9rem}
+.list-offer-copy .forecast-tag{font-weight:650;white-space:normal;line-height:1.35}

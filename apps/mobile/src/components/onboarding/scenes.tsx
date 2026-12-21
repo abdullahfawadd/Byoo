@@ -13,17 +13,13 @@ const neighbours = 38;
 const maxContribution = goal - neighbours;
 
 export function WelcomeArt() {
-  const { width, height } = useWindowDimensions();
-  // Both dimensions must override Metro's intrinsic square image on Android.
-  const size = Math.max(1, Math.min(width - 44, Math.round(height * 0.44), 440));
-  return <Image source={require('../../../assets/welcome.webp')} accessibilityLabel="A shopper carrying groceries in Islamabad" resizeMode="contain" style={{width:size,height:size,alignSelf:'center',borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
+  return <Image source={require('../../../assets/welcome.webp')} accessibilityLabel="A shopper carrying groceries in Islamabad" resizeMode="contain" style={{width:"100%",height:"100%",alignSelf:'center',borderRadius:26,borderTopLeftRadius:96,borderTopRightRadius:96}}/>;
 }
 export function RetailArt() {
   const { colors } = useByoo();
   const [pooled, setPooled] = useState(false);
   const unit = riceExample(1);
   return <View style={[styles.quote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-    <Image accessible={false} source={require('../../../assets/retail.webp')} style={{ width: 158, height: 158, alignSelf: 'center', borderRadius: 80 }}/>
     <View style={styles.quoteBody}>
       <View style={[row, { gap: 8 }]}><ShoppingBag size={16} color={colors.primaryDeep}/><T kind="mono" color={colors.muted}>ONE 5 KG BAG · EXAMPLE</T></View>
       <T accessibilityLiveRegion="polite" kind="hero" style={styles.priceAmount}>{money(pooled ? unit.totalPayable : unit.retailTotal)}</T>
@@ -61,10 +57,11 @@ function Quantity({ label, value, min, max, onChange }: QuantityProps) {
 }
 
 export function PoolDemo({ contribution, onChange }: { contribution: number; onChange: (units: number) => void }) {
+  const short = useWindowDimensions().height < 750;
   const { colors, reduced } = useByoo();
   const count = neighbours + contribution;
   const reached = count === goal;
-  return <View style={[styles.panel, { backgroundColor: colors.lavender }]}>
+  return <View style={[styles.panel, short && {padding:10,gap:6}, { backgroundColor: colors.lavender }]}>
     <View style={[between, { alignItems: 'flex-start' }]}>
       <View style={{ flex: 1 }}>
         <T kind="mono" color={colors.primaryDeep}>EXAMPLE POOL</T>
@@ -79,7 +76,7 @@ export function PoolDemo({ contribution, onChange }: { contribution: number; onC
         {Array.from({ length: 8 }, (_, column) => {
           const index = line * 8 + column;
           return <View key={index} style={styles.dotCell}>
-            <View style={[styles.dot, { backgroundColor: index < neighbours ? colors.primary : colors.surface, borderColor: index < neighbours ? colors.primary : colors.primary + '55' }]}>
+            <View style={[styles.dot, short && {maxWidth:12}, { backgroundColor: index < neighbours ? colors.primary : colors.surface, borderColor: index < neighbours ? colors.primary : colors.primary + '55' }]}>
               {index >= neighbours && index < count && <Animated.View entering={reduced ? undefined : enterDot} style={[StyleSheet.absoluteFill, { backgroundColor: colors.coral }]}/>}
             </View>
           </View>;
@@ -157,10 +154,11 @@ export function ProtectionArt() {
 }
 
 export function HubArt() {
+  const short = useWindowDimensions().height < 750;
   const { colors } = useByoo();
   const [revealed, setRevealed] = useState(false);
   const Toggle = revealed ? EyeOff : Eye;
-  return <View style={[styles.panel, { backgroundColor: colors.lavender }]}>
+  return <View style={[styles.panel, short && {padding:10,gap:6}, { backgroundColor: colors.lavender }]}>
     <View style={between}><View style={[row, { flex: 1 }]}><Store size={24} color={colors.primaryDeep}/><T kind="label" style={{ flex: 1 }}>Your collection pass</T></View><LockKeyhole size={19} color={colors.primaryDeep}/></View>
     <View style={styles.passSlots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {'2746'.split('').map((digit, index) => <View key={index} style={[styles.passSlot, { backgroundColor: colors.surface }]}>
@@ -212,11 +210,11 @@ const styles = StyleSheet.create({
   quantityValue: { minWidth: 34, textAlign: 'center', fontVariant: ['tabular-nums'] },
   quantityButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   quote: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  savings: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 19, paddingVertical: 14 },
-  quoteBody: { padding: 17, gap: 10 },
-  quoteLines: { paddingTop: 11, borderTopWidth: 1, gap: 9 },
+  savings: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 19, paddingVertical: 8 },
+  quoteBody: { padding: 12, gap: 6 },
+  quoteLines: { paddingTop: 6, borderTopWidth: 1, gap: 4 },
   outline: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
-  instruction: { padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
+  instruction: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 13 },
   instructionIcon: { width: 45, height: 45, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   protection: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 18, borderRadius: 28, backgroundColor: '#13513c' },
   protectionIcon: { height: 70, width: 70, borderRadius: 22, borderWidth: 1, borderColor: '#262f42', justifyContent: 'center', alignItems: 'center' },
@@ -228,6 +226,7 @@ const styles = StyleSheet.create({
 });
 
 const scenes: Record<string, number> = {
+  retail: require('../../../assets/retail.webp'),
   together: require('../../../assets/pool.webp'),
   savings: require('../../../assets/savings.webp'),
   how: require('../../../assets/neighbours.webp'),
@@ -240,7 +239,7 @@ const scenes: Record<string, number> = {
 export function SceneArt({ step }: { step: string }) {
   const source = scenes[step];
   if (!source) return null;
-  const size = ['together', 'savings', 'email'].includes(step) ? 138 : 210;
+
   return <Image accessible={false} source={source}
-    style={{width:size,height:size,alignSelf:'center',borderRadius:size/4,borderTopLeftRadius:size/2,borderTopRightRadius:size/2}}/>;
+    style={{width:"100%",height:"100%",alignSelf:'center',borderRadius:30,borderTopLeftRadius:65,borderTopRightRadius:65}}/>;
 }

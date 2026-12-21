@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Pressable, type TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, Pressable, type TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import { pendingGoogle } from '@/lib/google-return';
 import * as Browser from 'expo-web-browser';
 import * as SecureStore from 'expo-secure-store';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -18,8 +19,8 @@ import { steps, type Step, useByoo } from '@/lib/state';
 const content: Record<Step, { title: string; description: string; next: string }> = {
   welcome: { title: 'A market on\nyour street.', description: 'Buy everyday essentials with nearby households and unlock the wholesale price together.', next: 'Explore the market' },
   retail: { title: 'One bag of basmati.', description: 'Compare the retail price with the cost of the same bag in a neighbourhood pool.', next: 'Try a pledge' },
-  together: { title: 'Two bags to go.', description: 'Your neighbours have pledged 38 bags. Add the last two to open checkout in this example.', next: 'See the savings' },
-  savings: { title: 'What stays in your pocket?', description: 'Choose how many bags to buy. The Rs 40 fee applies once to the whole order.', next: 'How do I join?' },
+  together: { title: 'Two bags to go.', description: 'Add two bags to reach the 40-bag target.', next: 'See the savings' },
+  savings: { title: 'What do you save?', description: 'Try different quantities. The Rs 40 fee applies once.', next: 'How do I join?' },
   how: { title: 'From your street to your basket.', description: 'Each pool is for one product, with a minimum quantity and a collection hub.', next: 'How does checkout work?' },
   protection: { title: 'Test your checkout.', description: 'Stripe sandbox uses test cards. No real money moves. Your order updates after confirmation.', next: 'See how collection works' },
   hub: { title: 'One hub. Four digits.', description: 'When your order is ready, show your private four-digit code to the hub operator to collect it.', next: 'Set up my neighbourhood' },
@@ -198,7 +199,14 @@ export default function Onboarding() {
     const verifier=nonce(),state=nonce();
     const hash=await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256,verifier,{encoding:Crypto.CryptoEncoding.BASE64});
     const challenge=hash.replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-    const result=await Browser.openAuthSessionAsync(origin+'/mobile-login?challenge='+challenge+'&state='+state,'byoo://google-return');
+    const login=origin+'/mobile-login?challenge='+challenge+'&state='+state;
+    if (Platform.OS === 'android') {
+      // Expo Router owns the Android callback, including after process recreation.
+      await SecureStore.setItemAsync(pendingGoogle,JSON.stringify({verifier,state,started:Date.now(),returnTo}));
+      await Browser.openBrowserAsync(login);
+      return;
+    }
+    const result=await Browser.openAuthSessionAsync(login,'byoo://google-return');
     if(result.type!=='success')return;
     const url=new URL(result.url);
     const code=url.searchParams.get('code');
@@ -323,7 +331,7 @@ export default function Onboarding() {
   return <OnboardingFrame step={step} title={title} description={description} primary={primary} secondary={secondary} topAction={topAction}
     onBack={step === 'welcome' || (step === 'profile' && !returning) ? undefined : back}
     busy={busy} disabled={(signInStep && !challengeReady) || (step === 'otp' && !hasCode)} error={error}
-    lead={step === 'welcome' ? <WelcomeArt/> : step === 'email' && emailOpen ? undefined : <SceneArt step={step}/>}>
+    lead={step === 'welcome' ? <WelcomeArt/> : (step === 'email' && emailOpen) || ['preferences','sector','otp','profile','protection'].includes(step) ? undefined : <SceneArt step={step}/>}>
     {step === 'retail' && <RetailArt/>}
     {step === 'together' && <PoolDemo contribution={contribution} onChange={setContribution}/>}
     {step === 'savings' && <SavingsDemo quantity={quantity} onChange={setQuantity}/>}
