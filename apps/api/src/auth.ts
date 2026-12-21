@@ -20,7 +20,14 @@ const key=()=>new TextEncoder().encode(secret());
 export const hmac=(v:string)=>createHmac("sha256",secret()).update(v).digest("hex");
 const uuid=z.string().uuid();
 const cookieOptions=()=>({httpOnly:true,secure:process.env.NODE_ENV==="production" || process.env.COOKIE_SECURE==="true",sameSite:"strict" as const,path:"/"});
-export const cookies=(req:Request)=>Object.fromEntries((req.headers.cookie??"").split(";").map(s=>s.trim().split("=")).filter(a=>a.length===2));
+export function cookies(req: Pick<Request, "headers">): Record<string, string> {
+  // Signed provider cookie values can include base64 padding.
+  return Object.fromEntries((req.headers.cookie ?? "").split(";").flatMap(part => {
+    const pair = part.trim();
+    const split = pair.indexOf("=");
+    return split > 0 ? [[pair.slice(0, split), pair.slice(split + 1)]] : [];
+  }));
+}
 export function allowedOrigins() {
   const production = process.env.NODE_ENV === "production";
   const configured = process.env.TRUSTED_ORIGINS ?? (production ? "" : "http://localhost:3000,http://localhost:3001");
@@ -197,9 +204,24 @@ authRoutes.post("/auth/password/recovery",rateLimit("recovery",20),async(req,res
   res.json({success:true});
 });
 
+export function googleConfigured() {
+  const base = process.env.NEON_AUTH_BASE_URL;
+  const origin = process.env.NEON_AUTH_TRUSTED_ORIGIN;
+  if (process.env.NEON_AUTH_GOOGLE_ENABLED !== "true" || !base || !URL.canParse(base) ||
+      !origin || !allowedOrigins().includes(origin)) return false;
+  const provider = new URL(base);
+  return provider.protocol === "https:" && !provider.username && !provider.password;
+}
+
+// Only versions supporting both the browser and verifier-bound mobile exchange expose this route.
+authRoutes.get("/auth/google/status", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ enabled: googleConfigured() && req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN });
+});
+
 authRoutes.post("/auth/google/session",rateLimit("google-session",40),async(req,res)=>{
   res.setHeader("Cache-Control","no-store");
-  check(process.env.NEON_AUTH_GOOGLE_ENABLED === "true" && process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_TRUSTED_ORIGIN,
+  check(googleConfigured(),
     503,"GOOGLE_SIGN_IN_UNAVAILABLE","Google sign-in is temporarily unavailable.");
   check(req.header("Origin") === process.env.NEON_AUTH_TRUSTED_ORIGIN,
     403,"CSRF_REQUIRED","Return to the Byoo sign-in page and continue from there.");
