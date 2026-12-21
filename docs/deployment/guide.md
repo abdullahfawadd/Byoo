@@ -103,3 +103,9 @@ Use the supplier assigned to the purchase order. Provision Supplier.stripeAccoun
 ## Android sign-in
 
 Set EXPO_PUBLIC_MARKET_ORIGIN to the HTTPS consumer domain and EXPO_PUBLIC_API_URL to its corresponding hosted API. Configure Neon Google, trusted origins and callback allowed domains on the same branch as the password identity store. Enable the managed Email OTP plugin for password recovery. For signup verification, select Verify at Sign-up and Verification code in Neon and configure six digits. Configure Byoo Resend OTP for local mailbox challenges. Keep demo OTP disabled on hosted services. Use a native build with the byoo scheme. The browser exchanges its verified session for a 60-second code bound to an S256 verifier. No session token is sent through the deep link.
+
+## Optional sandbox verification
+
+On the sandbox API only, set STRIPE_TEST_PROBE_ACCOUNT to the platform account ID and STRIPE_TEST_PROBE_ID to a unique byoo-prefixed identifier such as `byoo-check-20261221`. The test-key guard, account comparison and a Redis claim limit execution. With STRIPE_TEST_FIXTURES=true the probe also creates Express test destinations for the two unlinked synthetic suppliers and verifies their metadata before saving. It never accepts terms or supplies identity data. Transfers require active capabilities.
+
+One test PaymentIntent charges 50,000 paisa using a Stripe test payment method and requests a full refund. Inspect the sandbox for both results and check the corresponding signed payment_intent.succeeded event in StripeEvent before enabling test checkout. A failed refund must be reviewed against the original payment. Clear the probe settings after the check. Never use this switch on a live account.

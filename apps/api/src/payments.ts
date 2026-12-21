@@ -156,7 +156,7 @@ async function submit(stripe:Stripe,orderId:string,poolId:string,action:"refund"
       && p.order.escrowState==="RELEASED_SIMULATED" && ["paid","partial_refund"].includes(p.state),
       409,"RELEASE_BLOCKED","Verify supplier, inspection, collection, refunds and disputes.");
     const account=await stripe.accounts.retrieve(destination);
-    check(account.capabilities?.transfers==="active",409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
+    check(account.capabilities?.transfers==="active" && (!account.metadata?.byoo_fixture || account.metadata.byoo_fixture===po.supplier.id),409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
     const amount=subtotalSplit(p.order.quantity*p.order.wholesale-p.refunded).supplier;
     check(amount>0,409,"NO_BALANCE","There is no supplier balance.");
     // A prior response may have been lost after Stripe committed the transfer.
