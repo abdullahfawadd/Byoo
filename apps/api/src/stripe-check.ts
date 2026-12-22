@@ -1,4 +1,5 @@
-import { sandbox } from "./payments.js";
+import { FEE, subtotalSplit } from "./ledger.js";
+import { sandbox, settlementBasis } from "./payments.js";
 import { db, redis } from "./db.js";
 
 // Operator-triggered test only. No order, customer or ledger rows are created.
@@ -31,7 +32,27 @@ export async function verifySandbox(){
     confirm:true,metadata:{byoo_check:id}
   },{idempotencyKey:id+"-charge"});
   if(payment.livemode || payment.status!=="succeeded")throw new Error("Sandbox capture incomplete");
-  const refund=await stripe.refunds.create({payment_intent:payment.id,metadata:{byoo_check:id}},
-    {idempotencyKey:id+"-refund"});
-  console.info("Byoo sandbox PKR check",payment.status,refund.status);
+  try{
+    const destination=process.env.STRIPE_TEST_PROBE_DESTINATION;
+    if(destination){
+      const supplier=await db.supplier.findUnique({where:{id:"SYNTH-SUPPLIER-01"}});
+      if(supplier?.stripeAccount!==destination || typeof payment.latest_charge!=="string")throw new Error("Check fixture");
+      const account=await stripe.accounts.retrieve(destination);
+      if(account.capabilities?.transfers!=="active")throw new Error("Transfers inactive");
+      const charge=payment.latest_charge;
+      const basis=await settlementBasis(stripe,charge,payment.amount);
+      const supplierPaisa=subtotalSplit(payment.amount-FEE).supplier;
+      const transfer=await stripe.transfers.create({
+        amount:basis.share(supplierPaisa),currency:basis.currency,destination,source_transaction:charge,
+        transfer_group:id,metadata:{byoo_check:id,supplierPaisa:String(supplierPaisa)}
+      },{idempotencyKey:id+"-supplier"});
+      const reversal=await stripe.transfers.createReversal(transfer.id,{amount:transfer.amount},
+        {idempotencyKey:id+"-reverse"});
+      console.info("Byoo sandbox transfer and reversal",transfer.currency,transfer.amount,reversal.amount);
+    }
+  }finally{
+    const refund=await stripe.refunds.create({payment_intent:payment.id,metadata:{byoo_check:id}},
+      {idempotencyKey:id+"-refund"});
+    console.info("Byoo sandbox PKR check",payment.status,refund.status);
+  }
 }

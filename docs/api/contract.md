@@ -82,3 +82,5 @@ Pool responses may include a nullable forecast with probability (0–1), modelVe
 Android routes the Google return to /google-return. A pending state and verifier are held in SecureStore for up to ten minutes. The server exchanges a single-use code bound to that verifier within 60 seconds.
 
 Every two minutes the Stripe sandbox recovery job rechecks unsettled intents and submits outstanding approved refund amounts in integer paisa. Only provider reconciliation records refunds. An administrator must still authorize any eligible sandbox supplier transfer. Local allocations do not establish provider settlement or legal escrow.
+
+Domain balances, refunds and supplier entitlements remain integer paisa. For a linked Stripe test transfer, use the charge’s balance transaction currency and round the gross provider amount times supplier entitlement divided by gross charge to the nearest minor unit. The audit records the original paisa and provider amount and currency separately. Reversal targets use the same original charge basis.

@@ -70,3 +70,5 @@ For local browser tests, use a fresh seeded demonstration database and an unused
 ## FYP2 and Android 1.7.0
 
 Local checks on 21 December 2026 passed 23 Python model and data tests, 13 API unit tests and 11 mobile unit tests. TypeScript checks passed for the API, mobile and web apps. The mobile callback test covers persisted verifier recovery, mismatches and expiration. It does not exercise an interactive Google account. The database integration test uses a simulated Stripe client. Provider confirmation requires separate sandbox evidence.
+
+On 22 December 2026, API type checking and all 14 API unit tests passed including provider currency rounding, mismatched charge sources and live-mode rejection. Stripe test mode previously confirmed a PKR 500 charge, matching signed payment success event and full refund. A linked transfer is a separate verification step.

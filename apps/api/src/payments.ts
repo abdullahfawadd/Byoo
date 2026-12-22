@@ -13,6 +13,26 @@ export function sandbox() {
     503,"STRIPE_UNAVAILABLE",unavailable);
   return new Stripe(key,{timeout:7000,maxNetworkRetries:1});
 }
+// All domain amounts are paisa. Only the Stripe wire amount uses balance minor units.
+// Round the remaining entitlement once so successive refunds telescope to zero.
+export function balanceShare(paisa:number,grossPaisa:number,grossMinor:number){
+  check([paisa,grossPaisa,grossMinor].every(Number.isSafeInteger) && grossPaisa>0 &&
+    grossMinor>0 && paisa>=0 && paisa<=grossPaisa,409,"INVALID_SHARE","Review the charge allocation.");
+  return Number((BigInt(paisa)*BigInt(grossMinor)+BigInt(grossPaisa)/2n)/BigInt(grossPaisa));
+}
+
+export async function settlementBasis(stripe:Stripe,chargeId:string,grossPaisa:number){
+  const charge=await stripe.charges.retrieve(chargeId,{expand:["balance_transaction"]});
+  const balance=charge.balance_transaction;
+  check(!charge.livemode && charge.paid && charge.captured && !charge.disputed && charge.id===chargeId &&
+    charge.currency==="pkr" && charge.amount===grossPaisa && balance && typeof balance==="object" &&
+    balance.source===chargeId && ["usd","pkr"].includes(balance.currency) &&
+    (balance.currency!=="pkr" || balance.amount===grossPaisa),
+    409,"SETTLEMENT_PENDING","Check the Stripe test balance transaction before releasing funds.");
+  return {currency:balance.currency,balanceId:balance.id,grossMinor:balance.amount,
+    refunded:charge.amount_refunded,share:(paisa:number)=>balanceShare(paisa,grossPaisa,balance.amount)};
+}
+
 const orderInput=z.strictObject({orderId:z.uuid()});
 payments.post("/payments/intent",async(req,res)=>{
   const user=actor(req).user;
@@ -139,9 +159,10 @@ async function submit(stripe:Stripe,orderId:string,poolId:string,action:"refund"
       if(p.transfer){
         const after=p.refundTarget===p.amount?0:p.order.quantity*p.order.wholesale-p.refundTarget;
         const transfer=await stripe.transfers.retrieve(p.transfer);
-        check(!transfer.livemode && transfer.source_transaction===p.charge && transfer.destination===p.destination &&
-          transfer.currency==="pkr" && transfer.metadata.orderId===orderId,409,"TRANSFER_MISMATCH","Check supplier transfer.");
-        const reverse=transfer.amount-transfer.amount_reversed-subtotalSplit(after).supplier;
+        const basis=await settlementBasis(stripe,p.charge,p.amount);
+        check(basis.refunded===p.refunded && !transfer.livemode && transfer.source_transaction===p.charge && transfer.destination===p.destination &&
+          transfer.currency===basis.currency && transfer.metadata.orderId===orderId,409,"TRANSFER_MISMATCH","Check supplier transfer.");
+        const reverse=transfer.amount-transfer.amount_reversed-basis.share(subtotalSplit(after).supplier);
         if(reverse>0)await stripe.transfers.createReversal(p.transfer,{amount:reverse},{idempotencyKey:"reverse-"+orderId+"-"+p.refundTarget});
       }
       const refund=await stripe.refunds.create({charge:p.charge,amount},{idempotencyKey:"refund-"+orderId+"-"+p.refundTarget});
@@ -159,17 +180,20 @@ async function submit(stripe:Stripe,orderId:string,poolId:string,action:"refund"
     check(account.capabilities?.transfers==="active" && (!account.metadata?.byoo_fixture || account.metadata.byoo_fixture===po.supplier.id),409,"TRANSFER_DISABLED","Supplier transfers unavailable.");
     const amount=subtotalSplit(p.order.quantity*p.order.wholesale-p.refunded).supplier;
     check(amount>0,409,"NO_BALANCE","There is no supplier balance.");
+    const basis=await settlementBasis(stripe,p.charge,p.amount);
+    const minor=basis.share(amount);
+    check(minor>0 && basis.refunded===p.refunded,409,"REVIEW_BALANCE","Reconcile the test charge before transfer.");
     // A prior response may have been lost after Stripe committed the transfer.
     // Check the provider even after its idempotency retention window.
     const prior=await stripe.transfers.list({transfer_group:pool.id,limit:100});
     check(!prior.has_more,409,"REVIEW_TRANSFERS","Reconcile the complete provider transfer list before release.");
     const existing=prior.data.find(t=>t.source_transaction===p.charge);
-    check(!existing || (existing.destination===destination && existing.amount===amount && existing.currency==="pkr" &&
+    check(!existing || (existing.destination===destination && existing.amount===minor && existing.currency===basis.currency &&
       existing.metadata.orderId===orderId && !existing.amount_reversed),409,"TRANSFER_MISMATCH","Review the existing transfer.");
-    const t=existing??await stripe.transfers.create({amount,currency:"pkr",destination,source_transaction:p.charge,transfer_group:pool.id,
-      metadata:{orderId}},{idempotencyKey:"supplier-"+orderId});
+    const t=existing??await stripe.transfers.create({amount:minor,currency:basis.currency,destination,source_transaction:p.charge,transfer_group:pool.id,
+      metadata:{orderId,supplierPaisa:String(amount),balanceId:basis.balanceId}},{idempotencyKey:"supplier-"+orderId});
     await tx.stripePayment.update({where:{orderId},data:{destination,transfer:t.id,transferState:"transferred"}});
-    await audit(tx,pool.id,actorId,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount});
+    await audit(tx,pool.id,actorId,"STRIPE_TRANSFER",{orderId,transfer:t.id,amount,providerMinor:minor,providerCurrency:basis.currency,balanceId:basis.balanceId});
   },{timeout:60000});
 }
 
