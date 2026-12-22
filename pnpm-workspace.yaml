@@ -36,7 +36,8 @@ minimumReleaseAgeExclude:
   - expo-notifications@58.1.11
   - expo-router@58.0.34
 overrides:
-  'bullmq>semver@7.8.5': 7.8.6
+  'mysql2@<=3.24.6': 3.25.0
+  'simple-plist>plist@<5.0.1': 5.0.1
   'css-what@>=2.0.0 <8.1.0': 8.1.0
   effect: 3.22.1
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
