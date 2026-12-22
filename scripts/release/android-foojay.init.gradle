@@ -2,6 +2,13 @@
 def repositoryDir = new File(System.getenv('BYOO_FOOJAY_REPOSITORY'))
 gradle.beforeSettings { settings ->
     settings.pluginManagement.repositories {
+        // The plugin portal redirects Kotlin resolution to Maven Central, where
+        // shared CI runners can hit HTTP 429. Keep the mirror Kotlin-only.
+        maven {
+            name = 'KotlinCentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+            content { includeGroupByRegex('org[.]jetbrains[.]kotlin([.].*)?') }
+        }
         gradlePluginPortal()
         exclusiveContent {
             forRepository {
