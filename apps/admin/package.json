@@ -11,7 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.17",
+    "@astryxdesign/core": "0.7.33",
     "@astryxdesign/theme-neutral": "0.7.17",
     "@byoo/contracts": "workspace:*",
     "@byoo/design": "workspace:*",
