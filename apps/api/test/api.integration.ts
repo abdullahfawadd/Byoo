@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { recoverPayment, reconcile } from "../src/payments.js";
+import { enqueueStripe, startStripeWorker } from "../src/stripe-queue.js";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,6 +16,22 @@ import { enforceRateLimit } from "../src/rate-limit.js";
 
 test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settlement and expiry", {timeout:120000},async(t)=>{
   assert.match(new URL(process.env.DATABASE_URL??"").pathname,/_test$/,"Run migrations and seed against a dedicated *_test database.");
+  await t.test("Stripe jobs survive retries and deduplicate concurrent deliveries",async()=>{
+    const event={id:"evt_"+randomUUID(),kind:"payment_intent.succeeded",objectId:"pi_test",intent:"pi_test",probe:false};
+    let attempts=0;
+    let finish!:()=>void;
+    const done=new Promise<void>(resolve=>{finish=resolve;});
+    const stop=startStripeWorker(async job=>{
+      assert.deepEqual(job,event);
+      if(++attempts===1)throw new Error("Temporary outage");
+      finish();
+    });
+    try{
+      await Promise.all([enqueueStripe(event),enqueueStripe(event)]);
+      await Promise.race([done,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Worker timeout")),15000).unref())]);
+    }finally{await stop();}
+    assert.equal(attempts,2);
+  });
   const server=createApp().listen(0,"127.0.0.1");await once(server,"listening");
   t.after(async()=>{await new Promise<void>(r=>server.close(()=>r()));await redis.quit();await db.$disconnect()});
   const origin="http://127.0.0.1:"+(server.address() as AddressInfo).port+"/v1";

@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { enqueueStripe, type StripeDelivery } from "./stripe-queue.js";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import { db } from "./db.js";
@@ -117,23 +118,32 @@ export async function reconcile(stripe:Stripe,intentId:string,event?:Delivery) {
   },{timeout:45000});
 }
 
-export const webhook:RequestHandler=async(req,res)=>{
-  const stripe=sandbox();
-  let event:Stripe.Event;
-  try{event=stripe.webhooks.constructEvent(req.body,req.header("stripe-signature")??"",process.env.STRIPE_TEST_WEBHOOK_SECRET!);}
-  catch{throw new Fault(400,"INVALID_SIGNATURE","Invalid Stripe signature.");}
-  check(!event.livemode,400,"LIVE_DISABLED","Only sandbox events are accepted.");
-  const obj=event.data.object as {id:string;payment_intent?:string;charge?:string;source_transaction?:string};
-  let intent=event.type.startsWith("payment_intent.")?obj.id:obj.payment_intent;
-  const charge=obj.charge??obj.source_transaction;
+export function stripeWebhook(enqueue:typeof enqueueStripe):RequestHandler {
+  return async(req,res)=>{
+    const stripe=sandbox();
+    let event:Stripe.Event;
+    try{event=stripe.webhooks.constructEvent(req.body,req.header("stripe-signature")??"",process.env.STRIPE_TEST_WEBHOOK_SECRET!);}
+    catch{throw new Fault(400,"INVALID_SIGNATURE","Invalid Stripe signature.");}
+    check(!event.livemode,400,"LIVE_DISABLED","Only sandbox events are accepted.");
+    const obj=event.data.object as {id:string;payment_intent?:string;charge?:string;source_transaction?:string};
+    const intent=event.type.startsWith("payment_intent.")?obj.id:obj.payment_intent;
+    const charge=obj.charge??obj.source_transaction;
+    const probe=Boolean(process.env.STRIPE_TEST_PROBE_ID && event.type.startsWith("payment_intent.") &&
+      "metadata" in obj && (obj.metadata as Record<string,string>|null)?.byoo_check===process.env.STRIPE_TEST_PROBE_ID);
+    if(intent || charge){
+      try{await enqueue({id:event.id,kind:event.type,objectId:obj.id,intent,charge,probe});}
+      catch{throw new Fault(503,"STRIPE_QUEUE_UNAVAILABLE","Retry this delivery.");}
+    }
+    res.sendStatus(200);
+  };
+}
+export const webhook=stripeWebhook(enqueueStripe);
+
+export async function processStripeDelivery({id,kind,objectId,intent,charge,probe}:StripeDelivery){
   if(!intent && charge)intent=(await db.stripePayment.findUnique({where:{charge}}))?.intent??undefined;
-  if(event.type.startsWith("payment_intent.") && "metadata" in obj &&
-    (obj.metadata as Record<string,string>|null)?.byoo_check===process.env.STRIPE_TEST_PROBE_ID && process.env.STRIPE_TEST_PROBE_ID){
-    await db.stripeEvent.createMany({data:[{id:event.id,kind:event.type,objectId:obj.id}],skipDuplicates:true});
-  }
-  if(intent)await reconcile(stripe,intent,{id:event.id,kind:event.type,objectId:obj.id});
-  res.sendStatus(200);
-};
+  if(probe)await db.stripeEvent.createMany({data:[{id,kind,objectId}],skipDuplicates:true});
+  if(intent)await reconcile(sandbox(),intent,{id,kind,objectId});
+}
 
 payments.post("/admin/payments/:action",async(req,res)=>{
   const user=admin(req,true);
