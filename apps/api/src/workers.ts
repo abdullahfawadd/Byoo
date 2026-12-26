@@ -1,4 +1,5 @@
-import { recoverPayments } from "./payments.js";
+import { recoverPayments, processStripeDelivery } from "./payments.js";
+import { startStripeWorker } from "./stripe-queue.js";
 import { seed } from "../prisma/fixtures.js";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
@@ -130,5 +131,6 @@ export async function startWorkers(){
   if(process.env.BYOO_REFRESH_DEMO_POOLS==="1"){
     await queue.upsertJobScheduler("demo-market-refresh",{every:15*60000},{name:"refresh-demo"});
   }
-  return async()=>{await worker.close();await queue.close()};
+  const stopStripe=startStripeWorker(processStripeDelivery);
+  return async()=>{await stopStripe();await worker.close();await queue.close()};
 }

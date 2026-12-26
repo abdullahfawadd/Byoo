@@ -1,8 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type Stripe from "stripe";
-import { balanceShare,settlementBasis,paymentState,sandbox,webhook } from "../src/payments.js";
+import { balanceShare,settlementBasis,paymentState,sandbox,webhook,stripeWebhook } from "../src/payments.js";
 import { Fault } from "../src/http.js";
+
+test("signed test events require a queue receipt before acknowledgment",async()=>{
+  const secret="whsec_local_test";
+  process.env.STRIPE_TEST_WEBHOOK_SECRET=secret;
+  process.env.STRIPE_TEST_KEY="sk_test_local_test";
+  for(const [type,object] of [
+    ["payment_intent.succeeded",{id:"pi_test",metadata:{private:"exclude"}}],
+    ["refund.updated",{id:"re_test",payment_intent:"pi_test"}],
+    ["transfer.reversed",{id:"tr_test",source_transaction:"ch_test"}]
+  ] as const){
+    const payload=JSON.stringify({id:"evt_test",type,livemode:false,data:{object}});
+    const signature=sandbox().webhooks.generateTestHeaderString({payload,secret});
+    const request={body:Buffer.from(payload),header:()=>signature} as never;
+    const actions:string[]=[];
+    const response={sendStatus:(status:number)=>actions.push(String(status))} as never;
+    const unavailable=stripeWebhook(async()=>{throw new Error("offline")});
+    await assert.rejects(async()=>{await unavailable(request,response,()=>{})},{code:"STRIPE_QUEUE_UNAVAILABLE"});
+    assert.equal(actions.length,0);
+    const accept=stripeWebhook(async job=>{
+      assert.equal(job.id,"evt_test");
+      assert.equal(job.kind,type);
+      assert.equal(job.objectId,object.id);
+      assert.equal(job.intent,type==="transfer.reversed"?undefined:"pi_test");
+      assert.equal(job.charge,type==="transfer.reversed"?"ch_test":undefined);
+      assert.ok(!JSON.stringify(job).includes("private"));
+      await Promise.resolve();
+      actions.push("queued");
+    });
+    await accept(request,response,()=>{});
+    assert.deepEqual(actions,["queued","200"]);
+  }
+});
 
 test("sandbox rejects missing and non-test configuration",()=>{
   delete process.env.STRIPE_TEST_KEY;
