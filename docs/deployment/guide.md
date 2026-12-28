@@ -22,6 +22,12 @@ For a dedicated Debian 13 development environment, run `sudo bash infrastructure
 docker compose up -d --wait
 ```
 
+### Provision a sector administrator
+
+After migrations and catalog seeding, an authorized database operator can assign a new staff mailbox to a hub. Set `DATABASE_URL`, `LBI_EMAIL` and `LBI_SECTOR` in a private shell, then run `pnpm --filter @byoo/api db:provision-lbi`. Use the catalog sector ID, for example `E-11`. Clear the staff variables afterward. Keep staff addresses out of version control.
+
+The command records an audit event and leaves the seeded G-9 operator intact. Repeating an identical assignment is safe. An unknown sector, existing customer or conflicting staff assignment stops the command. Staff sign in through Operations using their assigned email and the six-digit code. No password or invitation is generated.
+
 ### Apply migrations and start Byoo
 
 Load the environment shown in `.env.example` into each process. For the API, place a copy at `apps/api/.env` or export the values before starting it. Use the root environment file for Compose. Keep deployed secrets in their hosting stores. Then run:
