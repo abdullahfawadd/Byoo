@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 import { createApp } from "../src/app.js";
 import { db,redis,hours } from "../src/db.js";
 import { seed } from "../prisma/fixtures.js";
+import { provisionLbi } from "../prisma/provision-lbi.js";
 import { evaluate } from "../src/workers.js";
 import { hmac } from "../src/auth.js";
 import { nearbyCompetitors } from "../src/ai.js";
@@ -123,6 +124,22 @@ test("PostGIS, identity, concurrent pledges, held checkout, LBI, disputes, settl
   }
   const newPool=async(moq:number,q=1)=>expect("/pools/seed",{sector:"G-9",productId:await product(moq),quantity:q,durationHours:48},token,201);
   const p=await newPool(3,2);
+  await t.test("E-11 LBI signs in by OTP and stays restricted to the assigned hub",async()=>{
+    const email=randomUUID()+"@byoo.test";
+    await assert.rejects(provisionLbi(email,"UNKNOWN"),/Unknown sector/);
+    await assert.rejects(provisionLbi("household-001@byoo.test","E-11"),/already in use/);
+    assert.equal(await provisionLbi(email.toUpperCase(),"e-11"),"created");
+    assert.equal(await provisionLbi(email,"E-11"),"already assigned");
+    await assert.rejects(provisionLbi(email,"G-9"),/already in use/);
+    const {user,accessToken}= (await otp(email)).json;
+    assert.equal(user.role,"LBI_ADMIN");
+    assert.equal(user.sector,"E-11");
+    assert.equal(await db.audit.count({where:{type:"LBI_PROVISIONED",payload:{path:["userId"],equals:user.id}}}),1);
+    await expect("/lbi/orders",undefined,accessToken);
+    await expect("/lbi/pools/"+p.id+"/approve",{},accessToken,403);
+    await expect("/auth/profile",{name:"Hub admin",sector:"G-9"},accessToken,403);
+    await expect("/admin/disputes",undefined,accessToken,403);
+  });
   const reference=await db.pool.findUniqueOrThrow({where:{id:p.id}});
   assert.equal(await nearbyCompetitors(reference.productId,reference.lat,reference.lng,p.id),0);
   assert.equal(await nearbyCompetitors(reference.productId,reference.lat+.01,reference.lng),1);
